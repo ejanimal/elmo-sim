@@ -1,4 +1,3 @@
-
 /* ======== buildings part 1: facade textures, shop signs, roof, and a fast geometry collector ======== */
 const FH=21,BAY=14,STORE=24;        // one floor = 21 units (~3 m), one window bay = 14 units, shop floor = 24 units
 const TILE_U=4*BAY,TILE_V=4*FH;     // one facade texture = 4 bays wide, 4 floors tall

@@ -1,4 +1,3 @@
-
 /* ======== STEP 1: atmosphere extras ========
    1) Cheap ambient occlusion: walls get darker where they meet the ground.
    2) Contact shadows: a soft dark patch under every car and person.

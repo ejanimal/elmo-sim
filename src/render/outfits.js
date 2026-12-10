@@ -1,5 +1,4 @@
-
-/* ======== people: about 25 original outfit types ======== */
+/* ======== people: about 40 original outfit types ======== */
 const SKIN=['#e4b07a','#8d5524','#c68642','#f1c27d','#d9a066','#b9773f','#6f4326'];
 const ARCH=[
  {top:'#d9cfb8',sl:'long',pants:'#4b5f84',shoe:'#4a3a2a',hair:'#bdbdbd',hs:'short'},
@@ -45,4 +44,3 @@ function pedLook(id){const h=Math.imul(id,2654435761)>>>0;return{a:ARCH[h%ARCH.l
 function buildPidge(){const g=new THREE.Group();
  g.add(new THREE.Mesh(merge([colBox(2.6,1.9,1.8,0,0,0,'#8e95a3'),colBox(1.3,1.3,1.3,1.5,1.2,0,'#a7aebc'),colBox(.9,.35,.5,2.4,1.1,0,'#e9a33a'),colBox(.9,.9,1.6,1.1,.55,0,'#7a5aa8'),colBox(1.6,.5,1.4,-1.8,.3,0,'#6e7585'),colBox(.2,.3,.3,2.1,1.5,.5,'#111'),colBox(.2,.3,.3,2.1,1.5,-.5,'#111')]),vcMat));
  g.position.set(-.2,11.1,-3.7);g.scale.setScalar(1);return g}
-

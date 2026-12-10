@@ -1,4 +1,3 @@
-
 /* ======== realistic people, part 1: tools for building one smooth skinned body ======== */
 // The skeleton: every vertex of a person is tied to one or two of these bones.
 const BONES=['root','spine','chest','neck','head','uaL','faL','haL','thL','shL','ftL','uaR','faR','haR','thR','shR','ftR'];

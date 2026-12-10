@@ -1,4 +1,3 @@
-
 /* ======== ground: worn asphalt, raised sidewalks with curbs, grass, road markings, river ======== */
 const SH=.9;                                  // sidewalks sit about 12 cm above the road
 function groundY(x,z){const t=tileAt(Math.floor(x/T),Math.floor(z/T));return(t===1||t===3)?SH:0}

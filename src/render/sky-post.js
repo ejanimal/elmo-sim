@@ -1,4 +1,3 @@
-
 /* ======== the GTA look: sky with sun and clouds, sky reflections, glow, color grade ======== */
 const skyU={top:{value:new THREE.Color()},hor:{value:new THREE.Color()},sunDir:{value:new THREE.Vector3(0,1,0)},sunCol:{value:new THREE.Color()},cloudCol:{value:new THREE.Color()},time:{value:0},cover:{value:.45},night:{value:0},envPass:{value:0}};
 const skyMat=new THREE.ShaderMaterial({uniforms:skyU,side:THREE.BackSide,depthWrite:false,fog:false,
@@ -18,7 +17,6 @@ const skyMat=new THREE.ShaderMaterial({uniforms:skyU,side:THREE.BackSide,depthWr
   if(envPass>.5)c=min(c,vec3(.95))*.85;
   gl_FragColor=vec4(c,1.);}`});
 const sky=new THREE.Mesh(new THREE.SphereGeometry(3000,32,16),skyMat);sky.frustumCulled=false;sky.renderOrder=-1;scene.add(sky);
-stars.visible=false;
 let envT=99,QUALITY=1,envCube=null,envTuned=false;
 // Reflections: the sky's colors painted onto six small images that form a cube around the world.
 const envCv=[0,1,2,3,4,5].map(()=>cvs(64,64));
@@ -31,7 +29,7 @@ const C=s=>new THREE.Color(s);
 const SKY={dayT:C('#4a82c4'),dayH:C('#d8d2c6'),duskT:C('#2e4470'),duskH:C('#f2b27c'),nightT:C('#03060f'),nightH:C('#141c2e'),rainT:C('#5d6670'),rainH:C('#8d949a'),
  cDay:C('#f4f4f2'),cDusk:C('#f6bd8e'),cNight:C('#1c2232'),sunDay:C('#fff4dc'),sunLow:C('#ffae5e'),moon:C('#8fa2e0')};
 const tA=new THREE.Color(),tB=new THREE.Color(),tD=new THREE.Vector3();let envHour=-1;
-function updateEnv2(px,pz,dt){
+function updateEnv(px,pz,dt){
  const n=NIGHT(S.hour),rain=S.rain,ang=(S.hour-6)/24*Math.PI*2,el=Math.sin(ang),low=clamp(1-Math.abs(el)*3.2,0,1);
  // sky colors: day -> golden hour -> night, then grey for rain
  if(el>0){tA.copy(SKY.dayT).lerp(SKY.duskT,low);tB.copy(SKY.dayH).lerp(SKY.duskH,low)}else{const k=clamp(-el*4,0,1);tA.copy(SKY.duskT).lerp(SKY.nightT,k);tB.copy(SKY.duskH).lerp(SKY.nightH,k)}
@@ -52,7 +50,6 @@ function updateEnv2(px,pz,dt){
  envT+=dt;if(QUALITY&&(envT>8||Math.abs(S.hour-envHour)>.35)){envT=0;envHour=S.hour;refreshEnv()}
  if(gradePass){gradePass.uniforms.time.value=performance.now()%1000;gradePass.uniforms.night.value=n;gradePass.uniforms.hazeAmt.value=.05+rain*.08;gradePass.uniforms.tone.value=(1-n*.6)*(1-rain*.6)}
  return n}
-{const s=sun.shadow.camera;s.left=-240;s.right=240;s.top=240;s.bottom=-240;s.near=100;s.far=4200;s.updateProjectionMatrix();sun.shadow.bias=-.0005;sun.shadow.normalBias=.6;sun.shadow.mapSize.set(2048,2048)}
 
 /* post-processing: glow around bright things, film-like tone, warm hazy grade, edge smoothing */
 // The color grade: the "golden hour" look. Runs on every pixel after the scene is drawn.

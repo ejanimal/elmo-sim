@@ -1,6 +1,5 @@
-function ensureC(g,c){const col=new THREE.Color(c),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=col.r;a[i*3+1]=col.g;a[i*3+2]=col.b}g.setAttribute('color',new THREE.BufferAttribute(a,3));return g}
-
 /* ======== street furniture, bridges, Times Square screens ======== */
+function ensureC(g,c){const col=new THREE.Color(c),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=col.r;a[i*3+1]=col.g;a[i*3+2]=col.b}g.setAttribute('color',new THREE.BufferAttribute(a,3));return g}
 const boards=[],WORDS=['SHOW TONIGHT','ROOFTOP BAR','NEW ARRIVALS','LIVE MUSIC','PIZZA 24/7','TICKETS','OPEN LATE','BROADWAY','CITY NEWS','SUMMER SALE'];
 function mkBoard(w,h,x,y,z,ry){const c=cvs(256,Math.max(48,Math.round(256*h/w)));const t=new THREE.CanvasTexture(c),m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t}));
  m.position.set(x,y,z);m.rotation.y=ry;scene.add(m);boards.push({c,t,seed:BR()*100})}
@@ -20,7 +19,6 @@ function buildBridge(bj){const rx0=8*BS*T,rx1=9*BS*T,zc=bj*BS*T+32,stone=stoneMa
 function instGeo(geo,mat,list,cast){const m=new THREE.InstancedMesh(geo,mat,Math.max(1,list.length)),dm=new THREE.Object3D();
  list.forEach((it,i)=>{dm.position.set(it[0],it[1],it[2]);dm.rotation.set(0,it[3]||0,0);const s=it[4]||1;dm.scale.set(s,s,s);dm.updateMatrix();m.setMatrixAt(i,dm.matrix)});
  m.count=list.length;m.castShadow=cast!==false;m.receiveShadow=true;scene.add(m);return m}
-function mergeCol(parts){return merge(parts)} // colBox-based parts already carry colors
 let lampGlow,lampHeads,sigLens=[],sigPhase=-1,sigT=0;
 function buildFurniture(){
  const r=rng(321),lamps=[],trees=[],pits=[],hyd=[],bins=[],masts=[];

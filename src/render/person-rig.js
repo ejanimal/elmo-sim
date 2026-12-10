@@ -1,4 +1,3 @@
-
 /* ======== realistic people, part 3: skeleton, outfits for police and Rook, walk cycle ======== */
 const COPS=[
  {top:'#1c2a52',sl:'short',pants:'#121a33',shoe:'#0b0b0d',hair:'#2a1a10',hs:'pcap',hat:'#14203d',badge:'#d8b84a',belt:'#0e0e10',radio:1,collar:'#1c2a52'},
@@ -6,15 +5,13 @@ const COPS=[
  {top:'#c9b88c',sl:'short',pants:'#4a5238',shoe:'#1a1612',hair:'#3a2a1a',hs:'brim',hat:'#6a5a3a',badge:'#d8b84a',belt:'#1a1a1a',radio:1,collar:'#c9b88c',bulk:1.05},
  {top:'#9db4d6',sl:'long',pants:'#5e6168',shoe:'#18181a',hair:'#1a1612',hs:'short',vest:'#1a2234',tac:1,vestPatch:1,earpiece:1,belt:'#111',collar:'#9db4d6'},
  {top:'#16181c',sl:'short',pants:'#16181c',shoe:'#0b0b0d',hair:'#000',hs:'bald',vest:'#23262c',tac:1,badge:'#d8b84a',belt:'#0e0e10',radio:1,boot:1,bulk:1.1}];
-const PLAYER_SHIRTS=['#4a3a30','#2f3b4a','#5a2f2f','#3f4a36'];
-const archPlayer=o=>({top:PLAYER_SHIRTS[o%4],plaid:1,placket:1,untucked:1,sl:'long',collar:PLAYER_SHIRTS[o%4],pants:'#5b4434',shoe:'#6a3b22',sole:'#3a2416',hair:'#231c17',hs:'crop',beard:'stubble',eye:'#3a2a1e',pocketPose:1});
-const archPlayerOld=o=>({top:OUTFITS[o],sl:'long',pants:'#3a3f48',shoe:'#2a2420',sole:'#d9d4c8',boot:1,hair:'#1a1410',hs:'cap',hat:'#18181c',collar:shade(OUTFITS[o],.8),hood:1,strap:'#1b1b1f',bag:'#222226',glove:'#1a1a1c',tape:1});
+const archPlayer=o=>({top:OUTFITS[o%OUTFITS.length],plaid:1,placket:1,untucked:1,sl:'long',collar:OUTFITS[o%OUTFITS.length],pants:'#5b4434',shoe:'#6a3b22',sole:'#3a2416',hair:'#231c17',hs:'crop',beard:'stubble',eye:'#3a2a1e',pocketPose:1});
 const vcMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85});
 const skinMat=new THREE.MeshStandardMaterial({vertexColors:true,skinning:true,roughness:.78,metalness:0});
 function mkSkel(F){const B={},shZ=F?1.62:1.85;
  const mk=(n,p,x,y,z)=>{const b=new THREE.Bone();b.position.set(x,y,z);if(p)p.add(b);B[n]=b};
  mk('root',null,0,6.55,0);mk('spine',B.root,0,1.05,0);mk('chest',B.spine,0,1.7,0);mk('neck',B.chest,0,1.4,0);mk('head',B.neck,0,.6,0);
- for(const [S,s] of [['L',-1],['R',1]]){mk('ua'+S,B.chest,0,1.05,s*shZ);mk('fa'+S,B['ua'+S],0,-2.45,0);mk('ha'+S,B['fa'+S],0,-2.1,0);mk('th'+S,B.root,0,0,s*.85);mk('sh'+S,B['th'+S],0,-3,0);mk('ft'+S,B['sh'+S],0,-3,0)}
+ for(const [side,s] of [['L',-1],['R',1]]){mk('ua'+side,B.chest,0,1.05,s*shZ);mk('fa'+side,B['ua'+side],0,-2.45,0);mk('ha'+side,B['fa'+side],0,-2.1,0);mk('th'+side,B.root,0,0,s*.85);mk('sh'+side,B['th'+side],0,-3,0);mk('ft'+side,B['sh'+side],0,-3,0)}
  return B}
 function buildPerson(a,sk,bulk,hs){
  const geo=personGeo(a,sk),B=mkSkel(!!a.f),mesh=new THREE.SkinnedMesh(geo,skinMat);

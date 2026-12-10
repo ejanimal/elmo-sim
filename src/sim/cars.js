@@ -1,19 +1,3 @@
-
-/* ---------- state ---------- */
-const START=findFree(2*BS+1,2*BS+3,[1]);
-const S={hour:16.4,weather:'clear',wt:rnd(120,200),rain:0,cash:0,wanted:0,unseen:0,bust:0,dead:0,time:0,heat:{},desc:{veh:0,outfit:0},disp:null,shake:0,paused:true,stunHeat:0,msgs:[],msgT:0,toastT:0,over:0,recog:0};
-try{const sv=JSON.parse(localStorage.getItem('cc_save')||'{}');if(sv.heat)S.heat=sv.heat;if(sv.cash)S.cash=sv.cash}catch(e){}
-const P={x:START.x,y:START.y,a:0,hp:100,car:null,vx:0,vy:0,fire:0,outfit:0,face:0,walk:0,kb:{x:0,y:0}};
-const OUTFITS=['#c4263a','#2d6fd0','#e0b030','#4aa36a'];
-const bk=(x,y)=>Math.floor(x/T/BS)+','+Math.floor(y/T/BS);
-const cars=[],peds=[],bolts=[],parts=[],decals=[],events=[];
-const CARCOL=['#b83a3a','#3a64b8','#d8b53a','#3f9a66','#858b98','#dfe1e6','#7a4ac2','#2b2d33'];
-let carId=0,pedId=0;
-function say(text){S.msgs.push(text);}
-function toast(t,col){const e=$('toast');e.textContent=t;e.style.color=col||'#fff';e.style.opacity=1;S.toastT=2.2}
-function puff(x,y,n,col,sp,life,grav){for(let i=0;i<n;i++){const a=Math.random()*6.283,s=rnd(.2,1)*sp;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rnd(.5,1)*life,max:life,col,r:rnd(1.5,3.5),g:grav||0})}}
-function addShake(v){S.shake=Math.max(S.shake,v)}
-
 /* ---------- cars ---------- */
 function mkCar(x,y,dir,kind){const taxi=kind==='ai'&&Math.random()<.22;
  return{id:++carId,x,y,a:dir*Math.PI/2,vx:0,vy:0,v:0,fs:0,dir,kind,taxi,col:kind==='cop'?'#e9edf6':taxi?'#f2c230':pick(CARCOL),hp:100,tile:-1,spd:rnd(-8,14),hit:0,uturn:0,mode:kind==='cop'?'patrol':'',burn:0,wreck:false,wreckT:0,stuck:0,tgt:null,len:kind==='van'?17:15}}
@@ -78,7 +62,7 @@ function hurtCar(c,d,byPlayer){if(c.wreck)return;c.hp-=d;if(c.hp<=0&&!c.burn){c.
 function explode(c){c.wreck=true;c.wreckT=70;c.burn=0;c.v=0;c.vx=c.vy=0;puff(c.x,c.y,40,'#ffb347',260,.9);puff(c.x,c.y,26,'#333',120,1.6,-20);addShake(14);thump(.9);burst(90,.6,'sawtooth',.4,.3);
  decals.push({x:c.x,y:c.y,r:30,t:60});
  for(const p of peds)if(p.state!=='dead'&&dist(p,c)<80){p.hp-=60;p.state=p.hp<=0?'dead':'down';p.down=4}
- for(const o of cars)if(o!==c&&dist(o,c)<70)hurtCar(o,35,P.car===c||false);
+ for(const o of cars)if(o!==c&&dist(o,c)<70)hurtCar(o,35,P.car===c);
  if(dist(P,c)<75&&!P.car)P.hp-=45;
  if(P.car===c){P.hp-=55;exitCar(true)}}
 function carCollisions(dt){
@@ -88,7 +72,7 @@ function carCollisions(dt){
    const pa=a===P.car,pb=b===P.car;
    const va=pa?a.v:Math.abs(a.v),vb=pb?b.v:Math.abs(b.v);
    const relv=Math.hypot((pa?a.vx:DX[a.dir]*a.v)-(pb?b.vx:DX[b.dir]*b.v),(pa?a.vy:DY[a.dir]*a.v)-(pb?b.vy:DY[b.dir]*b.v));
-   if(!a.wreck&&!(pa&&0)){if(!pa&&a.mode!=='block'){a.x-=nx*push;a.y-=ny*push}else if(pa&&!hitsWorld(a.x-nx*push,a.y-ny*push,10)){a.x-=nx*push;a.y-=ny*push}}
+   if(!a.wreck){if(!pa&&a.mode!=='block'){a.x-=nx*push;a.y-=ny*push}else if(pa&&!hitsWorld(a.x-nx*push,a.y-ny*push,10)){a.x-=nx*push;a.y-=ny*push}}
    if(!b.wreck){if(!pb&&b.mode!=='block'){b.x+=nx*push;b.y+=ny*push}else if(pb&&!hitsWorld(b.x+nx*push,b.y+ny*push,10)){b.x+=nx*push;b.y+=ny*push}}
    if(relv>45){const dmg=relv*.09;hurtCar(a,dmg,pb);hurtCar(b,dmg,pa);thump(Math.min(.6,relv/260));addShake(relv/40);puff((a.x+b.x)/2,(a.y+b.y)/2,8,'#ffd27a',100,.3);
     if(pa||pb){const o=pa?b:a;if(!o.wreck){o.hit=2.2;o.v=0;if(o.kind==='cop'){crime(3,o.x,o.y);addWanted(.8,'COP HIT')}else crime(1,o.x,o.y)}
@@ -105,7 +89,7 @@ function enterCar(c){
  P.car=c;c.fs=0;if(S.wanted>0)S.desc={veh:c.id,outfit:P.outfit};
  if(story.step<=1)setStep(2)}
 function exitCar(force){const c=P.car;if(!c)return;if(!force&&c.v>130){toast('TOO FAST','#ffb62e');return}
- const s=[[0,1],[0,-1],[1,0],[-1,0]];const side=Math.cos(c.a),sd2=Math.sin(c.a);
+ const side=Math.cos(c.a),sd2=Math.sin(c.a);
  for(const k of [1,-1]){const nx=c.x-sd2*22*k,ny=c.y+side*22*k;if(!hitsWorld(nx,ny,6)){P.x=nx;P.y=ny;break}}
  if(hitsWorld(P.x,P.y,6)){P.x=c.x;P.y=c.y}
  if(c.kind==='mine'){c.kind='parked';c.dir=((Math.round(c.a/(Math.PI/2))%4)+4)%4}

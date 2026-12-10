@@ -1,4 +1,3 @@
-
 /* ======== performance: measure first, then adapt ========
    Press P to see the numbers. The game picks a quality level by itself (AUTO),
    or press O to choose AUTO / HIGH / MEDIUM / LOW yourself. */

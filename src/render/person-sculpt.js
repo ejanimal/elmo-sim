@@ -1,4 +1,3 @@
-
 /* ======== realistic people, part 2: sculpting one person ======== */
 // Head shape from a unit sphere: narrower jaw, flatter face, rounder back of skull.
 function headFn(x,y,z){let X=x*.8,Y=y*.92,Z=z*.66;
@@ -79,7 +78,7 @@ function personGeo(a,sk){
  if(a.skirt)pb.add(loft([[7.6,1.47,1.02,0],[6.3,1.78,1.38,0],[5.0,2.02,1.66,0]],28,0,0,false,false),a.skirt,W1('root'));
  if(a.coat)pb.add(loft([[7.6,1.62,1.1,0],[6.0,1.86,1.36,0],[4.2,2.0,1.6,0]],28,0,0,false,false),a.coat,W1('root'));
  // arms and hands
- for(const [S,s] of [['L',-1],['R',1]]){const cz=s*shZ,ua='ua'+S,fa='fa'+S,ha='ha'+S;
+ for(const [side,s] of [['L',-1],['R',1]]){const cz=s*shZ,ua='ua'+side,fa='fa'+side,ha='ha'+side;
   const upc=(x,y,z)=>a.sl==='none'?sk:(a.sl==='short'&&y<9.25)?sk:plaid(slc,Math.atan2(z-cz,x)*.55,y);
   pb.add(loft(dense([[7.9,.36*lk,.37*lk,0],[8.8,.42*lk,.45*lk,0],[9.7,.47*lk,.5*lk,0],[10.3,.5*lk,.54*lk,0],[10.5,.44*lk,.48*lk,0]],.18).concat([[10.66,.34*lk,.37*lk,0],[10.76,.19*lk,.21*lk,0],[10.8,.06,.06,0]]),16,0,cz,true,false),upc,(x,y)=>y>9.9?WB(ua,'chest',(y-9.9)/.85*.5):y<8.3?WB(ua,fa,(8.3-y)/.4*.5):W1(ua));
   const fc=(x,y,z)=>a.sl==='long'?(y<6.1?shade(slc,.9):plaid(slc,Math.atan2(z-cz,x)*.55,y)):sk;
@@ -88,7 +87,7 @@ function personGeo(a,sk){
   pb.add(ellip(.22*lk,.44*lk,.12,.02,5.38,cz,10,8),hand,W1(ha));
   pb.add(ellip(.08,.2,.07,.2,5.6,cz-s*.06,6,6),hand,W1(ha))}
  // legs and shoes
- for(const [S,s] of [['L',-1],['R',1]]){const cz=s*.85,th='th'+S,sh='sh'+S,ft='ft'+S,lp=!(a.sh||a.skirt),k=lp?1.04:1;
+ for(const [side,s] of [['L',-1],['R',1]]){const cz=s*.85,th='th'+side,sh='sh'+side,ft='ft'+side,lp=!(a.sh||a.skirt),k=lp?1.04:1;
   const thc=(x,y)=>a.skirt?sk:(a.sh&&y<4.7)?sk:a.pants;
   pb.add(loft(dense([[3.55,.53*k*lk,.57*k,0],[4.4,.6*k*lk,.7*k,.03],[5.4,.72*k*lk,.88*k,.05],[6.3,.8*k*lk,.98*k,0],[6.9,.8*k*lk,1.0*k,0]],.3),12,0,cz,false,false),thc,(x,y)=>y>6.3?WB(th,'root',(y-6.3)/.6*.6):y<3.95?WB(th,sh,(3.95-y)/.4*.5):W1(th));
   const sr=lp?[[3.55,.53,.57,0],[3.0,.51,.56,-.02],[2.2,.49,.53,-.04],[1.3,.45,.47,0],[.75,.44,.46,0],[.52,.44,.46,0]]:[[3.55,.5,.54,.02],[3.0,.48,.6,-.05],[2.4,.47,.62,-.1],[1.5,.36,.4,-.03],[.8,.28,.3,0],[.55,.27,.29,0]];

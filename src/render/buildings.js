@@ -1,4 +1,3 @@
-
 /* ======== buildings part 2: every block becomes rows of attached buildings ======== */
 const BUCK=new Map();
 function bk3(ch,key,uv,col){const k=ch+'|'+key;let a=BUCK.get(k);if(!a){a=new Acc(uv,col);a.key=key;BUCK.set(k,a)}return a}
@@ -16,13 +15,13 @@ function storeWall(ch,ax,az,bx,bz,nx,nz,o){
 function fireEscape(ch,ax,az,bx,bz,nx,nz,h,vb){
  const ta=bk3(ch,'trim',false,true),L=Math.hypot(bx-ax,bz-az);if(L<44)return;const dx=(bx-ax)/L,dz=(bz-az)/L,col='#1d1d20';
  const s0=Math.max(0,Math.floor((L/2-14)/BAY))*BAY,w=28,dep=6;
- const P=(t,o,y)=>[ax+dx*t+nx*o,y,az+dz*t+nz*o];
- const B=(t0,o0,y0,t1,o1,y1)=>{const a=P(t0,o0,y0),b=P(t1,o1,y1);ta.box(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.min(a[2],b[2]),Math.max(a[0],b[0]),Math.max(a[1],b[1]),Math.max(a[2],b[2]),col)};
+ const at=(t,o,y)=>[ax+dx*t+nx*o,y,az+dz*t+nz*o];
+ const B=(t0,o0,y0,t1,o1,y1)=>{const a=at(t0,o0,y0),b=at(t1,o1,y1);ta.box(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.min(a[2],b[2]),Math.max(a[0],b[0]),Math.max(a[1],b[1]),Math.max(a[2],b[2]),col)};
  const basis=new THREE.Matrix4().makeBasis(new THREE.Vector3(dx,0,dz),new THREE.Vector3(0,1,0),new THREE.Vector3(nx,0,nz));
  for(let y=vb+FH,k=0;y<h-10;y+=FH,k++){
   B(s0,0,y-.5,s0+w,dep,y);B(s0,dep-.35,y+5,s0+w,dep,y+5.4);B(s0,0,y+5,s0+.35,dep,y+5.4);B(s0+w-.35,0,y+5,s0+w,dep,y+5.4);
   for(const t of [s0,s0+w/3,s0+2*w/3,s0+w-.35])B(t,dep-.35,y,t+.35,dep,y+5.4);
-  if(y+FH<h-10){const g=new THREE.BoxGeometry(Math.hypot(14,FH),.45,2.4);g.rotateZ(Math.atan2(FH,14)*(k%2?-1:1));const c=P(s0+w/2,dep*.5,y+FH/2);
+  if(y+FH<h-10){const g=new THREE.BoxGeometry(Math.hypot(14,FH),.45,2.4);g.rotateZ(Math.atan2(FH,14)*(k%2?-1:1));const c=at(s0+w/2,dep*.5,y+FH/2);
    const m=basis.clone();m.setPosition(c[0],c[1],c[2]);g.applyMatrix4(m);ta.geom(g,col)}}
  B(s0+w/2-1.5,dep-1,STORE+2,s0+w/2+1.5,dep-.6,vb+FH)}
 function tank(ch,x,y,z){const ta=bk3(ch,'trim',false,true),wd='#6b4a2f';
@@ -30,14 +29,14 @@ function tank(ch,x,y,z){const ta=bk3(ch,'trim',false,true),wd='#6b4a2f';
  for(const [a,c] of [[-4,-4],[4,-4],[-4,4],[4,4]])ta.box(x+a-.4,y,z+c-.4,x+a+.4,y+6,z+c+.4,'#2a2622')}
 function building(ch,x0,z0,x1,z1,h,st,ext,o){
  const fa=bk3(ch,'f'+st,true,false),ta=bk3(ch,'trim',false,true),f=FAC[st],base=o.base||0,uo=(BR()*4|0)*.25,vo=(BR()*4|0)*.25,vb=o.shops?STORE:base;
- const S=[['s',x0,z1,x1,z1,0,1],['n',x1,z0,x0,z0,0,-1],['e',x1,z1,x1,z0,1,0],['w',x0,z0,x0,z1,-1,0]];
+ const SIDES=[['s',x0,z1,x1,z1,0,1],['n',x1,z0,x0,z0,0,-1],['e',x1,z1,x1,z0,1,0],['w',x0,z0,x0,z1,-1,0]];
  const glassy=f.k==='glass'||f.k==='grid',tc2=f.trim;
  let fireDone=false;
- for(const [k,ax,az,bx,bz,nx,nz] of S){const ex=ext[k],ys=o.shops&&ex?STORE:base;
+ for(const [k,ax,az,bx,bz,nx,nz] of SIDES){const ex=ext[k],ys=o.shops&&ex?STORE:base;
   wall(fa,ax,az,bx,bz,nx,nz,ys,h,uo,vo,vb);
   if(!ex)continue;
-  if(o.shops){storeWall(ch,ax,az,bx,bz,nx,nz,o);const a=[ax+nx*1.2,az+nz*1.2],b=[bx+nx*1.2,bz+nz*1.2];
-   ta.box(Math.min(ax,b[0]),STORE-.6,Math.min(az,b[1]),Math.max(ax,b[0]),STORE+1.4,Math.max(az,b[1]),tc2);void a}
+  if(o.shops){storeWall(ch,ax,az,bx,bz,nx,nz,o);const b=[bx+nx*1.2,bz+nz*1.2];
+   ta.box(Math.min(ax,b[0]),STORE-.6,Math.min(az,b[1]),Math.max(ax,b[0]),STORE+1.4,Math.max(az,b[1]),tc2)}
   if(!glassy){ // top cornice
    const c=2.2,a=[ax,az],b=[bx+nx*c,bz+nz*c];ta.box(Math.min(a[0],b[0])-Math.abs(nz)*c,h-3.2,Math.min(a[1],b[1])-Math.abs(nx)*c,Math.max(a[0],b[0])+Math.abs(nz)*c,h+.8,Math.max(a[1],b[1])+Math.abs(nx)*c,tc2)}
   if(o.fire&&!fireDone&&Math.abs(nz)>0){fireEscape(ch,ax,az,bx,bz,nx,nz,h,vb);fireDone=true}

@@ -1,4 +1,3 @@
-
 /* ======== keeping the 3D models in step with the simulation ======== */
 const carMesh=new Map(),pedMesh=new Map(),footMesh=new Map();
 let plyr=null,plyrOutfit=-1,pidge=null,flip=0;
