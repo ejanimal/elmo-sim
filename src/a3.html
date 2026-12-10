@@ -1,0 +1,82 @@
+<title>Crimson City</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;600&family=Share+Tech+Mono&display=swap">
+<style>
+/* Layout: one framed night-street stage; canvas fills it, HUD floats on the edges, start card sits centered */
+:root{--asphalt:#12141a;--curb:#2a2e3a;--ink:#eceff6;--dim:#8d95a8;--crimson:#e0243b;--neon:#35e0c2;--amber:#ffb62e;--panel:rgba(12,14,20,.82);
+--display:'Bebas Neue','Arial Narrow',Impact,sans-serif;--body:'Barlow','Helvetica Neue',Arial,sans-serif;--mono:'Share Tech Mono',ui-monospace,Menlo,monospace;color-scheme:dark}
+html,body{height:100%}
+body{margin:0;box-sizing:border-box;background:var(--asphalt);color:var(--ink);font-family:var(--body);font-size:14px;overflow:hidden;
+padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#app{position:relative;height:100%;border:1px solid var(--curb);background:#000;overflow:hidden;user-select:none}
+#c{display:block;width:100%;height:100%}
+.hud{position:absolute;pointer-events:none}
+#zone{left:14px;top:10px}
+#zone b{display:block;font:400 34px/1 var(--display);letter-spacing:.04em;text-shadow:0 2px 10px #000}
+#zone span{font:12px var(--mono);color:var(--dim);letter-spacing:.08em}
+#stars{right:14px;top:10px;text-align:right}
+#stars .row{font-size:22px;letter-spacing:.12em;color:#3a3f4d;text-shadow:0 2px 8px #000}
+#stars .row i{font-style:normal}
+#stars .row i.on{color:var(--amber);text-shadow:0 0 12px var(--amber)}
+#stars .row i.blink{animation:bl .5s steps(2) infinite}
+@keyframes bl{50%{color:#3a3f4d;text-shadow:none}}
+#cash{font:400 28px var(--display);letter-spacing:.06em;color:var(--neon);text-shadow:0 2px 8px #000}
+#status{font:12px var(--mono);letter-spacing:.1em;color:var(--dim);min-height:15px}
+#obj{left:50%;top:10px;transform:translateX(-50%);max-width:min(46%,420px);background:var(--panel);border:1px solid var(--curb);padding:7px 12px;text-align:center}
+#obj small{display:block;font:11px var(--mono);letter-spacing:.14em;color:var(--crimson);text-transform:uppercase}
+#obj span{font-weight:600}
+#bars{left:14px;bottom:12px;width:min(210px,40%)}
+.bar{height:8px;background:rgba(255,255,255,.12);margin-top:5px;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;display:block;width:50%}
+#hp i{background:var(--crimson)}#vh i{background:var(--amber)}#hv i{background:var(--neon)}
+.lab{font:11px var(--mono);letter-spacing:.12em;color:var(--dim);margin-top:6px;display:flex;justify-content:space-between}
+#mm{right:14px;bottom:12px;width:150px;height:150px;border:1px solid var(--curb);border-radius:50%;background:#0a0c10}
+#talk{left:50%;bottom:12px;transform:translateX(-50%);width:min(440px,calc(100% - 420px));min-width:240px;display:flex;gap:10px;align-items:flex-start;background:var(--panel);border:1px solid var(--curb);padding:8px 10px;transition:opacity .3s}
+#talk svg{flex:none;width:34px;height:34px}
+#talk b{font:11px var(--mono);letter-spacing:.14em;color:var(--neon)}
+#talk p{margin:2px 0 0;line-height:1.35}
+#toast{left:50%;top:84px;transform:translateX(-50%);font:400 22px var(--display);letter-spacing:.08em;text-shadow:0 2px 10px #000;text-align:center;white-space:nowrap}
+#over{inset:0;display:flex;align-items:center;justify-content:center;font:400 clamp(56px,14vw,140px) var(--display);letter-spacing:.06em;text-shadow:0 4px 30px #000;transition:opacity .4s;opacity:0}
+#start{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,7,10,.86);padding:16px;box-sizing:border-box;overflow:auto}
+#start .card{max-width:560px;width:100%;margin:auto}
+#start h1{font:400 clamp(54px,12vw,104px)/.9 var(--display);letter-spacing:.04em;margin:0}
+#start h1 em{font-style:normal;color:var(--crimson)}
+#start p{color:var(--dim);line-height:1.5;margin:10px 0 14px}
+#start .keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 18px;font:12px var(--mono);margin-bottom:18px}
+#start .keys div{min-width:0;display:flex;gap:8px}
+#start .keys kbd{color:var(--neon);flex:none;min-width:54px}
+#start[hidden]{display:none!important}
+#go{font:400 26px var(--display);letter-spacing:.1em;background:var(--crimson);color:#fff;border:0;padding:10px 28px;cursor:pointer}
+#go:hover{filter:brightness(1.15)}#go:focus-visible{outline:2px solid var(--neon);outline-offset:3px}
+@media (max-width:620px){#mm{width:104px;height:104px}#talk{width:calc(100% - 140px);left:14px;transform:none;bottom:124px}#obj{max-width:50%;font-size:12px}#zone b{font-size:26px}}
+@media (prefers-reduced-motion:reduce){#stars .row i.blink{animation:none}}
+.lab3{position:absolute;left:0;top:0;pointer-events:none;font:600 11px var(--body);background:rgba(10,12,18,.82);color:#eceff6;padding:2px 6px;white-space:nowrap;z-index:2;transform:translate(-50%,-100%)}
+#perf{left:14px;top:74px;margin:0;padding:8px 10px;background:rgba(8,10,14,.8);border:1px solid var(--curb);font:12px/1.45 var(--mono);color:#cfe;white-space:pre;z-index:3}
+</style>
+<div id="app">
+<canvas id="c"></canvas>
+<div class="hud" id="zone"><b id="zn">Midtown</b><span id="clk">17:30 · CLEAR</span></div>
+<div class="hud" id="stars"><div id="cash">$0</div><div class="row" id="st"><i>★</i><i>★</i><i>★</i><i>★</i><i>★</i></div><div id="status"></div></div>
+<div class="hud" id="obj"><small>Job</small><span id="ot">…</span></div>
+<div class="hud" id="bars"><div class="lab"><span>HEALTH</span><span id="hpn"></span></div><div class="bar" id="hp"><i></i></div><div class="lab" id="vlab"><span>VEHICLE</span><span id="vhn"></span></div><div class="bar" id="vh"><i></i></div><div class="lab"><span>STUN CELL</span></div><div class="bar" id="hv"><i></i></div></div>
+<canvas class="hud" id="mm" width="300" height="300"></canvas>
+<div class="hud" id="talk"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="22" r="13" fill="#8d95a8"/><circle cx="20" cy="11" r="8" fill="#a3abbd"/><path d="M27 10l9 3-9 3z" fill="#ffb62e"/><circle cx="23" cy="9" r="2" fill="#12141a"/><path d="M11 24c3 6 15 6 18 0" fill="none" stroke="#35e0c2" stroke-width="3"/></svg><div><b>PIDGE</b><p id="tt"></p></div></div>
+<div class="hud" id="toast"></div>
+<pre class="hud" id="perf" hidden></pre>
+<div class="hud" id="over"></div>
+<div id="start"><div class="card">
+<h1>CRIMSON<br><em>CITY</em></h1>
+<p>You are Rook, a courier with a bad reputation, a good memory for streets, and a pigeon named Pidge who talks too much. New York never forgets a face. Neither do its people.</p>
+<div class="keys"><div><kbd>WASD</kbd>move / drive</div><div><kbd>SHIFT</kbd>sprint</div><div><kbd>E</kbd>enter or exit car</div><div><kbd>SPACE</kbd>handbrake</div><div><kbd>CLICK / J</kbd>stun blaster</div><div><kbd>F</kbd>help someone up</div><div><kbd>R</kbd>weather</div><div><kbd>M</kbd>sound on / off</div><div><kbd>T</kbd>swap jacket</div><div><kbd>Q / C</kbd>turn camera</div><div><kbd>R-DRAG</kbd>look around</div><div><kbd>WHEEL</kbd>zoom</div><div><kbd>O</kbd>graphics auto / high / medium / low</div><div><kbd>P</kbd>performance numbers</div></div>
+<button id="go" type="button">START NIGHT SHIFT</button>
+</div></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/FXAAShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>
