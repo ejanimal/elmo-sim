@@ -39,6 +39,7 @@ FILES=(
   render/person-builder.js
   render/person-sculpt.js
   render/person-rig.js
+  render/person-v2.js
   render/sync.js
   render/sky-post.js
   render/atmos.js

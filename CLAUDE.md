@@ -75,6 +75,7 @@ each other's top-level names directly.
 | `render/person-builder.js` | Skinned-body building tools (`PB`, `loft`, body profiles), `tc`, `shade` |
 | `render/person-sculpt.js` | `personGeo()`: sculpts one person from an outfit |
 | `render/person-rig.js` | Skeleton, police/player outfits, `buildPerson()`, walk cycle `animPerson()` |
+| `render/person-v2.js` | Rook's model: real proportions, sculpted face, eyes/lids/jaw/finger bones, several materials with canvas textures; `buildPerson2()`, `animPerson2()` (pose blending, breathing, blinking, look-at, idle/walk/run/fall/aim plus talk/phone/flinch/wave poses not yet used by the sim) |
 | `render/sync.js` | Each frame: create/update/remove meshes to match `cars`, `peds`, particles, rain, labels |
 | `render/sky-post.js` | Sky shader, `updateEnv()` (time-of-day colors), reflections, bloom + color grade |
 | `render/atmos.js` | Ground AO in shaders, blob shadows, distant skyline |

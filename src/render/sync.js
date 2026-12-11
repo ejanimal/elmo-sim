@@ -31,9 +31,24 @@ function syncPeds(dt){
  for(const o of copsOnFoot){sf.add(o);let m=footMesh.get(o);if(!m){m=buildPerson(COPS[footMesh.size%COPS.length],SKIN[(footMesh.size*3+1)%SKIN.length],1);scene.add(m);footMesh.set(o,m)}
   m.rotation.y=-o.a;animPerson(m,o.x,o.y,dt,o.hp<=0?'dead':o.stun>0?'down':'walk')}
  for(const [o,m] of footMesh)if(!sf.has(o)){scene.remove(m);footMesh.delete(o)}
- if(!plyr||plyrOutfit!==P.outfit){if(plyr)scene.remove(plyr);plyr=buildPerson(archPlayer(P.outfit),SKIN[0],1);addGun(plyr);if(!pidge)pidge=buildPidge();plyr.userData.B.chest.add(pidge);pidge.position.set(-.15,1.75,-1.45);pidge.scale.setScalar(.62);scene.add(plyr);plyrOutfit=P.outfit}
- plyr.visible=!P.car;plyr.rotation.y=-P.a;animPerson(plyr,P.x,P.y,dt,P.hp<=0?'dead':'walk',(mouse.down||keys.j)&&!P.car);
+ // Rook uses the people-v2 model (render/person-v2.js); the jacket's plaid takes the outfit colour (T key)
+ if(!plyr||plyrOutfit!==P.outfit){
+  if(plyr){scene.remove(plyr);disposePerson2(plyr)}
+  plyr=buildPerson2(ROOK2,[shade(OUTFITS[P.outfit%OUTFITS.length],1.35),'#14100e','#c9a24a']);addGun(plyr);
+  if(!pidge)pidge=buildPidge();plyr.userData.B.chest.add(pidge);pidge.position.set(-.15,1.75,-1.45);pidge.scale.setScalar(.62);
+  scene.add(plyr);plyrOutfit=P.outfit}
+ plyr.visible=!P.car;animRook(dt);
  pidge.position.y=1.75+(S.msgT>0?Math.abs(Math.sin(S.time*14))*.25:0)}
+
+// Rook: ground speed picks standing, walking or running; he looks where the player aims
+const rookLook=new THREE.Vector3();
+function animRook(dt){const u=plyr.userData;
+ let v=0;if(u.lx!==null&&dt>0)v=Math.hypot(P.x-u.lx,P.y-u.lz)/dt;u.lx=P.x;u.lz=P.y;if(v>160)v=0;   // ignore respawn and car-exit jumps
+ u.vs=(u.vs||0)+(v-(u.vs||0))*Math.min(1,dt*8);
+ const mode=P.hp<=0?'fall':u.vs>30?'run':u.vs>2?'walk':'idle';
+ plyr.position.set(P.x,groundY(P.x,P.y),P.y);plyr.rotation.y=-P.a;plyr.updateMatrixWorld();
+ rookLook.set(aimX,groundY(aimX,aimZ)+10,aimZ);
+ animPerson2(plyr,dt,mode,rookLook,u.vs,(mouse.down||keys.j)&&!P.car)}
 
 /* ---------- particles, bolts, stains, rain ---------- */
 const NP=400,pGeo=new THREE.BufferGeometry(),pPos=new Float32Array(NP*3),pCol=new Float32Array(NP*3),colCache={};
