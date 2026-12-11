@@ -51,6 +51,22 @@ padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-
 @media (max-width:620px){#mm{width:104px;height:104px}#talk{width:calc(100% - 140px);left:14px;transform:none;bottom:124px}#obj{max-width:50%;font-size:12px}#zone b{font-size:26px}}
 @media (prefers-reduced-motion:reduce){#stars .row i.blink{animation:none}}
 .lab3{position:absolute;left:0;top:0;pointer-events:none;font:600 11px var(--body);background:rgba(10,12,18,.82);color:#eceff6;padding:2px 6px;white-space:nowrap;z-index:2;transform:translate(-50%,-100%)}
+#shophint{left:50%;bottom:96px;transform:translateX(-50%);font:400 22px var(--display);letter-spacing:.1em;color:#ffb547;text-shadow:0 2px 10px #000}
+#shophint kbd,#shop kbd{font:13px var(--mono);border:1px solid currentColor;padding:1px 6px;margin-right:6px}
+#shop{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,7,10,.72);padding:16px;box-sizing:border-box;z-index:4}
+#shop[hidden]{display:none}
+#shop .card{width:min(560px,100%);background:#0f1116;border:1px solid #3a2a1a;box-shadow:0 0 40px rgba(255,154,46,.12);padding:16px 18px}
+#shop h2{margin:0;font:400 44px/1 var(--display);letter-spacing:.05em}#shop h2 em{font-style:normal;color:#ff9a2e}
+#shop .sub{color:var(--dim);margin:6px 0 12px;font-size:13px}
+#shop .row{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--curb)}
+#shop .row .k{font:18px var(--mono);color:#ff9a2e}
+#shop .row b{font:400 22px var(--display);letter-spacing:.06em}#shop .row small{display:block;font:11px var(--mono);color:var(--dim);letter-spacing:.06em}
+#shop .row button{font:400 18px var(--display);letter-spacing:.08em;background:#ff9a2e;color:#140a02;border:0;padding:6px 12px;cursor:pointer;min-width:120px}
+#shop .row button.own{background:#2a2e3a;color:var(--ink)}#shop .row button:disabled{opacity:.4;cursor:default}
+#shop .row button:focus-visible,#shopx:focus-visible{outline:2px solid var(--neon);outline-offset:2px}
+#shop .foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--curb);padding-top:10px}
+#shopcash{font:400 28px var(--display);color:var(--neon);letter-spacing:.06em}
+#shopx{font:400 20px var(--display);letter-spacing:.1em;background:transparent;color:var(--ink);border:1px solid var(--curb);padding:6px 16px;cursor:pointer}
 #perf{left:14px;top:74px;margin:0;padding:8px 10px;background:rgba(8,10,14,.8);border:1px solid var(--curb);font:12px/1.45 var(--mono);color:#cfe;white-space:pre;z-index:3}
 </style>
 <div id="app">
@@ -58,16 +74,21 @@ padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-
 <div class="hud" id="zone"><b id="zn">Midtown</b><span id="clk">17:30 · CLEAR</span></div>
 <div class="hud" id="stars"><div id="cash">$0</div><div class="row" id="st"><i>★</i><i>★</i><i>★</i><i>★</i><i>★</i></div><div id="status"></div></div>
 <div class="hud" id="obj"><small>Job</small><span id="ot">…</span></div>
-<div class="hud" id="bars"><div class="lab"><span>HEALTH</span><span id="hpn"></span></div><div class="bar" id="hp"><i></i></div><div class="lab" id="vlab"><span>VEHICLE</span><span id="vhn"></span></div><div class="bar" id="vh"><i></i></div><div class="lab"><span>STUN CELL</span></div><div class="bar" id="hv"><i></i></div></div>
+<div class="hud" id="bars"><div class="lab"><span>HEALTH</span><span id="hpn"></span></div><div class="bar" id="hp"><i></i></div><div class="lab" id="vlab"><span>VEHICLE</span><span id="vhn"></span></div><div class="bar" id="vh"><i></i></div><div class="lab"><span id="wn">STUN BLASTER</span><span id="ammo"></span></div><div class="bar" id="hv"><i></i></div></div>
 <canvas class="hud" id="mm" width="300" height="300"></canvas>
 <div class="hud" id="talk"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="22" r="13" fill="#8d95a8"/><circle cx="20" cy="11" r="8" fill="#a3abbd"/><path d="M27 10l9 3-9 3z" fill="#ffb62e"/><circle cx="23" cy="9" r="2" fill="#12141a"/><path d="M11 24c3 6 15 6 18 0" fill="none" stroke="#35e0c2" stroke-width="3"/></svg><div><b>PIDGE</b><p id="tt"></p></div></div>
 <div class="hud" id="toast"></div>
 <pre class="hud" id="perf" hidden></pre>
+<div class="hud" id="shophint" hidden><kbd>B</kbd> GUN SHOP</div>
+<div id="shop" hidden role="dialog" aria-label="Gun shop"><div class="card">
+<h2>IRONSIDE <em>ARMS</em></h2><p class="sub">Press a number to buy the gun, or more ammo once you own it. <kbd>B</kbd> or <kbd>ESC</kbd> to leave.</p>
+<div id="shoplist"></div><div class="foot"><span id="shopcash"></span><button id="shopx" type="button">LEAVE</button></div>
+</div></div>
 <div class="hud" id="over"></div>
 <div id="start"><div class="card">
 <h1>CRIMSON<br><em>CITY</em></h1>
 <p>You are Rook, a courier with a bad reputation, a good memory for streets, and a pigeon named Pidge who talks too much. New York never forgets a face. Neither do its people.</p>
-<div class="keys"><div><kbd>WASD</kbd>move / drive</div><div><kbd>SHIFT</kbd>sprint</div><div><kbd>E</kbd>enter or exit car</div><div><kbd>SPACE</kbd>handbrake</div><div><kbd>CLICK / J</kbd>stun blaster</div><div><kbd>F</kbd>help someone up</div><div><kbd>R</kbd>weather</div><div><kbd>M</kbd>sound on / off</div><div><kbd>T</kbd>swap jacket</div><div><kbd>Q / C</kbd>turn camera</div><div><kbd>R-DRAG</kbd>look around</div><div><kbd>WHEEL</kbd>zoom</div><div><kbd>O</kbd>graphics auto / high / medium / low</div><div><kbd>P</kbd>performance numbers</div></div>
+<div class="keys"><div><kbd>WASD</kbd>move / drive</div><div><kbd>SHIFT</kbd>sprint</div><div><kbd>E</kbd>enter or exit car</div><div><kbd>SPACE</kbd>handbrake</div><div><kbd>CLICK / J</kbd>shoot</div><div><kbd>1–5</kbd>pick a gun</div><div><kbd>R</kbd>reload</div><div><kbd>B</kbd>gun shop (orange sign)</div><div><kbd>F</kbd>help someone up</div><div><kbd>Y</kbd>weather</div><div><kbd>M</kbd>sound on / off</div><div><kbd>T</kbd>swap jacket</div><div><kbd>Q / C</kbd>turn camera</div><div><kbd>R-DRAG</kbd>look around</div><div><kbd>WHEEL</kbd>zoom</div><div><kbd>O</kbd>graphics auto / high / medium / low</div><div><kbd>P</kbd>performance numbers</div></div>
 <button id="go" type="button">START NIGHT SHIFT</button>
 </div></div>
 </div>

@@ -25,11 +25,11 @@ function syncPeds(dt){
   const dc=Math.hypot(p.x-camera.position.x,p.y-camera.position.z);m.visible=dc<PERF.pedFar;
   if(!m.visible){m.userData.lx=null;continue}
   m.rotation.y=-p.a;const u=m.userData;u.lodT=(u.lodT||0)+dt;
-  if(dc<150||u.lodT>.1){animPerson(m,p.x,p.y,u.lodT,p.state);u.lodT=0}else{m.position.x=p.x;m.position.z=p.y}}
+  if(dc<150||u.lodT>.1){animPerson(m,p.x,p.y,u.lodT,p.state,false,p);u.lodT=0}else{m.position.x=p.x;m.position.z=p.y}}
  for(const [id,m] of pedMesh)if(!seen.has(id)){scene.remove(m);pedMesh.delete(id)}
  const sf=new Set();
  for(const o of copsOnFoot){sf.add(o);let m=footMesh.get(o);if(!m){m=buildPerson(COPS[footMesh.size%COPS.length],SKIN[(footMesh.size*3+1)%SKIN.length],1);scene.add(m);footMesh.set(o,m)}
-  m.rotation.y=-o.a;animPerson(m,o.x,o.y,dt,o.hp<=0?'dead':o.stun>0?'down':'walk')}
+  m.rotation.y=-o.a;animPerson(m,o.x,o.y,dt,o.hp<=0?(o.dyT>0?'dying':'dead'):o.stun>0?'down':'walk',false,o)}
  for(const [o,m] of footMesh)if(!sf.has(o)){scene.remove(m);footMesh.delete(o)}
  // Rook uses the people-v2 model (render/person-v2.js); the jacket's plaid takes the outfit colour (T key)
  if(!plyr||plyrOutfit!==P.outfit){
@@ -48,7 +48,8 @@ function animRook(dt){const u=plyr.userData;
  const mode=P.hp<=0?'fall':u.vs>30?'run':u.vs>2?'walk':'idle';
  plyr.position.set(P.x,groundY(P.x,P.y),P.y);plyr.rotation.y=-P.a;plyr.updateMatrixWorld();
  rookLook.set(aimX,groundY(aimX,aimZ)+10,aimZ);
- animPerson2(plyr,dt,mode,rookLook,u.vs,(mouse.down||keys.j)&&!P.car)}
+ const aim=(mouse.down||keys.j)&&!P.car;animPerson2(plyr,dt,mode,rookLook,u.vs,aim);
+ if(aim&&P.kick>0){const B=u.B,k=P.kick*P.kick*Math.min(1,GUNS[P.gun].kick/4);B.uaR.rotation.z+=.35*k;B.faR.rotation.z+=.3*k;B.chest.rotation.z+=.08*k}}
 
 /* ---------- particles, bolts, stains, rain ---------- */
 const NP=400,pGeo=new THREE.BufferGeometry(),pPos=new Float32Array(NP*3),pCol=new Float32Array(NP*3),colCache={};
@@ -61,8 +62,45 @@ const NB=24,bGeo=new THREE.BufferGeometry(),bPos=new Float32Array(NB*6);bGeo.set
 const bPts=new THREE.Points(bGeo,new THREE.PointsMaterial({map:glowTex,color:'#8fe8ff',size:13,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));bPts.frustumCulled=false;scene.add(bPts);
 function syncBolts(){const n=Math.min(NB,bolts.length);for(let i=0;i<n;i++){const b=bolts[i];bPos.set([b.x,8,b.y,b.x-b.vx*.012,8,b.y-b.vy*.012],i*6)}bGeo.setDrawRange(0,n*2);bGeo.attributes.position.needsUpdate=true}
 const decMesh=[];
-for(let i=0;i<40;i++){const m=new THREE.Mesh(new THREE.CircleGeometry(1,14).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#2a0c10',transparent:true,opacity:.6,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));m.position.y=.25;m.visible=false;scene.add(m);decMesh.push(m)}
-function syncDecals(){for(let i=0;i<decMesh.length;i++){const m=decMesh[i],d=decals[decals.length-1-i];if(d){m.visible=true;m.position.x=d.x;m.position.z=d.y;m.position.y=groundY(d.x,d.y)+.25;m.scale.setScalar(d.r);m.material.opacity=clamp(d.t/30,0,.6)}else m.visible=false}}
+// One irregular splat texture for every stain: a dark centre with drips and droplets around it.
+const splatTex=(()=>{const c=cvs(128,128),g=c.getContext('2d'),R=rng(77);g.fillStyle='#fff';
+ const blob=(x,y,r)=>{g.beginPath();g.arc(x,y,r,0,6.3);g.fill()};
+ blob(64,64,34);for(let i=0;i<14;i++){const a=R()*6.28,d=24+R()*26,r=3+R()*9;blob(64+Math.cos(a)*d,64+Math.sin(a)*d,r);blob(64+Math.cos(a)*d*.7,64+Math.sin(a)*d*.7,r*1.2)}
+ for(let i=0;i<26;i++){const a=R()*6.28,d=40+R()*22;blob(64+Math.cos(a)*d,64+Math.sin(a)*d,1+R()*2.5)}
+ const t=new THREE.CanvasTexture(c);return t})();
+const decGeo=new THREE.PlaneGeometry(2.4,2.4).rotateX(-Math.PI/2);
+for(let i=0;i<150;i++){const m=new THREE.Mesh(decGeo,new THREE.MeshBasicMaterial({color:'#3a070c',alphaMap:splatTex,transparent:true,opacity:.75,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));m.position.y=.25;m.visible=false;scene.add(m);decMesh.push(m)}
+function syncDecals(){for(let i=0;i<decMesh.length;i++){const m=decMesh[i],d=decals[decals.length-1-i];if(d){m.visible=true;m.position.x=d.x;m.position.z=d.y;m.position.y=groundY(d.x,d.y)+.25;m.scale.setScalar(d.r);m.rotation.y=d.rot||0;m.material.opacity=clamp(d.t/30,0,.8)}else m.visible=false}}
+// Bullets: a bright streak from where the bullet was at the start of the step to where it is now.
+const NBU=64,buGeo=new THREE.BufferGeometry(),buPos=new Float32Array(NBU*6);buGeo.setAttribute('position',new THREE.BufferAttribute(buPos,3));
+const buLines=new THREE.LineSegments(buGeo,new THREE.LineBasicMaterial({color:'#ffe2a0',transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));buLines.frustumCulled=false;scene.add(buLines);
+function syncBullets(){const n=Math.min(NBU,bullets.length);
+ for(let i=0;i<n;i++){const b=bullets[i],k=i*6,px=b.px===undefined?b.x:b.px,py=b.py===undefined?b.y:b.py,pz=b.pz===undefined?b.z:b.pz;
+  buPos[k]=b.x;buPos[k+1]=b.z+groundY(b.x,b.y);buPos[k+2]=b.y;buPos[k+3]=px;buPos[k+4]=pz+groundY(px,py);buPos[k+5]=py}
+ buGeo.setDrawRange(0,n*2);buGeo.attributes.position.needsUpdate=true}
+// Blood drops and spent brass in the air
+const NDB=260,dbGeo=new THREE.BufferGeometry(),dbPos=new Float32Array(NDB*3),dbCol=new Float32Array(NDB*3);
+dbGeo.setAttribute('position',new THREE.BufferAttribute(dbPos,3));dbGeo.setAttribute('color',new THREE.BufferAttribute(dbCol,3));
+const dbPts=new THREE.Points(dbGeo,new THREE.PointsMaterial({size:1.1,map:glowTex,vertexColors:true,transparent:true,depthWrite:false}));dbPts.frustumCulled=false;scene.add(dbPts);
+const BLOOD_C=new THREE.Color('#8a0a16'),BRASS_C=new THREE.Color('#e0b050');
+function syncDebris(){const n=Math.min(NDB,debris.length);
+ for(let i=0;i<n;i++){const d=debris[i],c=d.blood?BLOOD_C:BRASS_C;dbPos[i*3]=d.x;dbPos[i*3+1]=d.z+groundY(d.x,d.y);dbPos[i*3+2]=d.y;dbCol[i*3]=c.r;dbCol[i*3+1]=c.g;dbCol[i*3+2]=c.b}
+ dbGeo.setDrawRange(0,n);dbGeo.attributes.position.needsUpdate=true;dbGeo.attributes.color.needsUpdate=true}
+// Muzzle flash: a bright star at the end of the barrel for a frame or two
+const flashSpr=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:'#ffd890',blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));flashSpr.visible=false;scene.add(flashSpr);
+function syncFlash(){flashSpr.visible=P.flash>0;if(!flashSpr.visible)return;
+ const o=P.car||P,a=P.car?P.car.a:P.a,r=P.car?15:9.5;
+ flashSpr.position.set(o.x+Math.cos(a)*r,groundY(o.x,o.y)+(P.car?6:9.4),o.y+Math.sin(a)*r);flashSpr.scale.setScalar(rnd(4,7)*(P.gun==='shotgun'?1.5:1));flashSpr.material.rotation=Math.random()*6.28}
+// The gun shop: a lit sign over the door and a ring on the pavement in front of it.
+// The group's +x points from the pavement tile to the building behind it, so the sign hangs on the shop front.
+const shopG=new THREE.Group();
+{const c=cvs(256,96),g=c.getContext('2d');g.fillStyle='#120a08';g.fillRect(0,0,256,96);g.strokeStyle='#ff9a2e';g.lineWidth=5;g.strokeRect(5,5,246,86);
+ g.fillStyle='#ffb547';g.font='bold 46px Impact, Arial Narrow, sans-serif';g.textAlign='center';g.fillText('GUN SHOP',128,58);g.font='15px monospace';g.fillStyle='#ffe2b0';g.fillText('IRONSIDE ARMS  ·  AMMO',128,82);
+ const sign=new THREE.Mesh(new THREE.PlaneGeometry(26,9.75),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),toneMapped:false}));sign.position.set(15,24,0);sign.rotation.y=-Math.PI/2;shopG.add(sign);
+ const ring=new THREE.Mesh(new THREE.RingGeometry(8,10,32).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ff9a2e',transparent:true,opacity:.75,depthWrite:false}));ring.position.y=.4;shopG.add(ring);shopG.userData.ring=ring;
+ const glow=new THREE.PointLight('#ff9a2e',1.2,70,2);glow.position.set(8,18,0);shopG.add(glow)}
+shopG.position.set(SHOP.x,groundY(SHOP.x,SHOP.y),SHOP.y);shopG.rotation.y=-SHOP.a+Math.PI;scene.add(shopG);
+function syncShop(){const r=shopG.userData.ring,k=nearShop()?1.15:1+Math.sin(S.time*4)*.06;r.scale.set(k,1,k)}
 const NR=1400,rGeo=new THREE.BufferGeometry(),rPos=new Float32Array(NR*6),rOff=new Float32Array(NR*3),rMat=new THREE.LineBasicMaterial({color:'#aac4ff',transparent:true,opacity:0});
 for(let i=0;i<NR;i++){rOff[i*3]=(Math.random()-.5)*360;rOff[i*3+1]=Math.random()*170;rOff[i*3+2]=(Math.random()-.5)*360}
 rGeo.setAttribute('position',new THREE.BufferAttribute(rPos,3));
@@ -85,7 +123,7 @@ function syncLabels(){let k=0;const list=peds.filter(p=>p.says&&p.state!=='dead'
  for(const p of list){if(k>=labs.length)break;tv.set(p.x,17,p.y).project(camera);if(tv.z>1||Math.abs(tv.x)>1.1||Math.abs(tv.y)>1.1)continue;const d=labs[k++];d.hidden=false;d.textContent=p.says;d.style.left=((tv.x*.5+.5)*VW)+'px';d.style.top=((-tv.y*.5+.5)*VH)+'px'}
  for(;k<labs.length;k++)labs[k].hidden=true}
 function syncAll(dt){
- const n=NIGHT(S.hour);syncCars(dt,n);syncPeds(dt);syncParts();syncBolts();syncDecals();syncRain(dt);syncMarker();if(PERF.frame%2===0)syncLabels();
- selfL.position.set(P.x,16,P.y);selfL.intensity=(P.car?0:n*.9)+(P.fire>.1?1.6:0);
+ const n=NIGHT(S.hour);syncCars(dt,n);syncPeds(dt);syncParts();syncBolts();syncBullets();syncDebris();syncFlash();syncShop();syncDecals();syncRain(dt);syncMarker();if(PERF.frame%2===0)syncLabels();
+ selfL.position.set(P.x,16,P.y);selfL.intensity=(P.car?0:n*.9)+(P.flash>0?2.6:P.gun==='stun'&&P.fire>.1?1.6:0);
  aimRing.visible=!P.car&&!S.paused;aimRing.position.set(aimX,groundY(aimX,aimZ)+.4,aimZ);
  updateCity(dt,n)}

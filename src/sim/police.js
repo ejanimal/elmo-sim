@@ -40,7 +40,8 @@ function copTick(dt){
  if(S.block>0)S.block-=dt;else S.block=0;
  // officers on foot
  for(let i=copsOnFoot.length-1;i>=0;i--){const o=copsOnFoot[i];
-  if(o.hp<=0){o.dead=(o.dead||0)+dt;if(o.dead>10)copsOnFoot.splice(i,1);continue}
+  if(o.kvx||o.kvy)stumble(o,dt);
+  if(o.hp<=0){if(o.dyT>0){o.dyT-=dt;if(o.dyT<=0)bodyDown(o)}o.dead=(o.dead||0)+dt;if(o.dead>10)copsOnFoot.splice(i,1);continue}
   if(o.stun>0){o.stun-=dt;continue}
   if(w===0){o.hp=0;continue}
   const t=copTarget(),dx=t.x-o.x,dy=t.y-o.y,d=Math.hypot(dx,dy)||1;o.a=Math.atan2(dy,dx);

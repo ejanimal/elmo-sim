@@ -10,10 +10,14 @@ function pickGoal(p){for(let i=0;i<8;i++){const tx=Math.floor(p.x/T)+ri(-8,8),ty
 function pedMove(p,vx,vy,dt){const nx=p.x+vx*dt;if(!hitsWorld(nx,p.y,4)||tileAt(Math.floor(nx/T),Math.floor(p.y/T))===0)p.x=nx;const ny=p.y+vy*dt;if(!hitsWorld(p.x,ny,4)||tileAt(Math.floor(p.x/T),Math.floor(ny/T))===0)p.y=ny}
 function updatePed(p,dt){
  p.sayT-=dt;if(p.sayT<=0)p.says='';
+ if(p.kvx||p.kvy)stumble(p,dt);
  if(p.state==='dead')return;
- if(p.state==='down'){p.down-=dt;if(p.down<=0){p.hp=Math.max(p.hp,15);p.state='walk'}return}
+ // shot dead: they stay on their feet for a moment, reeling, before their legs give way
+ if(p.state==='dying'){p.dyT-=dt;if(p.dyT<=0){p.state='dead';bodyDown(p)}return}
+ if(p.state==='down'){p.down-=dt;if(p.down<=0){p.hp=Math.max(p.hp,15);
+  if(p.shot){p.shot=false;p.state='flee';p.t=0;say_(p,pick(['Don\'t shoot!','Help!','Aaah!']))}else p.state='walk'}return}
  // run over
- for(const c of cars){if(c.wreck||c.v<45)continue;if(Math.hypot(c.x-p.x,c.y-p.y)<12){p.hp-=c.v*.4;p.state=p.hp<=0?'dead':'down';p.down=5;p.vx=c.vx||DX[c.dir]*c.v;p.vy=c.vy||DY[c.dir]*c.v;puff(p.x,p.y,6,'#a01828',60,.5);
+ for(const c of cars){if(c.wreck||c.v<45)continue;if(Math.hypot(c.x-p.x,c.y-p.y)<12){p.hp-=c.v*.4;p.state=p.hp<=0?'dead':'down';p.down=5;p.vx=c.vx||DX[c.dir]*c.v;p.vy=c.vy||DY[c.dir]*c.v;markHit(p,Math.atan2(p.vy,p.vx),1.5);puff(p.x,p.y,6,'#a01828',60,.5);
   if(c===P.car){crime(p.hp<=0?3:1.5,p.x,p.y,p)}else if(c.kind==='ai'){c.hit=1.5}}}
  if(p.state==='down'||p.state==='dead')return;
  const near=dist(p,P);
@@ -38,6 +42,21 @@ function updatePed(p,dt){
  for(const q of peds){if(q===p||q.state==='dead')continue;const dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy);if(d<8&&d>.01){pedMove(p,dx/d*14,dy/d*14,dt)}}
  if(near<8&&!P.car&&p.state!=='flee'){pedMove(p,(p.x-P.x),(p.y-P.y),dt*6)}
 }
-function hurtPed(p,d,src){if(p.state==='dead')return;p.hp-=d;puff(p.x,p.y,5,'#a01828',60,.45);
- if(p.hp<=0){p.state='dead';p.sayT=0;decals.push({x:p.x,y:p.y,r:8,t:40});crime(3,p.x,p.y,p)}
- else{p.state='flee';p.t=0;p.threat=src||{x:P.x,y:P.y};if(src===P||!src)crime(1.5,p.x,p.y,p)}}
+// hit (from a shot): {a: the way the shot was travelling, f: how hard it shoves, head: hit in the head}
+function hurtPed(p,d,src,hit){if(p.state==='dead')return;p.hp-=d;
+ const first=!hit||p.hitT!==S.time;   // the pellets of one shotgun blast are one crime
+ if(hit)markHit(p,hit.a,hit.f);else puff(p.x,p.y,5,'#a01828',60,.45);
+ if(p.hp<=0){
+  if(p.state==='dying'){p.dyT=Math.min(p.dyT,.15);return}   // shot again while reeling: they go down now
+  p.state='dying';p.sayT=0;p.says='';
+  p.dyT=hit?(hit.head?rnd(.05,.2):rnd(.45,1.1)*(1.3-Math.min(1,p.hitF*.5))):.05;
+  crime(3,p.x,p.y,p);return}
+ if(p.state==='dying')return;
+ if(hit&&p.hitF>=1.1&&p.state!=='down'){p.state='down';p.down=rnd(2.2,3.6);p.shot=true}   // a heavy hit knocks them off their feet; they get up and run
+ else if(p.state!=='down'){p.state='flee';p.t=0;p.threat=src||{x:P.x,y:P.y};if(hit)say_(p,pick(['Aagh!','I\'m hit!','Ow!']))}
+ if(first&&(src===P||!src))crime(1.5,p.x,p.y,p)}
+// A shove from a shot carries a person a step or two (their own feet catch up in the animation).
+function stumble(o,dt){pedMove(o,o.kvx,o.kvy,dt);const k=Math.exp(-dt*4.5);o.kvx*=k;o.kvy*=k;if(Math.abs(o.kvx)+Math.abs(o.kvy)<.5)o.kvx=o.kvy=0}
+// Where a body comes to rest, blood pools under the chest (about 5 units from the feet, the way they fell).
+function bodyDown(o){const a=o.hitA===undefined?o.a+Math.PI:o.hitA;
+ decals.push({x:o.x+Math.cos(a)*5,y:o.y+Math.sin(a)*5,r:1.2,grow:rnd(6,9),t:60,rot:Math.random()*6.28})}

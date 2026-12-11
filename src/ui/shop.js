@@ -1,0 +1,23 @@
+/* ======== the gun shop menu ========
+ B next to the shop's orange sign opens it (sim/player.js sets S.shop; main.js stops the simulation while it is open).
+ Each gun's number key buys it, or two more magazines once you own it; buying goes through buyGun in sim/weapons.js. */
+let shopShown=false;
+function shopUI(){
+ $('shophint').hidden=!(nearShop()&&!S.shop&&!S.paused);
+ if(S.shop!==shopShown){shopShown=S.shop;$('shop').hidden=!S.shop;if(S.shop){renderShop();$('shoplist').querySelector('button:not(:disabled)')?.focus()}}}
+function renderShop(){
+ const list=$('shoplist');list.textContent='';
+ for(const id of GUN_IDS){if(id==='stun')continue;const g=GUNS[id],own=!!P.arms[id],cost=own?g.ammoPrice:g.price;
+  const row=document.createElement('div');row.className='row';
+  const dmg=g.pellets>1?g.pellets+'×'+g.dmg:g.dmg,rate=(1/g.rate).toFixed(g.rate<.2?0:1);
+  row.innerHTML='<span class="k">'+g.key+'</span><div><b></b><small>DMG '+dmg+' · '+rate+' SHOTS/S · MAG '+g.mag+' · '+(g.auto?'AUTO':'SEMI')+(own?' · '+P.arms[id].res+' SPARE':'')+'</small></div>';
+  row.querySelector('b').textContent=g.name;
+  const btn=document.createElement('button');btn.type='button';btn.className=own?'own':'';
+  btn.textContent=own?'AMMO +'+g.mag*2+'  $'+cost:'BUY  $'+cost;btn.disabled=S.cash<cost;
+  btn.addEventListener('click',()=>{buyGun(id);renderShop()});row.appendChild(btn);list.appendChild(row)}
+ $('shopcash').textContent='$'+S.cash}
+function closeShop(){S.shop=false;for(const k in pressed)delete pressed[k];mouse.down=false;keys.j=false}
+$('shopx').addEventListener('click',closeShop);
+addEventListener('keydown',e=>{if(!S.shop)return;const k=e.key.toLowerCase();
+ if(k==='escape'||k==='b'){e.preventDefault();closeShop();return}
+ const id=GUN_IDS.find(i=>i!=='stun'&&GUNS[i].key===k);if(id){e.preventDefault();buyGun(id);renderShop()}});

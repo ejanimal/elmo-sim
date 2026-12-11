@@ -40,6 +40,7 @@ FILES=(
   render/person-sculpt.js
   render/person-rig.js
   render/person-v2.js
+  render/ragdoll.js
   render/sync.js
   render/sky-post.js
   render/atmos.js
@@ -49,6 +50,7 @@ FILES=(
   sim/player.js
   sim/step.js
   ui/hud.js
+  ui/shop.js
   main.js
 )
 

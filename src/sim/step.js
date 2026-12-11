@@ -21,7 +21,7 @@ function stepOnce(dt){
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;p.life-=dt}
  for(let i=parts.length-1;i>=0;i--)if(parts[i].life<=0)parts.splice(i,1);
  if(parts.length>NP)parts.splice(0,parts.length-NP);
- for(let i=decals.length-1;i>=0;i--){decals[i].t-=dt;if(decals[i].t<=0)decals.splice(i,1)}
+ for(let i=decals.length-1;i>=0;i--){const d=decals[i];d.t-=dt;if(d.grow&&d.r<d.grow)d.r+=(d.grow-d.r)*Math.min(1,dt*.3);if(d.t<=0)decals.splice(i,1)}   // grow: a pool still spreading
  S.shake=Math.max(0,S.shake-dt*30);
  S.heatDecay+=dt;if(S.heatDecay>8){S.heatDecay=0;for(const k in S.heat)S.heat[k]=Math.max(0,S.heat[k]-.15);markSave();flushSave()}
  if(AU.on&&!AU.muted){const t=AU.ctx.currentTime,v=P.car?P.car.v:0;

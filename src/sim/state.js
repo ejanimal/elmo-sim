@@ -5,18 +5,21 @@ const START=findFree(2*BS+1,2*BS+3,[1]);
 const S={hour:16.4,weather:'clear',wt:rnd(120,200),rain:0,cash:0,time:0,paused:true,over:0,shake:0,
  wanted:0,unseen:0,seenNow:false,bust:0,stunHeat:0,desc:{veh:0,outfit:0},reports:[],block:0,
  heat:{},heatDecay:0,          // heat: how much each block remembers your crimes, keyed by bk()
- msgs:[],msgT:0,toastT:0};
-const P={x:START.x,y:START.y,a:0,hp:100,car:null,fire:0,outfit:0};
+ msgs:[],msgT:0,toastT:0,
+ shop:false};                  // shop: the gun shop menu is open (the game waits)
+const P={x:START.x,y:START.y,a:0,hp:100,car:null,fire:0,outfit:0,
+ gun:'stun',arms:{},             // arms: guns bought at the gun shop, {id:{mag, res}} (rounds loaded, rounds spare)
+ reloadT:0,bloom:0,flash:0,kick:0,trig:false};   // bloom: extra spread from firing fast; kick: recoil for the arm pose
 let aimA=0,aimX=0,aimZ=0;       // where the mouse points on the ground (set by updateAim in render/camera.js)
 // The player's shirt colors; T cycles through them.
 const OUTFITS=['#4a3a30','#2f3b4a','#5a2f2f','#3f4a36'];
 
-/* ---------- saving: heat and cash persist between visits ---------- */
+/* ---------- saving: heat, cash and bought guns persist between visits ---------- */
 const SAVE_KEY='cc_save';
-try{const sv=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');if(sv.heat)S.heat=sv.heat;if(sv.cash)S.cash=sv.cash}catch(e){}
+try{const sv=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');if(sv.heat)S.heat=sv.heat;if(sv.cash)S.cash=sv.cash;if(sv.arms)P.arms=sv.arms}catch(e){}
 let saveDirty=false;
-function markSave(){saveDirty=true}   // call after changing S.heat or S.cash; written at most every few seconds
-function flushSave(){if(!saveDirty)return;saveDirty=false;try{localStorage.setItem(SAVE_KEY,JSON.stringify({heat:S.heat,cash:S.cash}))}catch(e){}}
+function markSave(){saveDirty=true}   // call after changing S.heat, S.cash or P.arms; written at most every few seconds
+function flushSave(){if(!saveDirty)return;saveDirty=false;try{localStorage.setItem(SAVE_KEY,JSON.stringify({heat:S.heat,cash:S.cash,arms:P.arms}))}catch(e){}}
 addEventListener('pagehide',flushSave);
 
 const bk=(x,y)=>Math.floor(x/T/BS)+','+Math.floor(y/T/BS);

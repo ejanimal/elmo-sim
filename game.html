@@ -51,6 +51,22 @@ padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-
 @media (max-width:620px){#mm{width:104px;height:104px}#talk{width:calc(100% - 140px);left:14px;transform:none;bottom:124px}#obj{max-width:50%;font-size:12px}#zone b{font-size:26px}}
 @media (prefers-reduced-motion:reduce){#stars .row i.blink{animation:none}}
 .lab3{position:absolute;left:0;top:0;pointer-events:none;font:600 11px var(--body);background:rgba(10,12,18,.82);color:#eceff6;padding:2px 6px;white-space:nowrap;z-index:2;transform:translate(-50%,-100%)}
+#shophint{left:50%;bottom:96px;transform:translateX(-50%);font:400 22px var(--display);letter-spacing:.1em;color:#ffb547;text-shadow:0 2px 10px #000}
+#shophint kbd,#shop kbd{font:13px var(--mono);border:1px solid currentColor;padding:1px 6px;margin-right:6px}
+#shop{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,7,10,.72);padding:16px;box-sizing:border-box;z-index:4}
+#shop[hidden]{display:none}
+#shop .card{width:min(560px,100%);background:#0f1116;border:1px solid #3a2a1a;box-shadow:0 0 40px rgba(255,154,46,.12);padding:16px 18px}
+#shop h2{margin:0;font:400 44px/1 var(--display);letter-spacing:.05em}#shop h2 em{font-style:normal;color:#ff9a2e}
+#shop .sub{color:var(--dim);margin:6px 0 12px;font-size:13px}
+#shop .row{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--curb)}
+#shop .row .k{font:18px var(--mono);color:#ff9a2e}
+#shop .row b{font:400 22px var(--display);letter-spacing:.06em}#shop .row small{display:block;font:11px var(--mono);color:var(--dim);letter-spacing:.06em}
+#shop .row button{font:400 18px var(--display);letter-spacing:.08em;background:#ff9a2e;color:#140a02;border:0;padding:6px 12px;cursor:pointer;min-width:120px}
+#shop .row button.own{background:#2a2e3a;color:var(--ink)}#shop .row button:disabled{opacity:.4;cursor:default}
+#shop .row button:focus-visible,#shopx:focus-visible{outline:2px solid var(--neon);outline-offset:2px}
+#shop .foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--curb);padding-top:10px}
+#shopcash{font:400 28px var(--display);color:var(--neon);letter-spacing:.06em}
+#shopx{font:400 20px var(--display);letter-spacing:.1em;background:transparent;color:var(--ink);border:1px solid var(--curb);padding:6px 16px;cursor:pointer}
 #perf{left:14px;top:74px;margin:0;padding:8px 10px;background:rgba(8,10,14,.8);border:1px solid var(--curb);font:12px/1.45 var(--mono);color:#cfe;white-space:pre;z-index:3}
 </style>
 <div id="app">
@@ -58,16 +74,21 @@ padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-
 <div class="hud" id="zone"><b id="zn">Midtown</b><span id="clk">17:30 · CLEAR</span></div>
 <div class="hud" id="stars"><div id="cash">$0</div><div class="row" id="st"><i>★</i><i>★</i><i>★</i><i>★</i><i>★</i></div><div id="status"></div></div>
 <div class="hud" id="obj"><small>Job</small><span id="ot">…</span></div>
-<div class="hud" id="bars"><div class="lab"><span>HEALTH</span><span id="hpn"></span></div><div class="bar" id="hp"><i></i></div><div class="lab" id="vlab"><span>VEHICLE</span><span id="vhn"></span></div><div class="bar" id="vh"><i></i></div><div class="lab"><span>STUN CELL</span></div><div class="bar" id="hv"><i></i></div></div>
+<div class="hud" id="bars"><div class="lab"><span>HEALTH</span><span id="hpn"></span></div><div class="bar" id="hp"><i></i></div><div class="lab" id="vlab"><span>VEHICLE</span><span id="vhn"></span></div><div class="bar" id="vh"><i></i></div><div class="lab"><span id="wn">STUN BLASTER</span><span id="ammo"></span></div><div class="bar" id="hv"><i></i></div></div>
 <canvas class="hud" id="mm" width="300" height="300"></canvas>
 <div class="hud" id="talk"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="22" r="13" fill="#8d95a8"/><circle cx="20" cy="11" r="8" fill="#a3abbd"/><path d="M27 10l9 3-9 3z" fill="#ffb62e"/><circle cx="23" cy="9" r="2" fill="#12141a"/><path d="M11 24c3 6 15 6 18 0" fill="none" stroke="#35e0c2" stroke-width="3"/></svg><div><b>PIDGE</b><p id="tt"></p></div></div>
 <div class="hud" id="toast"></div>
 <pre class="hud" id="perf" hidden></pre>
+<div class="hud" id="shophint" hidden><kbd>B</kbd> GUN SHOP</div>
+<div id="shop" hidden role="dialog" aria-label="Gun shop"><div class="card">
+<h2>IRONSIDE <em>ARMS</em></h2><p class="sub">Press a number to buy the gun, or more ammo once you own it. <kbd>B</kbd> or <kbd>ESC</kbd> to leave.</p>
+<div id="shoplist"></div><div class="foot"><span id="shopcash"></span><button id="shopx" type="button">LEAVE</button></div>
+</div></div>
 <div class="hud" id="over"></div>
 <div id="start"><div class="card">
 <h1>CRIMSON<br><em>CITY</em></h1>
 <p>You are Rook, a courier with a bad reputation, a good memory for streets, and a pigeon named Pidge who talks too much. New York never forgets a face. Neither do its people.</p>
-<div class="keys"><div><kbd>WASD</kbd>move / drive</div><div><kbd>SHIFT</kbd>sprint</div><div><kbd>E</kbd>enter or exit car</div><div><kbd>SPACE</kbd>handbrake</div><div><kbd>CLICK / J</kbd>stun blaster</div><div><kbd>F</kbd>help someone up</div><div><kbd>R</kbd>weather</div><div><kbd>M</kbd>sound on / off</div><div><kbd>T</kbd>swap jacket</div><div><kbd>Q / C</kbd>turn camera</div><div><kbd>R-DRAG</kbd>look around</div><div><kbd>WHEEL</kbd>zoom</div><div><kbd>O</kbd>graphics auto / high / medium / low</div><div><kbd>P</kbd>performance numbers</div></div>
+<div class="keys"><div><kbd>WASD</kbd>move / drive</div><div><kbd>SHIFT</kbd>sprint</div><div><kbd>E</kbd>enter or exit car</div><div><kbd>SPACE</kbd>handbrake</div><div><kbd>CLICK / J</kbd>shoot</div><div><kbd>1–5</kbd>pick a gun</div><div><kbd>R</kbd>reload</div><div><kbd>B</kbd>gun shop (orange sign)</div><div><kbd>F</kbd>help someone up</div><div><kbd>Y</kbd>weather</div><div><kbd>M</kbd>sound on / off</div><div><kbd>T</kbd>swap jacket</div><div><kbd>Q / C</kbd>turn camera</div><div><kbd>R-DRAG</kbd>look around</div><div><kbd>WHEEL</kbd>zoom</div><div><kbd>O</kbd>graphics auto / high / medium / low</div><div><kbd>P</kbd>performance numbers</div></div>
 <button id="go" type="button">START NIGHT SHIFT</button>
 </div></div>
 </div>
@@ -176,6 +197,13 @@ function burst(freq,dur,type,vol,sweep){if(!AU.on||AU.muted)return;const a=AU.ct
  o.connect(g);g.connect(AU.master);if(AU.conv)g.connect(AU.conv);o.start();o.stop(a.currentTime+dur+.02)}
 function thump(vol){if(!AU.on||AU.muted)return;const a=AU.ctx,s=a.createBufferSource(),g=a.createGain(),f=a.createBiquadFilter();s.buffer=AU.noiseBuf;f.type='lowpass';f.frequency.value=380;
  g.gain.setValueAtTime(vol,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.35);s.connect(f);f.connect(g);g.connect(AU.master);g.connect(AU.conv);s.start();s.stop(a.currentTime+.4)}
+// A gunshot: a sharp crack of filtered noise over a low boom. Bigger guns are lower and longer.
+function bang(g){if(!AU.on||AU.muted)return;const a=AU.ctx,t=a.currentTime,big=g.kick/6;
+ const s=a.createBufferSource(),f=a.createBiquadFilter(),v=a.createGain();s.buffer=AU.noiseBuf;
+ f.type='lowpass';f.frequency.setValueAtTime(5200-big*2600,t);f.frequency.exponentialRampToValueAtTime(400,t+.12+big*.2);
+ v.gain.setValueAtTime(.34,t);v.gain.exponentialRampToValueAtTime(.001,t+.16+big*.35);
+ s.connect(f);f.connect(v);v.connect(AU.master);v.connect(AU.conv);s.start(t,Math.random());s.stop(t+.6);
+ burst(90+40*(1-big),.12+big*.15,'sine',.25,.25)}
 
 /* ==== src/sim/state.js ==== */
 /* ---------- state ---------- */
@@ -185,18 +213,21 @@ const START=findFree(2*BS+1,2*BS+3,[1]);
 const S={hour:16.4,weather:'clear',wt:rnd(120,200),rain:0,cash:0,time:0,paused:true,over:0,shake:0,
  wanted:0,unseen:0,seenNow:false,bust:0,stunHeat:0,desc:{veh:0,outfit:0},reports:[],block:0,
  heat:{},heatDecay:0,          // heat: how much each block remembers your crimes, keyed by bk()
- msgs:[],msgT:0,toastT:0};
-const P={x:START.x,y:START.y,a:0,hp:100,car:null,fire:0,outfit:0};
+ msgs:[],msgT:0,toastT:0,
+ shop:false};                  // shop: the gun shop menu is open (the game waits)
+const P={x:START.x,y:START.y,a:0,hp:100,car:null,fire:0,outfit:0,
+ gun:'stun',arms:{},             // arms: guns bought at the gun shop, {id:{mag, res}} (rounds loaded, rounds spare)
+ reloadT:0,bloom:0,flash:0,kick:0,trig:false};   // bloom: extra spread from firing fast; kick: recoil for the arm pose
 let aimA=0,aimX=0,aimZ=0;       // where the mouse points on the ground (set by updateAim in render/camera.js)
 // The player's shirt colors; T cycles through them.
 const OUTFITS=['#4a3a30','#2f3b4a','#5a2f2f','#3f4a36'];
 
-/* ---------- saving: heat and cash persist between visits ---------- */
+/* ---------- saving: heat, cash and bought guns persist between visits ---------- */
 const SAVE_KEY='cc_save';
-try{const sv=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');if(sv.heat)S.heat=sv.heat;if(sv.cash)S.cash=sv.cash}catch(e){}
+try{const sv=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');if(sv.heat)S.heat=sv.heat;if(sv.cash)S.cash=sv.cash;if(sv.arms)P.arms=sv.arms}catch(e){}
 let saveDirty=false;
-function markSave(){saveDirty=true}   // call after changing S.heat or S.cash; written at most every few seconds
-function flushSave(){if(!saveDirty)return;saveDirty=false;try{localStorage.setItem(SAVE_KEY,JSON.stringify({heat:S.heat,cash:S.cash}))}catch(e){}}
+function markSave(){saveDirty=true}   // call after changing S.heat, S.cash or P.arms; written at most every few seconds
+function flushSave(){if(!saveDirty)return;saveDirty=false;try{localStorage.setItem(SAVE_KEY,JSON.stringify({heat:S.heat,cash:S.cash,arms:P.arms}))}catch(e){}}
 addEventListener('pagehide',flushSave);
 
 const bk=(x,y)=>Math.floor(x/T/BS)+','+Math.floor(y/T/BS);
@@ -272,7 +303,7 @@ function wallHit(c,s){if(s<55)return;c.hp-=s*.1;addShake(s/60);thump(Math.min(.5
 function hurtCar(c,d,byPlayer){if(c.wreck)return;c.hp-=d;if(c.hp<=0&&!c.burn){c.burn=3.4;c.hit=999;if(byPlayer)crime(2,c.x,c.y)}}
 function explode(c){c.wreck=true;c.wreckT=70;c.burn=0;c.v=0;c.vx=c.vy=0;puff(c.x,c.y,40,'#ffb347',260,.9);puff(c.x,c.y,26,'#333',120,1.6,-20);addShake(14);thump(.9);burst(90,.6,'sawtooth',.4,.3);
  decals.push({x:c.x,y:c.y,r:30,t:60});
- for(const p of peds)if(p.state!=='dead'&&dist(p,c)<80){p.hp-=60;p.state=p.hp<=0?'dead':'down';p.down=4}
+ for(const p of peds)if(p.state!=='dead'&&dist(p,c)<80){p.hp-=60;p.state=p.hp<=0?'dead':'down';p.down=4;markHit(p,Math.atan2(p.y-c.y,p.x-c.x),1.4)}
  for(const o of cars)if(o!==c&&dist(o,c)<70)hurtCar(o,35,P.car===c);
  if(dist(P,c)<75&&!P.car)P.hp-=45;
  if(P.car===c){P.hp-=55;exitCar(true)}}
@@ -319,10 +350,14 @@ function pickGoal(p){for(let i=0;i<8;i++){const tx=Math.floor(p.x/T)+ri(-8,8),ty
 function pedMove(p,vx,vy,dt){const nx=p.x+vx*dt;if(!hitsWorld(nx,p.y,4)||tileAt(Math.floor(nx/T),Math.floor(p.y/T))===0)p.x=nx;const ny=p.y+vy*dt;if(!hitsWorld(p.x,ny,4)||tileAt(Math.floor(p.x/T),Math.floor(ny/T))===0)p.y=ny}
 function updatePed(p,dt){
  p.sayT-=dt;if(p.sayT<=0)p.says='';
+ if(p.kvx||p.kvy)stumble(p,dt);
  if(p.state==='dead')return;
- if(p.state==='down'){p.down-=dt;if(p.down<=0){p.hp=Math.max(p.hp,15);p.state='walk'}return}
+ // shot dead: they stay on their feet for a moment, reeling, before their legs give way
+ if(p.state==='dying'){p.dyT-=dt;if(p.dyT<=0){p.state='dead';bodyDown(p)}return}
+ if(p.state==='down'){p.down-=dt;if(p.down<=0){p.hp=Math.max(p.hp,15);
+  if(p.shot){p.shot=false;p.state='flee';p.t=0;say_(p,pick(['Don\'t shoot!','Help!','Aaah!']))}else p.state='walk'}return}
  // run over
- for(const c of cars){if(c.wreck||c.v<45)continue;if(Math.hypot(c.x-p.x,c.y-p.y)<12){p.hp-=c.v*.4;p.state=p.hp<=0?'dead':'down';p.down=5;p.vx=c.vx||DX[c.dir]*c.v;p.vy=c.vy||DY[c.dir]*c.v;puff(p.x,p.y,6,'#a01828',60,.5);
+ for(const c of cars){if(c.wreck||c.v<45)continue;if(Math.hypot(c.x-p.x,c.y-p.y)<12){p.hp-=c.v*.4;p.state=p.hp<=0?'dead':'down';p.down=5;p.vx=c.vx||DX[c.dir]*c.v;p.vy=c.vy||DY[c.dir]*c.v;markHit(p,Math.atan2(p.vy,p.vx),1.5);puff(p.x,p.y,6,'#a01828',60,.5);
   if(c===P.car){crime(p.hp<=0?3:1.5,p.x,p.y,p)}else if(c.kind==='ai'){c.hit=1.5}}}
  if(p.state==='down'||p.state==='dead')return;
  const near=dist(p,P);
@@ -347,9 +382,24 @@ function updatePed(p,dt){
  for(const q of peds){if(q===p||q.state==='dead')continue;const dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy);if(d<8&&d>.01){pedMove(p,dx/d*14,dy/d*14,dt)}}
  if(near<8&&!P.car&&p.state!=='flee'){pedMove(p,(p.x-P.x),(p.y-P.y),dt*6)}
 }
-function hurtPed(p,d,src){if(p.state==='dead')return;p.hp-=d;puff(p.x,p.y,5,'#a01828',60,.45);
- if(p.hp<=0){p.state='dead';p.sayT=0;decals.push({x:p.x,y:p.y,r:8,t:40});crime(3,p.x,p.y,p)}
- else{p.state='flee';p.t=0;p.threat=src||{x:P.x,y:P.y};if(src===P||!src)crime(1.5,p.x,p.y,p)}}
+// hit (from a shot): {a: the way the shot was travelling, f: how hard it shoves, head: hit in the head}
+function hurtPed(p,d,src,hit){if(p.state==='dead')return;p.hp-=d;
+ const first=!hit||p.hitT!==S.time;   // the pellets of one shotgun blast are one crime
+ if(hit)markHit(p,hit.a,hit.f);else puff(p.x,p.y,5,'#a01828',60,.45);
+ if(p.hp<=0){
+  if(p.state==='dying'){p.dyT=Math.min(p.dyT,.15);return}   // shot again while reeling: they go down now
+  p.state='dying';p.sayT=0;p.says='';
+  p.dyT=hit?(hit.head?rnd(.05,.2):rnd(.45,1.1)*(1.3-Math.min(1,p.hitF*.5))):.05;
+  crime(3,p.x,p.y,p);return}
+ if(p.state==='dying')return;
+ if(hit&&p.hitF>=1.1&&p.state!=='down'){p.state='down';p.down=rnd(2.2,3.6);p.shot=true}   // a heavy hit knocks them off their feet; they get up and run
+ else if(p.state!=='down'){p.state='flee';p.t=0;p.threat=src||{x:P.x,y:P.y};if(hit)say_(p,pick(['Aagh!','I\'m hit!','Ow!']))}
+ if(first&&(src===P||!src))crime(1.5,p.x,p.y,p)}
+// A shove from a shot carries a person a step or two (their own feet catch up in the animation).
+function stumble(o,dt){pedMove(o,o.kvx,o.kvy,dt);const k=Math.exp(-dt*4.5);o.kvx*=k;o.kvy*=k;if(Math.abs(o.kvx)+Math.abs(o.kvy)<.5)o.kvx=o.kvy=0}
+// Where a body comes to rest, blood pools under the chest (about 5 units from the feet, the way they fell).
+function bodyDown(o){const a=o.hitA===undefined?o.a+Math.PI:o.hitA;
+ decals.push({x:o.x+Math.cos(a)*5,y:o.y+Math.sin(a)*5,r:1.2,grow:rnd(6,9),t:60,rot:Math.random()*6.28})}
 
 /* ==== src/sim/crime.js ==== */
 /* ---------- crime, memory and wanted level ---------- */
@@ -358,9 +408,9 @@ function crime(sev,x,y,victim){
  const k=bk(x,y);S.heat[k]=Math.min(10,(S.heat[k]||0)+sev*.6);
  markSave();
  // social web: friends of the victim remember
- if(victim&&victim.friend){const f=pedById(victim.friend);if(f&&f.state!=='dead'){f.state='flee';f.t=0;f.threat={x:P.x,y:P.y};say_(f,'Hey! That was my friend!')}}
+ if(victim&&victim.friend){const f=pedById(victim.friend);if(f&&f.state!=='dead'&&f.state!=='dying'&&f.state!=='down'){f.state='flee';f.t=0;f.threat={x:P.x,y:P.y};say_(f,'Hey! That was my friend!')}}
  // witnesses
- for(const p of peds)if(p!==victim&&p.state!=='dead'&&Math.hypot(p.x-x,p.y-y)<150&&p.state!=='flee'){p.state='flee';p.t=0;p.threat={x,y};if(Math.random()<.4)say_(p,pick(['Somebody call the cops!','Did you see that?!','He is crazy!']))}
+ for(const p of peds)if(p!==victim&&p.state!=='dead'&&p.state!=='dying'&&p.state!=='down'&&Math.hypot(p.x-x,p.y-y)<150&&p.state!=='flee'){p.state='flee';p.t=0;p.threat={x,y};if(Math.random()<.4)say_(p,pick(['Somebody call the cops!','Did you see that?!','He is crazy!']))}
  if(sev>=1.4)S.stunHeat=Math.min(5,S.stunHeat+sev*.3);
 }
 function reportCrime(){S.reports.push({x:P.x,y:P.y,car:P.car?P.car.id:0,out:P.outfit,t:5});}
@@ -383,29 +433,141 @@ function advance(){if(story.step===1){setStep(2)}else if(story.step===0){setStep
 function updateStory(){const t=story.target;if(!t)return;const o=P.car||P;if(Math.hypot(o.x-t.x,o.y-t.y)<36&&story.step>=2&&P.car){advance()}}
 
 /* ==== src/sim/weapons.js ==== */
-/* ---------- weapons: stun blaster ---------- */
-function shoot(){
+/* ---------- weapons: the stun blaster, real guns from the gun shop, bullets, blood ---------- */
+// Scale: Rook is about 13 units tall, so 1 unit is about 0.134 m and gravity (9.8 m/s²) is 73 units/s².
+// Bullets fly at their real muzzle speed (a 9mm leaves the barrel at ~360 m/s = 2700 units/s). At that speed a
+// bullet moves 45-100 units in one 1/60 s step, so each step it is traced as a line in short pieces and nothing
+// it passes through is skipped. They drop under gravity, spread (more the longer you hold the trigger),
+// lose damage past their range, and a hit to the head does more than double.
+const GRAV=73;
+const GUNS={
+ // dmg per bullet; rate: seconds between shots; auto: keeps firing while held; mag: rounds per magazine;
+ // reload: seconds; speed: muzzle speed (units/s); spread: radians at rest; bloom: spread added per shot up to bloomMax;
+ // range: units before damage falls off; force: how hard a hit shoves a body; kick: camera shake; loud: who hears it
+ stun:   {key:'1',name:'STUN BLASTER',price:0,  ammoPrice:0, dmg:26,rate:.22,auto:true, mag:0, reload:0,  speed:520, spread:.01, bloom:0,   bloomMax:0,  pellets:1,range:400,force:.35,kick:.4,loud:160},
+ pistol: {key:'2',name:'9MM PISTOL',  price:150,ammoPrice:20,dmg:34,rate:.16,auto:false,mag:12,reload:1.3,speed:2700,spread:.012,bloom:.035,bloomMax:.12,pellets:1,range:300,force:.7, kick:2.5,loud:320},
+ shotgun:{key:'3',name:'PUMP SHOTGUN',price:400,ammoPrice:30,dmg:16,rate:.85,auto:false,mag:6, reload:2.6,speed:2900,spread:.085,bloom:.04,bloomMax:.1, pellets:9,range:90, force:.32,kick:6,  loud:420},
+ smg:    {key:'4',name:'SMG',         price:550,ammoPrice:40,dmg:21,rate:.075,auto:true,mag:30,reload:1.9,speed:2850,spread:.03, bloom:.018,bloomMax:.16,pellets:1,range:240,force:.5, kick:1.6,loud:340},
+ rifle:  {key:'5',name:'ASSAULT RIFLE',price:900,ammoPrice:60,dmg:48,rate:.11,auto:true,mag:30,reload:2.3,speed:6000,spread:.006,bloom:.014,bloomMax:.08,pellets:1,range:700,force:1.25,kick:3.2,loud:520}};
+const GUN_IDS=Object.keys(GUNS);
+const bullets=[],debris=[];   // debris: blood drops and spent brass, flying under gravity (height z)
+
+/* ----- the gun shop: a storefront on a sidewalk near where you start ----- */
+const SHOP=(()=>{
+ const t0=findFree(2*BS+5,2*BS+1,[1]),tx=Math.floor(t0.x/T),ty=Math.floor(t0.y/T);
+ // look for a sidewalk tile with a building behind it and street in front, closest to the start
+ for(let r=0;r<12;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
+  const x=tx+dx,y=ty+dy;if(tileAt(x,y)!==1)continue;
+  for(let d=0;d<4;d++)if(tileAt(x+DX[d],y+DY[d])===2&&tileAt(x-DX[d],y-DY[d])!==2)
+   return{x:x*T+T/2,y:y*T+T/2,a:Math.atan2(-DY[d],-DX[d])}}   // a: the way the shop front faces (toward the street)
+ return{x:t0.x,y:t0.y,a:0}})();
+function nearShop(){return!P.car&&Math.hypot(P.x-SHOP.x,P.y-SHOP.y)<34}
+function buyGun(id){const g=GUNS[id];if(!g||id==='stun')return;
+ const have=P.arms[id];
+ if(!have){if(S.cash<g.price){toast('NOT ENOUGH CASH','#e0243b');burst(140,.15,'square',.08,.5);return}
+  S.cash-=g.price;P.arms[id]={mag:g.mag,res:g.mag*2};P.gun=id;P.reloadT=0;toast(g.name+' BOUGHT','#ffb62e')}
+ else{if(S.cash<g.ammoPrice){toast('NOT ENOUGH CASH','#e0243b');burst(140,.15,'square',.08,.5);return}
+  S.cash-=g.ammoPrice;have.res+=g.mag*2;toast('+'+g.mag*2+' ROUNDS','#ffb62e')}
+ burst(1200,.06,'square',.06,.8);markSave()}
+
+/* ----- picking, reloading, firing ----- */
+function selectGun(id){if(id===P.gun||(id!=='stun'&&!P.arms[id]))return;P.gun=id;P.reloadT=0;P.bloom=0;P.fire=Math.min(P.fire,.2);burst(500,.04,'square',.05,1.4)}   // a moment to draw, not the last gun's wait
+function startReload(){const g=GUNS[P.gun],m=P.arms[P.gun];if(!m||P.reloadT>0||m.mag>=g.mag||m.res<=0)return;P.reloadT=g.reload;burst(260,.08,'square',.05,1.6)}
+function updateGun(dt){
+ P.fire-=dt;P.flash=Math.max(0,P.flash-dt);P.kick=Math.max(0,P.kick-dt*7);
+ const g=GUNS[P.gun];P.bloom=Math.max(0,P.bloom-dt*(g.bloomMax*3+.02));
+ if(P.reloadT>0){P.reloadT-=dt;if(P.reloadT<=0){const m=P.arms[P.gun],n=Math.min(g.mag-m.mag,m.res);m.mag+=n;m.res-=n;markSave();burst(700,.05,'square',.06,.7)}}}
+function shoot(held){
  if(P.fire>0||S.paused||P.hp<=0)return;
- const o=P.car||P;let a;
- if(P.car)a=P.car.a;else a=aimA;
- P.fire=.22;
- bolts.push({x:o.x+Math.cos(a)*12,y:o.y+Math.sin(a)*12,vx:Math.cos(a)*520,vy:Math.sin(a)*520,life:.7});
- burst(900,.12,'square',.12,.3);fx('shot',o.x,o.y,160,.8);
+ const g=GUNS[P.gun];
+ if(!g.auto&&P.trig)return;                      // semi-automatic: one shot per pull of the trigger
+ P.trig=true;
+ const o=P.car||P,a=P.car?P.car.a:aimA;
  if(!P.car)P.a=a;
  S.desc.outfit=P.outfit;
-}
+ if(P.gun==='stun'){P.fire=g.rate;bolts.push({x:o.x+Math.cos(a)*12,y:o.y+Math.sin(a)*12,vx:Math.cos(a)*520,vy:Math.sin(a)*520,life:.7});
+  burst(900,.12,'square',.12,.3);fx('shot',o.x,o.y,g.loud,.8);return}
+ const m=P.arms[P.gun];
+ if(P.reloadT>0)return;
+ if(m.mag<=0){P.fire=.25;burst(1800,.02,'square',.05,1);startReload();return}  // dry click, then reload if there is ammo
+ m.mag--;P.fire=g.rate;P.flash=.05;P.kick=1;
+ const mx=o.x+Math.cos(a)*(P.car?14:9),my=o.y+Math.sin(a)*(P.car?14:9);
+ for(let k=0;k<g.pellets;k++){
+  const sp=g.spread+P.bloom,ha=a+(Math.random()+Math.random()-1)*sp,va=(Math.random()+Math.random()-1)*sp*.6,v=g.speed*rnd(.97,1.03);
+  bullets.push({x:mx,y:my,z:9.4,vx:Math.cos(ha)*v*Math.cos(va),vy:Math.sin(ha)*v*Math.cos(va),vz:Math.sin(va)*v,trav:0,life:.6,dmg:g.dmg,range:g.range,force:g.force})}
+ P.bloom=Math.min(g.bloomMax,P.bloom+g.bloom);
+ addShake(g.kick);bang(g);fx('shot',o.x,o.y,g.loud,1.2);
+ // the spent case flies out to the right of the gun
+ if(!P.car){const r=a+Math.PI/2+rnd(-.3,.3),s=rnd(25,40);debris.push({x:mx-Math.cos(a)*4,y:my-Math.sin(a)*4,z:9.5,vx:Math.cos(r)*s,vy:Math.sin(r)*s,vz:rnd(20,32),life:3,brass:true})}
+ if(m.mag===0&&m.res>0)startReload()}
+
+/* ----- stun bolts: the old slow blue shots ----- */
 function updateBolts(dt){
  for(let i=bolts.length-1;i>=0;i--){const b=bolts[i];b.life-=dt;
   const steps=3;let dead=b.life<=0;
   for(let s=0;s<steps&&!dead;s++){b.x+=b.vx*dt/steps;b.y+=b.vy*dt/steps;
    if(solidAt(b.x,b.y)){puff(b.x,b.y,4,'#9be',50,.25);dead=true;break}
-   for(const p of peds)if(p.state!=='dead'&&Math.hypot(p.x-b.x,p.y-b.y)<7){hurtPed(p,26,P);dead=true;break}
+   const ba=Math.atan2(b.vy,b.vx);
+   for(const p of peds)if(p.state!=='dead'&&Math.hypot(p.x-b.x,p.y-b.y)<7){hurtPed(p,26,P,{a:ba,f:GUNS.stun.force});dead=true;break}
    if(dead)break;
    for(const c of cars)if(!c.wreck&&c!==P.car&&Math.hypot(c.x-b.x,c.y-b.y)<12){hurtCar(c,14,true);if(c.kind==='ai'){crime(1,c.x,c.y);c.hit=1}puff(b.x,b.y,4,'#ffd27a',70,.25);dead=true;break}
    if(dead)break;
-   for(const o of copsOnFoot)if(o.hp>0&&Math.hypot(o.x-b.x,o.y-b.y)<7){o.hp-=30;o.stun=2.5;addWanted(.5,'SHOT AN OFFICER');crime(2,o.x,o.y);dead=true;break}}
+   for(const o of copsOnFoot)if(o.hp>0&&Math.hypot(o.x-b.x,o.y-b.y)<7){o.hp-=30;o.stun=2.5;markHit(o,ba,GUNS.stun.force);if(o.hp<=0)o.dyT=rnd(.3,.7);addWanted(.5,'SHOT AN OFFICER');crime(2,o.x,o.y);dead=true;break}}
   if(dead)bolts.splice(i,1)}
-}
+ updateBullets(dt);updateDebris(dt)}
+
+/* ----- bullets: traced in short pieces so fast ones never skip through anything ----- */
+const BODY_R=3.4,HEAD_Z=10.9,BODY_TOP=13.2;
+function updateBullets(dt){
+ for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];b.life-=dt;
+  b.px=b.x;b.py=b.y;b.pz=b.z;                     // where this step started, for drawing the tracer
+  const len=Math.hypot(b.vx,b.vy)*dt,n=Math.max(1,Math.ceil(len/3));let gone=b.life<=0;
+  for(let s=0;s<n&&!gone;s++){const h=dt/n;
+   b.x+=b.vx*h;b.y+=b.vy*h;b.z+=b.vz*h;b.vz-=GRAV*h;b.trav+=len/n;
+   if(b.z<=0){gone=true;puff(b.x,b.y,3,'#8a8478',40,.35);sparks(b.x,b.y,2);break}
+   if(solidAt(b.x,b.y)){gone=true;puff(b.x,b.y,4,'#9a948a',50,.4);sparks(b.x,b.y,4);break}
+   const dmg=b.dmg*(b.trav>b.range?Math.max(.35,b.range/b.trav):1),ba=Math.atan2(b.vy,b.vx);
+   for(const p of peds){if(p.state==='dead'||Math.abs(p.x-b.x)>BODY_R||Math.abs(p.y-b.y)>BODY_R||b.z>BODY_TOP)continue;
+    if(Math.hypot(p.x-b.x,p.y-b.y)<BODY_R){const head=b.z>HEAD_Z;bleed(b,head?1.5:1);hurtPed(p,dmg*(head?2.2:1),P,{a:ba,f:b.force,head});gone=true;break}}
+   if(gone)break;
+   for(const o of copsOnFoot){if(o.hp<=0||Math.abs(o.x-b.x)>BODY_R||Math.abs(o.y-b.y)>BODY_R||b.z>BODY_TOP)continue;
+    if(Math.hypot(o.x-b.x,o.y-b.y)<BODY_R){const head=b.z>HEAD_Z;bleed(b,head?1.5:1);hurtCop(o,dmg*(head?2.2:1),ba,b.force);gone=true;break}}
+   if(gone)break;
+   for(const c of cars){if(c.wreck||c===P.car||b.z>9)continue;
+    // the car as a box: 22 long, 11 wide, turned to its heading
+    const dx=b.x-c.x,dy=b.y-c.y,ca=Math.cos(c.a),sa=Math.sin(c.a);
+    if(Math.abs(dx*ca+dy*sa)<11&&Math.abs(-dx*sa+dy*ca)<5.5){hurtCar(c,dmg*.3,true);if(c.kind==='ai'){crime(1,c.x,c.y);c.hit=1}sparks(b.x,b.y,6);thump(.06);gone=true;break}}}
+  if(gone)bullets.splice(i,1)}}
+function sparks(x,y,n){puff(x,y,n,'#ffd27a',90,.18)}
+function hurtCop(o,d,a,f){
+ const first=o.hitT!==S.time;   // count a shotgun blast as one crime, not nine
+ o.hp-=d;markHit(o,a,f);
+ if(o.hp<=0){if(!(o.dyT>0)){o.dyT=rnd(.35,.9);addWanted(1.5,'KILLED AN OFFICER');crime(3,o.x,o.y)}}
+ else{if(o.hitF>=1)o.stun=Math.max(o.stun,rnd(1.6,2.4));if(first){addWanted(.8,'SHOT AN OFFICER');crime(2,o.x,o.y)}}}
+// The renderer reads hitT/hitA/hitF to flinch and to fall the way the shot pushed them.
+function markHit(o,a,f){if(o.hitT===S.time)o.hitF+=f;else o.hitF=f;   // pellets of one shotgun blast add up
+ o.hitT=S.time;o.hitA=a;o.kvx=(o.kvx||0)+Math.cos(a)*f*34;o.kvy=(o.kvy||0)+Math.sin(a)*f*34;
+ const v=Math.hypot(o.kvx,o.kvy);if(v>55){o.kvx*=55/v;o.kvy*=55/v}}   // a shove is a stumble of a few steps, not a flight
+
+/* ----- blood: a spray out the far side along the bullet's path, a little back toward the shooter ----- */
+function bleed(b,amt){
+ amt*=Math.min(1.2,b.dmg/32);                    // a shotgun pellet bleeds less than a rifle round
+ const a=Math.atan2(b.vy,b.vx),n=Math.round(rnd(6,10)*amt);
+ for(let k=0;k<n;k++){const back=k<2,da=a+(back?Math.PI:0)+rnd(-.4,.4),s=rnd(14,50)*(back?.4:1)*Math.min(1,amt);
+  debris.push({x:b.x,y:b.y,z:b.z,vx:Math.cos(da)*s,vy:Math.sin(da)*s,vz:rnd(-6,22),life:2,blood:true})}
+ puff(b.x,b.y,3,'#7a0e18',30,.3)}
+function updateDebris(dt){
+ for(let i=debris.length-1;i>=0;i--){const d=debris[i];d.life-=dt;
+  const drag=Math.exp(-dt*1.2);d.vx*=drag;d.vy*=drag;
+  d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;d.vz-=GRAV*dt;
+  if(solidAt(d.x,d.y)){d.life=0}
+  else if(d.z<=.2){
+   if(d.blood){decals.push({x:d.x,y:d.y,r:rnd(.5,1.5),t:45,rot:Math.random()*6.28});d.life=0}   // lands: a spot on the pavement
+   else if(d.vz<-8){d.z=.2;d.vz*=-.35;d.vx*=.6;d.vy*=.6;if(Math.random()<.5)burst(rnd(2800,3600),.03,'triangle',.02,1)}   // brass bounces and tinkles
+   else{d.z=.2;d.vz=0;d.vx*=.8;d.vy*=.8}}
+  if(d.life<=0)debris.splice(i,1)}
+ if(debris.length>260)debris.splice(0,debris.length-260);
+ if(decals.length>150)decals.splice(0,decals.length-150)}
 
 /* ==== src/sim/police.js ==== */
 /* ---------- police ---------- */
@@ -450,7 +612,8 @@ function copTick(dt){
  if(S.block>0)S.block-=dt;else S.block=0;
  // officers on foot
  for(let i=copsOnFoot.length-1;i>=0;i--){const o=copsOnFoot[i];
-  if(o.hp<=0){o.dead=(o.dead||0)+dt;if(o.dead>10)copsOnFoot.splice(i,1);continue}
+  if(o.kvx||o.kvy)stumble(o,dt);
+  if(o.hp<=0){if(o.dyT>0){o.dyT-=dt;if(o.dyT<=0)bodyDown(o)}o.dead=(o.dead||0)+dt;if(o.dead>10)copsOnFoot.splice(i,1);continue}
   if(o.stun>0){o.stun-=dt;continue}
   if(w===0){o.hp=0;continue}
   const t=copTarget(),dx=t.x-o.x,dy=t.y-o.y,d=Math.hypot(dx,dy)||1;o.a=Math.atan2(dy,dx);
@@ -479,6 +642,7 @@ function drawMini(){
  const colz=['#383d4b','#2a2e3a','#14161c','#27503a','#1d3a58'];
  for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){m.fillStyle=colz[tile[ty*W+tx]];m.fillRect(ox+tx*T*sc,oy+ty*T*sc,T*sc+.6,T*sc+.6)}
  for(const k of cars)if(k.kind==='cop'&&!k.wreck){m.fillStyle=Math.floor(S.time*4)%2?'#ff3040':'#4a60ff';m.fillRect(ox+k.x*sc-3,oy+k.y*sc-3,6,6)}
+ m.fillStyle='#ff9a2e';m.fillRect(clamp(ox+SHOP.x*sc,8,s-8)-4,clamp(oy+SHOP.y*sc,8,s-8)-4,8,8);   // the gun shop
  if(story.target){m.fillStyle='#35e0c2';m.beginPath();m.arc(clamp(ox+story.target.x*sc,10,s-10),clamp(oy+story.target.y*sc,10,s-10),6,0,6.3);m.fill()}
  m.translate(ctr,ctr);m.rotate(o.a);m.fillStyle='#fff';m.beginPath();m.moveTo(8,0);m.lineTo(-6,-6);m.lineTo(-6,6);m.fill();m.restore()}
 
@@ -1202,17 +1366,17 @@ function legPose(p,a,r){
  let an=-(th+kn)*st*.95-(th+kn)*(1-st)*.6;                                                         // keep the foot flat on the ground, roughly level in the air
  an+=a*((.22-.08*r)*gss(wrapA(p-1.571),.3)-(.5+.2*r)*gss(wrapA(p+.94),.38));                       // toes lift at heel strike, heel rises to push off
  return[th,kn,an]}
-function animPerson(g,x,z,dt,state,aim){
+// who: the sim object (ped or officer) this body belongs to; it carries the hit info read by render/ragdoll.js
+function animPerson(g,x,z,dt,state,aim,who){
  const u=g.userData,B=u.B;g.position.x=x;g.position.z=z;
  let v=0;if(u.lx!==null)v=Math.hypot(x-u.lx,z-u.lz)/Math.max(dt,1e-3);u.lx=x;u.lz=z;if(v>160)v=0;
  u.sp+=(Math.min(v,90)-u.sp)*Math.min(1,dt*7);const sp=u.sp;u.t+=dt;
  const stride=10+sp*.16;u.ph=(u.ph+sp*dt*Math.PI*2/stride)%(Math.PI*2);
  const a=sat(sp/11),r=sat((sp-22)/16),p=u.ph,idle=1-a;
- // falling down and getting back up
- const down=state==='down'||state==='dead';u.fall=down?Math.min(1,u.fall+dt*2.6):Math.max(0,u.fall-dt*1.5);
- if(u.blob)u.blob.visible=u.fall<.05;const fe=u.fall*u.fall;g.rotation.z=1.5*fe;g.position.y=1.0*fe+groundY(x,z);
- if(u.fall>.02){B.uaL.rotation.set(.5*fe,0,.2);B.uaR.rotation.set(-.5*fe,0,-.3);B.faL.rotation.z=.4;B.faR.rotation.z=.2;B.thL.rotation.set(0,0,.15*fe);B.thR.rotation.set(0,0,-.05);B.shL.rotation.z=-.4*fe;B.shR.rotation.z=-.1;B.ftL.rotation.z=0;B.ftR.rotation.z=0;
-  B.root.position.set(0,6.55,0);B.root.rotation.set(0,0,0);B.spine.rotation.set(0,0,0);B.chest.rotation.set(0,0,0);B.neck.rotation.set(0,0,0);B.head.rotation.set(0,.3*fe,0);if(u.gun)u.gun.visible=false;return}
+ // falling down, lying, getting back up: render/ragdoll.js poses the whole body
+ const down=state==='down'||state==='dead';
+ if(down||(u.rd&&state!=='dying')){if(u.blob)u.blob.visible=false;if(u.gun)u.gun.visible=false;rdBody(g,dt,down,who);if(u.blob&&!u.rd)u.blob.visible=true;return}
+ if(u.blob)u.blob.visible=true;g.rotation.x=0;g.rotation.z=0;g.position.y=groundY(x,z);
  const L=legPose(p,a,r),R2=legPose(p+Math.PI,a,r);
  B.thL.rotation.set(0,0,L[0]);B.shL.rotation.z=L[1];B.ftL.rotation.z=L[2];
  B.thR.rotation.set(0,0,R2[0]);B.shR.rotation.z=R2[1];B.ftR.rotation.z=R2[2];
@@ -1232,6 +1396,7 @@ function animPerson(g,x,z,dt,state,aim){
  B.haL.rotation.z=.08;B.haR.rotation.z=.08;
  if(u.pocket){const k=sat(1-a*1.4);B.uaL.rotation.x+=(.1-B.uaL.rotation.x)*k;B.uaL.rotation.y+=(-.65-B.uaL.rotation.y)*k;B.uaL.rotation.z+=(-.24-B.uaL.rotation.z)*k;B.faL.rotation.z+=(1.05-B.faL.rotation.z)*k;B.haL.rotation.z+=(.2-B.haL.rotation.z)*k}
  if(aim){B.uaR.rotation.set(0,0,1.5);B.faR.rotation.z=.05;B.haR.rotation.z=0;B.uaL.rotation.set(.1,0,.45);B.faL.rotation.z=.9;B.chest.rotation.y=.12}
+ if(who&&state==='dying')rdReel(g,dt,who);else if(who&&who.hitT!==undefined)hitFlinch(B,who);
  if(u.gun)u.gun.visible=!!aim}
 
 /* ==== src/render/person-v2.js ==== */
@@ -1633,6 +1798,108 @@ function animPerson2(g,dt,mode,lookWorld,speed,aim){
  if(u.blob)u.blob.visible=u.w.fall<.3;
  u.phone.visible=u.w.phone>.5}
 
+/* ==== src/render/ragdoll.js ==== */
+/* ======== getting shot and falling like a body, not a plank: hit reactions and a light ragdoll ========
+ The simulation only records what happened (sim/peds.js, sim/weapons.js): when a person was last hit (hitT), which way
+ the shot was travelling (hitA), how hard it shoved (hitF), and their state: 'dying' (shot dead but still on their feet
+ for a moment), 'down' (knocked over, will get up) or 'dead'. This file acts it out on the skeleton:
+  - any hit jolts the chest and then the head the way the shot pushed, and the arms jerk up (a flinch);
+  - 'dying': they reel and stumble with the shove, hunched, arms loose, head lolling, knees sagging;
+  - falling: the knees buckle, then the body topples over its feet the way it was pushed, speeding up like anything
+    falling under gravity; it hits the ground, bounces a little and settles. Arms and head are on springs, so they
+    trail the fall and flop on impact;
+  - lying: a loose pose, different for each body. Someone knocked 'down' pushes back up through a crouch.
+ It is not a physics engine: one tipping angle with gravity plus a few springs, which is cheap enough for every
+ person on screen. */
+const RD_G=10.4;                 // gravity (73 units/s²) over the height of a body's centre (7 units): how fast it topples
+const RD_FLAT=Math.PI/2;         // lying flat on the ground
+const rdTip=new THREE.Quaternion(),rdYaw=new THREE.Quaternion(),rdAxis=new THREE.Vector3(),rdUp=new THREE.Vector3(0,1,0);
+function rdSpring(s,target,k,damp,h){s.v+=((target-s.x)*k-s.v*damp)*h;s.x+=s.v*h}
+function newRagdoll(who){const r=Math.random;
+ return{th:.03,w:0,crum:0,lastHit:-1,
+  a:who&&who.hitA!==undefined?who.hitA:(who?who.a+Math.PI:0),     // the way the body tips (world angle); unshot people fall backward
+  armL:{x:0,v:0},armR:{x:0,v:0},head:{x:0,v:0},
+  // where the limbs end up once the body lies still: different for everyone
+  lie:{aL:.3+r()*1.3,aR:.3+r()*1.3,fL:r()*1.3,fR:r()*1.3,kL:r()<.5?r()*1.3:0,kR:r()<.35?r()*1:0,hd:(r()-.5)*1.5,sp:(r()-.5)*.5}}}
+// A new hit gives the body a shove: it tips faster, the head snaps, the arms fling.
+function rdHit(rd,who){
+ if(!who||who.hitT===undefined||who.hitT===rd.lastHit)return;
+ rd.lastHit=who.hitT;const f=Math.min(1.6,who.hitF||.5);
+ if(rd.th<.7)rd.a=who.hitA;                              // once mostly down, a new hit no longer changes where they land
+ rd.w+=f*1.5;rd.head.v+=f*10;rd.armL.v+=(.6+Math.random())*f*9;rd.armR.v+=(.6+Math.random())*f*9}
+// Turn the whole body: first face the way the person faces, then tip it over its feet toward rd.a.
+function rdOrient(g,rd,who,th){
+ rdAxis.set(Math.sin(rd.a),0,-Math.cos(rd.a));           // the axis that tips "up" toward the fall direction (sim y is 3D z)
+ rdTip.setFromAxisAngle(rdAxis,th);rdYaw.setFromAxisAngle(rdUp,-(who?who.a:0));
+ g.quaternion.copy(rdTip).multiply(rdYaw)}
+// How the push looks from inside the body: fx forward, fz to the right side
+function rdLocal(rd,who){const rel=rd.a-(who?who.a:0);return[Math.cos(rel),Math.sin(rel)]}
+
+/* A flinch on a hit that did not kill: overlaid on the walking or running pose for half a second. */
+function hitFlinch(B,who){
+ const t=S.time-who.hitT;if(!(t>=0&&t<.6))return;
+ const e=t<.06?t/.06:Math.exp(-(t-.06)*7),t2=t-.07,e2=t2<0?0:t2<.06?t2/.06:Math.exp(-(t2-.06)*6);   // the head follows a beat later
+ const f=Math.min(1.5,who.hitF||.5),rel=who.hitA-who.a,fx=Math.cos(rel),fz=Math.sin(rel);
+ B.spine.rotation.z-=fx*.22*f*e;B.spine.rotation.x+=fz*.22*f*e;
+ B.chest.rotation.z-=fx*.3*f*e;B.chest.rotation.x+=fz*.26*f*e;
+ B.head.rotation.z-=fx*.45*f*e2;B.head.rotation.x+=fz*.35*f*e2;
+ B.uaL.rotation.z+=.55*e;B.uaR.rotation.z+=.55*e;B.uaL.rotation.x+=.35*e;B.uaR.rotation.x-=.35*e;B.faL.rotation.z+=.7*e;B.faR.rotation.z+=.7*e}
+
+/* Shot dead, still standing: overlaid on the (stumbling) walk pose until the simulation says 'dead'. */
+function rdReel(g,dt,who){
+ const u=g.userData,B=u.B,rd=u.rd||(u.rd=newRagdoll(who));rdHit(rd,who);
+ const n=Math.max(1,Math.ceil(dt*60)),h=dt/n;
+ for(let i=0;i<n;i++){
+  rd.w+=((.1-rd.th)*26-rd.w*4)*h;rd.th=clamp(rd.th+rd.w*h,-.25,.8);   // wobbling, leaning with the shove
+  rd.crum=Math.min(.5,rd.crum+h*.7);                                   // the knees start to go
+  rdSpring(rd.armL,.3,30,5,h);rdSpring(rd.armR,.3,30,5,h);rdSpring(rd.head,0,40,6,h)}
+ const [fx,fz]=rdLocal(rd,who),k=rd.crum;
+ B.root.position.y-=k*1.1;
+ B.thL.rotation.z+=k*.5;B.thR.rotation.z+=k*.5;B.shL.rotation.z-=k*.9;B.shR.rotation.z-=k*.9;
+ B.spine.rotation.z-=.18+fx*.2;B.spine.rotation.x+=fz*.2;B.chest.rotation.z-=.12;
+ B.head.rotation.z-=.4+rd.head.x*.04*fx;B.head.rotation.x+=rd.head.x*.04*fz+.15*Math.sin(S.time*5);
+ B.uaL.rotation.set(.15+rd.armL.x*.6,0,-.1+rd.armL.x*.4);B.uaR.rotation.set(-.15-rd.armR.x*.6,0,-.1+rd.armR.x*.4);
+ B.faL.rotation.z=.3+rd.armL.x*.4;B.faR.rotation.z=.3+rd.armR.x*.4;
+ rdOrient(g,rd,who,rd.th)}
+
+/* Falling, lying, and getting back up: the whole pose comes from here. */
+function rdBody(g,dt,fallen,who){
+ const u=g.userData,B=u.B,rd=u.rd||(u.rd=newRagdoll(who));rdHit(rd,who);
+ const n=Math.max(1,Math.ceil(dt*60)),h=dt/n;
+ for(let i=0;i<n;i++){
+  if(fallen){
+   if(!rd.fell){rd.fell=true;rd.w=Math.max(rd.w,.9+Math.min(1.5,who&&who.hitF||.5)*.6)}   // the legs go and the body pitches over
+   rd.crum=Math.min(.75,rd.crum+h*4);                                  // knees give way over a fraction of a second
+   rd.w+=RD_G*(1+rd.crum*.5)*Math.sin(Math.max(rd.th,.05))*h;          // gravity topples it, faster the further it leans
+   rd.w*=1-.4*h;rd.th+=rd.w*h;
+   if(rd.th>=RD_FLAT){rd.th=RD_FLAT;
+    if(rd.w>0){const hit=rd.w;rd.w=-hit*.22;                          // hits the ground: a small bounce
+     rd.head.v-=hit*7;rd.armL.v+=hit*(3+Math.random()*4);rd.armR.v+=hit*(3+Math.random()*4)}}
+   if(rd.th<0){rd.th=0;rd.w=Math.abs(rd.w)}
+  }else{                                                               // getting up: through a crouch, back on their feet
+   rd.th=Math.max(0,rd.th-h*1.5);rd.w=0;rd.fell=false;rd.crum=Math.sin(rd.th/RD_FLAT*Math.PI)*.9}
+  const s=rd.th/RD_FLAT,lying=s*s;
+  rdSpring(rd.armL,fallen?.7*(1-lying):0,26,4.5,h);rdSpring(rd.armR,fallen?.55*(1-lying):0,24,4.5,h);rdSpring(rd.head,0,30,3.5,h)}
+ const s=rd.th/RD_FLAT,L=rd.lie,lie=s*s*s,[fx,fz]=rdLocal(rd,who);
+ const prone=fx>0,gz=prone?.35:-.35;   // pushed forward: lands face down; pushed back: on their back. gz turns limbs toward the ground
+ // legs: the knees buckle while the body is still upright and straighten as it lands; some bodies keep a knee bent
+ const kb=rd.crum*(1-s)*1.05;
+ B.root.position.set(0,6.55-6*(1-Math.cos(kb)),0);B.root.rotation.set(0,0,0);
+ const kn=prone?0:.5;                   // on the back a bent knee points up; face down the heel lifts instead
+ B.thL.rotation.set(0,0,kb+L.kL*kn*lie);B.shL.rotation.z=-2*kb-L.kL*lie;B.ftL.rotation.z=kb*.9+.35*lie;
+ B.thR.rotation.set(0,0,kb+L.kR*kn*lie+L.sp*.2*lie);B.shR.rotation.z=-2*kb-L.kR*lie;B.ftR.rotation.z=kb*.9+.35*lie;
+ // body: folds at the waist as the knees go, a little twist once down
+ B.spine.rotation.set(L.sp*lie,0,-kb*.45*(fx>0?1:.4));B.chest.rotation.set(0,L.sp*.6*lie,-kb*.15);B.neck.rotation.set(0,0,0);
+ // arms fling out while falling and drop where they land; the head trails the fall and lolls to one side at rest
+ const aL=rd.armL.x,aR=rd.armR.x;
+ B.uaL.rotation.set(.2+aL*.9+L.aL*lie,0,aL*.6-fx*.3*(1-lie)+gz*lie);B.uaR.rotation.set(-.2-aR*.9-L.aR*lie,0,aR*.6-fx*.3*(1-lie)+gz*lie);
+ B.faL.rotation.z=.25+aL*.4+(prone?L.fL:L.fL*.3)*lie;B.faR.rotation.z=.25+aR*.4+(prone?L.fR:L.fR*.3)*lie;B.haL.rotation.z=.2;B.haR.rotation.z=.2;
+ B.head.rotation.set(rd.head.x*.03*fz,L.hd*lie,rd.head.x*.035*fx-.15*lie);
+ // lift the body off the pavement by its own thickness as it lies down
+ g.position.y=groundY(g.position.x,g.position.z)+Math.sin(rd.th)*1.15;
+ rdOrient(g,rd,who,rd.th);
+ if(!fallen&&rd.th<=0){u.rd=null;g.rotation.x=0;g.rotation.z=0}}
+
 /* ==== src/render/sync.js ==== */
 /* ======== keeping the 3D models in step with the simulation ======== */
 const carMesh=new Map(),pedMesh=new Map(),footMesh=new Map();
@@ -1661,11 +1928,11 @@ function syncPeds(dt){
   const dc=Math.hypot(p.x-camera.position.x,p.y-camera.position.z);m.visible=dc<PERF.pedFar;
   if(!m.visible){m.userData.lx=null;continue}
   m.rotation.y=-p.a;const u=m.userData;u.lodT=(u.lodT||0)+dt;
-  if(dc<150||u.lodT>.1){animPerson(m,p.x,p.y,u.lodT,p.state);u.lodT=0}else{m.position.x=p.x;m.position.z=p.y}}
+  if(dc<150||u.lodT>.1){animPerson(m,p.x,p.y,u.lodT,p.state,false,p);u.lodT=0}else{m.position.x=p.x;m.position.z=p.y}}
  for(const [id,m] of pedMesh)if(!seen.has(id)){scene.remove(m);pedMesh.delete(id)}
  const sf=new Set();
  for(const o of copsOnFoot){sf.add(o);let m=footMesh.get(o);if(!m){m=buildPerson(COPS[footMesh.size%COPS.length],SKIN[(footMesh.size*3+1)%SKIN.length],1);scene.add(m);footMesh.set(o,m)}
-  m.rotation.y=-o.a;animPerson(m,o.x,o.y,dt,o.hp<=0?'dead':o.stun>0?'down':'walk')}
+  m.rotation.y=-o.a;animPerson(m,o.x,o.y,dt,o.hp<=0?(o.dyT>0?'dying':'dead'):o.stun>0?'down':'walk',false,o)}
  for(const [o,m] of footMesh)if(!sf.has(o)){scene.remove(m);footMesh.delete(o)}
  // Rook uses the people-v2 model (render/person-v2.js); the jacket's plaid takes the outfit colour (T key)
  if(!plyr||plyrOutfit!==P.outfit){
@@ -1684,7 +1951,8 @@ function animRook(dt){const u=plyr.userData;
  const mode=P.hp<=0?'fall':u.vs>30?'run':u.vs>2?'walk':'idle';
  plyr.position.set(P.x,groundY(P.x,P.y),P.y);plyr.rotation.y=-P.a;plyr.updateMatrixWorld();
  rookLook.set(aimX,groundY(aimX,aimZ)+10,aimZ);
- animPerson2(plyr,dt,mode,rookLook,u.vs,(mouse.down||keys.j)&&!P.car)}
+ const aim=(mouse.down||keys.j)&&!P.car;animPerson2(plyr,dt,mode,rookLook,u.vs,aim);
+ if(aim&&P.kick>0){const B=u.B,k=P.kick*P.kick*Math.min(1,GUNS[P.gun].kick/4);B.uaR.rotation.z+=.35*k;B.faR.rotation.z+=.3*k;B.chest.rotation.z+=.08*k}}
 
 /* ---------- particles, bolts, stains, rain ---------- */
 const NP=400,pGeo=new THREE.BufferGeometry(),pPos=new Float32Array(NP*3),pCol=new Float32Array(NP*3),colCache={};
@@ -1697,8 +1965,45 @@ const NB=24,bGeo=new THREE.BufferGeometry(),bPos=new Float32Array(NB*6);bGeo.set
 const bPts=new THREE.Points(bGeo,new THREE.PointsMaterial({map:glowTex,color:'#8fe8ff',size:13,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));bPts.frustumCulled=false;scene.add(bPts);
 function syncBolts(){const n=Math.min(NB,bolts.length);for(let i=0;i<n;i++){const b=bolts[i];bPos.set([b.x,8,b.y,b.x-b.vx*.012,8,b.y-b.vy*.012],i*6)}bGeo.setDrawRange(0,n*2);bGeo.attributes.position.needsUpdate=true}
 const decMesh=[];
-for(let i=0;i<40;i++){const m=new THREE.Mesh(new THREE.CircleGeometry(1,14).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#2a0c10',transparent:true,opacity:.6,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));m.position.y=.25;m.visible=false;scene.add(m);decMesh.push(m)}
-function syncDecals(){for(let i=0;i<decMesh.length;i++){const m=decMesh[i],d=decals[decals.length-1-i];if(d){m.visible=true;m.position.x=d.x;m.position.z=d.y;m.position.y=groundY(d.x,d.y)+.25;m.scale.setScalar(d.r);m.material.opacity=clamp(d.t/30,0,.6)}else m.visible=false}}
+// One irregular splat texture for every stain: a dark centre with drips and droplets around it.
+const splatTex=(()=>{const c=cvs(128,128),g=c.getContext('2d'),R=rng(77);g.fillStyle='#fff';
+ const blob=(x,y,r)=>{g.beginPath();g.arc(x,y,r,0,6.3);g.fill()};
+ blob(64,64,34);for(let i=0;i<14;i++){const a=R()*6.28,d=24+R()*26,r=3+R()*9;blob(64+Math.cos(a)*d,64+Math.sin(a)*d,r);blob(64+Math.cos(a)*d*.7,64+Math.sin(a)*d*.7,r*1.2)}
+ for(let i=0;i<26;i++){const a=R()*6.28,d=40+R()*22;blob(64+Math.cos(a)*d,64+Math.sin(a)*d,1+R()*2.5)}
+ const t=new THREE.CanvasTexture(c);return t})();
+const decGeo=new THREE.PlaneGeometry(2.4,2.4).rotateX(-Math.PI/2);
+for(let i=0;i<150;i++){const m=new THREE.Mesh(decGeo,new THREE.MeshBasicMaterial({color:'#3a070c',alphaMap:splatTex,transparent:true,opacity:.75,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));m.position.y=.25;m.visible=false;scene.add(m);decMesh.push(m)}
+function syncDecals(){for(let i=0;i<decMesh.length;i++){const m=decMesh[i],d=decals[decals.length-1-i];if(d){m.visible=true;m.position.x=d.x;m.position.z=d.y;m.position.y=groundY(d.x,d.y)+.25;m.scale.setScalar(d.r);m.rotation.y=d.rot||0;m.material.opacity=clamp(d.t/30,0,.8)}else m.visible=false}}
+// Bullets: a bright streak from where the bullet was at the start of the step to where it is now.
+const NBU=64,buGeo=new THREE.BufferGeometry(),buPos=new Float32Array(NBU*6);buGeo.setAttribute('position',new THREE.BufferAttribute(buPos,3));
+const buLines=new THREE.LineSegments(buGeo,new THREE.LineBasicMaterial({color:'#ffe2a0',transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));buLines.frustumCulled=false;scene.add(buLines);
+function syncBullets(){const n=Math.min(NBU,bullets.length);
+ for(let i=0;i<n;i++){const b=bullets[i],k=i*6,px=b.px===undefined?b.x:b.px,py=b.py===undefined?b.y:b.py,pz=b.pz===undefined?b.z:b.pz;
+  buPos[k]=b.x;buPos[k+1]=b.z+groundY(b.x,b.y);buPos[k+2]=b.y;buPos[k+3]=px;buPos[k+4]=pz+groundY(px,py);buPos[k+5]=py}
+ buGeo.setDrawRange(0,n*2);buGeo.attributes.position.needsUpdate=true}
+// Blood drops and spent brass in the air
+const NDB=260,dbGeo=new THREE.BufferGeometry(),dbPos=new Float32Array(NDB*3),dbCol=new Float32Array(NDB*3);
+dbGeo.setAttribute('position',new THREE.BufferAttribute(dbPos,3));dbGeo.setAttribute('color',new THREE.BufferAttribute(dbCol,3));
+const dbPts=new THREE.Points(dbGeo,new THREE.PointsMaterial({size:1.1,map:glowTex,vertexColors:true,transparent:true,depthWrite:false}));dbPts.frustumCulled=false;scene.add(dbPts);
+const BLOOD_C=new THREE.Color('#8a0a16'),BRASS_C=new THREE.Color('#e0b050');
+function syncDebris(){const n=Math.min(NDB,debris.length);
+ for(let i=0;i<n;i++){const d=debris[i],c=d.blood?BLOOD_C:BRASS_C;dbPos[i*3]=d.x;dbPos[i*3+1]=d.z+groundY(d.x,d.y);dbPos[i*3+2]=d.y;dbCol[i*3]=c.r;dbCol[i*3+1]=c.g;dbCol[i*3+2]=c.b}
+ dbGeo.setDrawRange(0,n);dbGeo.attributes.position.needsUpdate=true;dbGeo.attributes.color.needsUpdate=true}
+// Muzzle flash: a bright star at the end of the barrel for a frame or two
+const flashSpr=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:'#ffd890',blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));flashSpr.visible=false;scene.add(flashSpr);
+function syncFlash(){flashSpr.visible=P.flash>0;if(!flashSpr.visible)return;
+ const o=P.car||P,a=P.car?P.car.a:P.a,r=P.car?15:9.5;
+ flashSpr.position.set(o.x+Math.cos(a)*r,groundY(o.x,o.y)+(P.car?6:9.4),o.y+Math.sin(a)*r);flashSpr.scale.setScalar(rnd(4,7)*(P.gun==='shotgun'?1.5:1));flashSpr.material.rotation=Math.random()*6.28}
+// The gun shop: a lit sign over the door and a ring on the pavement in front of it.
+// The group's +x points from the pavement tile to the building behind it, so the sign hangs on the shop front.
+const shopG=new THREE.Group();
+{const c=cvs(256,96),g=c.getContext('2d');g.fillStyle='#120a08';g.fillRect(0,0,256,96);g.strokeStyle='#ff9a2e';g.lineWidth=5;g.strokeRect(5,5,246,86);
+ g.fillStyle='#ffb547';g.font='bold 46px Impact, Arial Narrow, sans-serif';g.textAlign='center';g.fillText('GUN SHOP',128,58);g.font='15px monospace';g.fillStyle='#ffe2b0';g.fillText('IRONSIDE ARMS  ·  AMMO',128,82);
+ const sign=new THREE.Mesh(new THREE.PlaneGeometry(26,9.75),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),toneMapped:false}));sign.position.set(15,24,0);sign.rotation.y=-Math.PI/2;shopG.add(sign);
+ const ring=new THREE.Mesh(new THREE.RingGeometry(8,10,32).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ff9a2e',transparent:true,opacity:.75,depthWrite:false}));ring.position.y=.4;shopG.add(ring);shopG.userData.ring=ring;
+ const glow=new THREE.PointLight('#ff9a2e',1.2,70,2);glow.position.set(8,18,0);shopG.add(glow)}
+shopG.position.set(SHOP.x,groundY(SHOP.x,SHOP.y),SHOP.y);shopG.rotation.y=-SHOP.a+Math.PI;scene.add(shopG);
+function syncShop(){const r=shopG.userData.ring,k=nearShop()?1.15:1+Math.sin(S.time*4)*.06;r.scale.set(k,1,k)}
 const NR=1400,rGeo=new THREE.BufferGeometry(),rPos=new Float32Array(NR*6),rOff=new Float32Array(NR*3),rMat=new THREE.LineBasicMaterial({color:'#aac4ff',transparent:true,opacity:0});
 for(let i=0;i<NR;i++){rOff[i*3]=(Math.random()-.5)*360;rOff[i*3+1]=Math.random()*170;rOff[i*3+2]=(Math.random()-.5)*360}
 rGeo.setAttribute('position',new THREE.BufferAttribute(rPos,3));
@@ -1721,8 +2026,8 @@ function syncLabels(){let k=0;const list=peds.filter(p=>p.says&&p.state!=='dead'
  for(const p of list){if(k>=labs.length)break;tv.set(p.x,17,p.y).project(camera);if(tv.z>1||Math.abs(tv.x)>1.1||Math.abs(tv.y)>1.1)continue;const d=labs[k++];d.hidden=false;d.textContent=p.says;d.style.left=((tv.x*.5+.5)*VW)+'px';d.style.top=((-tv.y*.5+.5)*VH)+'px'}
  for(;k<labs.length;k++)labs[k].hidden=true}
 function syncAll(dt){
- const n=NIGHT(S.hour);syncCars(dt,n);syncPeds(dt);syncParts();syncBolts();syncDecals();syncRain(dt);syncMarker();if(PERF.frame%2===0)syncLabels();
- selfL.position.set(P.x,16,P.y);selfL.intensity=(P.car?0:n*.9)+(P.fire>.1?1.6:0);
+ const n=NIGHT(S.hour);syncCars(dt,n);syncPeds(dt);syncParts();syncBolts();syncBullets();syncDebris();syncFlash();syncShop();syncDecals();syncRain(dt);syncMarker();if(PERF.frame%2===0)syncLabels();
+ selfL.position.set(P.x,16,P.y);selfL.intensity=(P.car?0:n*.9)+(P.flash>0?2.6:P.gun==='stun'&&P.fire>.1?1.6:0);
  aimRing.visible=!P.car&&!S.paused;aimRing.position.set(aimX,groundY(aimX,aimZ)+.4,aimZ);
  updateCity(dt,n)}
 
@@ -1917,7 +2222,7 @@ function updateCamera(dt){
 /* ======== the player: walking, driving, and the action keys ======== */
 function updatePlayer(dt){
  if(P.hp<=0){gameOver('DEAD');return}
- P.fire-=dt;updateAim();
+ updateGun(dt);updateAim();
  if(P.car){const c=P.car;
   if(c.wreck){exitCar(true);return}
   playerDrive(c,dt);P.x=c.x;P.y=c.y;P.a=c.a;
@@ -1931,11 +2236,14 @@ function updatePlayer(dt){
   const aiming=mouse.down||keys.j;
   if(aiming)P.a=aimA;else if(ix||iz){const ta=Math.atan2(iz,ix);P.a+=angDiff(P.a,ta)*Math.min(1,dt*14)}
  }
- if(mouse.down||keys.j)shoot();
+ if(mouse.down||keys.j)shoot();else P.trig=false;
  if(pressed.e){let best=null,bd=46;for(const c of cars){const d=dist(c,P);if(d<bd&&!c.wreck&&c.hp>0){bd=d;best=c}}
   if(P.car)exitCar();else if(best)enterCar(best)}
- if(pressed.f&&!P.car){for(const p of peds)if(p.state==='down'&&dist(p,P)<22){p.hp=Math.max(p.hp,20);p.state='walk';p.know=0;say_(p,'Thanks, mister.');const k=bk(p.x,p.y);S.heat[k]=Math.max(0,(S.heat[k]||0)-1.2);markSave();toast('HELPED +RESPECT','#35e0c2');break}}
- if(pressed.r){S.weather=S.weather==='clear'?'rain':'clear';S.wt=rnd(90,160)}
+ if(pressed.f&&!P.car){for(const p of peds)if(p.state==='down'&&dist(p,P)<22){p.hp=Math.max(p.hp,20);p.state='walk';p.shot=false;p.know=0;say_(p,'Thanks, mister.');const k=bk(p.x,p.y);S.heat[k]=Math.max(0,(S.heat[k]||0)-1.2);markSave();toast('HELPED +RESPECT','#35e0c2');break}}
+ if(pressed.r)startReload();
+ for(const id of GUN_IDS)if(pressed[GUNS[id].key])selectGun(id);          // 1-5 pick a gun you own
+ if(pressed.b&&nearShop()){S.shop=true;keys.j=false;mouse.down=false}     // the gun shop menu (ui/shop.js); the game waits
+ if(pressed.y){S.weather=S.weather==='clear'?'rain':'clear';S.wt=rnd(90,160)}
  if(pressed.t&&!P.car){P.outfit=(P.outfit+1)%OUTFITS.length;toast('NEW JACKET','#8fb4ff')}
  if(pressed.o)toggleQuality();
  if(pressed.p)togglePerf();
@@ -1966,7 +2274,7 @@ function stepOnce(dt){
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;p.life-=dt}
  for(let i=parts.length-1;i>=0;i--)if(parts[i].life<=0)parts.splice(i,1);
  if(parts.length>NP)parts.splice(0,parts.length-NP);
- for(let i=decals.length-1;i>=0;i--){decals[i].t-=dt;if(decals[i].t<=0)decals.splice(i,1)}
+ for(let i=decals.length-1;i>=0;i--){const d=decals[i];d.t-=dt;if(d.grow&&d.r<d.grow)d.r+=(d.grow-d.r)*Math.min(1,dt*.3);if(d.t<=0)decals.splice(i,1)}   // grow: a pool still spreading
  S.shake=Math.max(0,S.shake-dt*30);
  S.heatDecay+=dt;if(S.heatDecay>8){S.heatDecay=0;for(const k in S.heat)S.heat[k]=Math.max(0,S.heat[k]-.15);markSave();flushSave()}
  if(AU.on&&!AU.muted){const t=AU.ctx.currentTime,v=P.car?P.car.v:0;
@@ -1980,14 +2288,47 @@ function stepOnce(dt){
 function hud(dt){
  $('hpn').textContent=Math.max(0,Math.round(P.hp));$('hp').firstElementChild.style.width=clamp(P.hp,0,100)+'%';
  const c=P.car;$('vlab').style.display=c?'flex':'none';$('vh').style.display=c?'block':'none';if(c){$('vhn').textContent=Math.max(0,Math.round(c.hp));$('vh').firstElementChild.style.width=clamp(c.hp,0,100)+'%'}
- $('hv').firstElementChild.style.width=clamp((1-Math.max(0,P.fire)/.22)*100,0,100)+'%';$('cash').textContent='$'+S.cash;
+ weaponHud();$('cash').textContent='$'+S.cash;
  const w=Math.floor(S.wanted),st=$('st').children;for(let i=0;i<5;i++)st[i].className=i<w?('on'+(S.seenNow?' blink':'')):'';
  const zn=zoneName(P.x,P.y);if($('zn').textContent!==zn)$('zn').textContent=zn;
  const hh=Math.floor(S.hour),mm=Math.floor((S.hour%1)*60);
  $('clk').textContent=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+' · '+(S.rain>.5?'RAIN':'CLEAR');
  if(S.msgs.length&&S.msgT<=0){const m=S.msgs.shift();$('tt').textContent=m.replace(/^Pidge:\s*/,'');S.msgT=5;$('talk').style.opacity=1}
  S.msgT-=dt;if(S.msgT<=-6&&!S.msgs.length)$('talk').style.opacity=0;
- if(S.toastT>0){S.toastT-=dt;if(S.toastT<=0)$('toast').style.opacity=0}}
+ if(S.toastT>0){S.toastT-=dt;if(S.toastT<=0)$('toast').style.opacity=0}
+ shopUI()}
+// The weapon bar: name and rounds (loaded / spare); the bar fills as you reload, or shows the magazine.
+function weaponHud(){const g=GUNS[P.gun],m=P.arms[P.gun],bar=$('hv').firstElementChild;let w,txt;
+ if(P.gun==='stun'){w=1-Math.max(0,P.fire)/g.rate;txt='∞'}
+ else if(P.reloadT>0){w=1-P.reloadT/g.reload;txt='RELOADING'}
+ else{w=m.mag/g.mag;txt=m.mag+' / '+m.res}
+ bar.style.width=clamp(w*100,0,100)+'%';bar.style.background=P.gun==='stun'?'':'#ffb547';
+ if($('wn').textContent!==g.name)$('wn').textContent=g.name;if($('ammo').textContent!==txt)$('ammo').textContent=txt}
+
+/* ==== src/ui/shop.js ==== */
+/* ======== the gun shop menu ========
+ B next to the shop's orange sign opens it (sim/player.js sets S.shop; main.js stops the simulation while it is open).
+ Each gun's number key buys it, or two more magazines once you own it; buying goes through buyGun in sim/weapons.js. */
+let shopShown=false;
+function shopUI(){
+ $('shophint').hidden=!(nearShop()&&!S.shop&&!S.paused);
+ if(S.shop!==shopShown){shopShown=S.shop;$('shop').hidden=!S.shop;if(S.shop){renderShop();$('shoplist').querySelector('button:not(:disabled)')?.focus()}}}
+function renderShop(){
+ const list=$('shoplist');list.textContent='';
+ for(const id of GUN_IDS){if(id==='stun')continue;const g=GUNS[id],own=!!P.arms[id],cost=own?g.ammoPrice:g.price;
+  const row=document.createElement('div');row.className='row';
+  const dmg=g.pellets>1?g.pellets+'×'+g.dmg:g.dmg,rate=(1/g.rate).toFixed(g.rate<.2?0:1);
+  row.innerHTML='<span class="k">'+g.key+'</span><div><b></b><small>DMG '+dmg+' · '+rate+' SHOTS/S · MAG '+g.mag+' · '+(g.auto?'AUTO':'SEMI')+(own?' · '+P.arms[id].res+' SPARE':'')+'</small></div>';
+  row.querySelector('b').textContent=g.name;
+  const btn=document.createElement('button');btn.type='button';btn.className=own?'own':'';
+  btn.textContent=own?'AMMO +'+g.mag*2+'  $'+cost:'BUY  $'+cost;btn.disabled=S.cash<cost;
+  btn.addEventListener('click',()=>{buyGun(id);renderShop()});row.appendChild(btn);list.appendChild(row)}
+ $('shopcash').textContent='$'+S.cash}
+function closeShop(){S.shop=false;for(const k in pressed)delete pressed[k];mouse.down=false;keys.j=false}
+$('shopx').addEventListener('click',closeShop);
+addEventListener('keydown',e=>{if(!S.shop)return;const k=e.key.toLowerCase();
+ if(k==='escape'||k==='b'){e.preventDefault();closeShop();return}
+ const id=GUN_IDS.find(i=>i!=='stun'&&GUNS[i].key===k);if(id){e.preventDefault();buyGun(id);renderShop()}});
 
 /* ==== src/main.js ==== */
 /* ======== the game loop and start-up ======== */
@@ -1996,7 +2337,7 @@ function frame(ts){
  requestAnimationFrame(frame);
  if(!last)last=ts;const dt=Math.min(.05,(ts-last)/1000);last=ts;
  const t0=performance.now();renderer.info.reset();
- if(!S.paused){acc+=dt;let n=0;while(acc>=1/60&&n<4){stepOnce(1/60);acc-=1/60;n++}if(n===4)acc=0}
+ if(!S.paused&&!S.shop){acc+=dt;let n=0;while(acc>=1/60&&n<4){stepOnce(1/60);acc-=1/60;n++}if(n===4)acc=0}
  const t1=performance.now();
  updateCamera(dt);updateEnv(camT.x,camT.z,dt);syncAll(dt);
  const t2=performance.now();renderFrame();const t3=performance.now();

@@ -1,7 +1,7 @@
 /* ======== the player: walking, driving, and the action keys ======== */
 function updatePlayer(dt){
  if(P.hp<=0){gameOver('DEAD');return}
- P.fire-=dt;updateAim();
+ updateGun(dt);updateAim();
  if(P.car){const c=P.car;
   if(c.wreck){exitCar(true);return}
   playerDrive(c,dt);P.x=c.x;P.y=c.y;P.a=c.a;
@@ -15,11 +15,14 @@ function updatePlayer(dt){
   const aiming=mouse.down||keys.j;
   if(aiming)P.a=aimA;else if(ix||iz){const ta=Math.atan2(iz,ix);P.a+=angDiff(P.a,ta)*Math.min(1,dt*14)}
  }
- if(mouse.down||keys.j)shoot();
+ if(mouse.down||keys.j)shoot();else P.trig=false;
  if(pressed.e){let best=null,bd=46;for(const c of cars){const d=dist(c,P);if(d<bd&&!c.wreck&&c.hp>0){bd=d;best=c}}
   if(P.car)exitCar();else if(best)enterCar(best)}
- if(pressed.f&&!P.car){for(const p of peds)if(p.state==='down'&&dist(p,P)<22){p.hp=Math.max(p.hp,20);p.state='walk';p.know=0;say_(p,'Thanks, mister.');const k=bk(p.x,p.y);S.heat[k]=Math.max(0,(S.heat[k]||0)-1.2);markSave();toast('HELPED +RESPECT','#35e0c2');break}}
- if(pressed.r){S.weather=S.weather==='clear'?'rain':'clear';S.wt=rnd(90,160)}
+ if(pressed.f&&!P.car){for(const p of peds)if(p.state==='down'&&dist(p,P)<22){p.hp=Math.max(p.hp,20);p.state='walk';p.shot=false;p.know=0;say_(p,'Thanks, mister.');const k=bk(p.x,p.y);S.heat[k]=Math.max(0,(S.heat[k]||0)-1.2);markSave();toast('HELPED +RESPECT','#35e0c2');break}}
+ if(pressed.r)startReload();
+ for(const id of GUN_IDS)if(pressed[GUNS[id].key])selectGun(id);          // 1-5 pick a gun you own
+ if(pressed.b&&nearShop()){S.shop=true;keys.j=false;mouse.down=false}     // the gun shop menu (ui/shop.js); the game waits
+ if(pressed.y){S.weather=S.weather==='clear'?'rain':'clear';S.wt=rnd(90,160)}
  if(pressed.t&&!P.car){P.outfit=(P.outfit+1)%OUTFITS.length;toast('NEW JACKET','#8fb4ff')}
  if(pressed.o)toggleQuality();
  if(pressed.p)togglePerf();

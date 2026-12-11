@@ -61,7 +61,7 @@ each other's top-level names directly.
 | `sim/peds.js` | Pedestrian AI: walking, friends, fleeing, 911 calls, memory of your crimes |
 | `sim/crime.js` | `crime()` (heat + witnesses), 911 reports, `addWanted()`, world events |
 | `sim/story.js` | Mission steps and Pidge's lines |
-| `sim/weapons.js` | Stun blaster bolts |
+| `sim/weapons.js` | `GUNS` table (stun blaster, pistol, shotgun, SMG, rifle), the gun shop's place `SHOP` and `buyGun`, firing/reload/spread, bullets traced at real muzzle speed with gravity, blood drops and brass (`debris`), `markHit` (hit time/direction/force the renderer reads) |
 | `sim/police.js` | Wanted level, being seen, cop cars and officers on foot, roadblocks, busted/wasted, respawn |
 | `ui/minimap.js` | Minimap drawing |
 | `render/scene.js` | Renderer, scene, camera, lights, `NIGHT(hour)` |
@@ -76,14 +76,16 @@ each other's top-level names directly.
 | `render/person-sculpt.js` | `personGeo()`: sculpts one person from an outfit |
 | `render/person-rig.js` | Skeleton, police/player outfits, `buildPerson()`, walk cycle `animPerson()` |
 | `render/person-v2.js` | Rook's model: real proportions, sculpted face, eyes/lids/jaw/finger bones, several materials with canvas textures; `buildPerson2()`, `animPerson2()` (pose blending, breathing, blinking, look-at, idle/walk/run/fall/aim plus talk/phone/flinch/wave poses not yet used by the sim) |
+| `render/ragdoll.js` | Hit flinch, reeling when shot dead (`'dying'`), falling as a light ragdoll (tipping under gravity, bounce, limbs on springs), lying limp, getting back up from `'down'` |
 | `render/sync.js` | Each frame: create/update/remove meshes to match `cars`, `peds`, particles, rain, labels |
 | `render/sky-post.js` | Sky shader, `updateEnv()` (time-of-day colors), reflections, bloom + color grade |
 | `render/atmos.js` | Ground AO in shaders, blob shadows, distant skyline |
 | `render/perf.js` | FPS stats (P key), quality levels (O key), auto quality, dynamic resolution |
 | `render/camera.js` | Chase camera, right-drag orbit, mouse aim (`updateAim` sets `aimA/aimX/aimZ`) |
-| `sim/player.js` | `updatePlayer()`: walking, driving, action keys (E, F, R, T, M, O, P) |
+| `sim/player.js` | `updatePlayer()`: walking, driving, action keys (E car, F help, R reload, 1-5 gun, B shop, T jacket, Y weather, M, O, P) |
 | `sim/step.js` | `stepOnce(dt)`: one fixed 1/60 s simulation step; spawning/despawning; audio levels |
-| `ui/hud.js` | `hud()`: health, cash, stars, clock, Pidge messages, toasts |
+| `ui/hud.js` | `hud()`: health, cash, stars, clock, weapon and ammo, Pidge messages, toasts |
+| `ui/shop.js` | The gun shop menu (`S.shop` open pauses the simulation in `main.js`) |
 | `main.js` | `frame()` game loop (fixed-step sim, then render), `boot()`, start button |
 
 ### Data flow each frame
@@ -99,7 +101,7 @@ via `$('status')`.)
 
 ### Saving
 
-`localStorage['cc_save'] = {heat, cash}`. After changing `S.heat` or `S.cash`, call `markSave()`;
+`localStorage['cc_save'] = {heat, cash, arms}` (`arms`: guns bought and their rounds). After changing `S.heat`, `S.cash` or `P.arms`, call `markSave()`;
 `flushSave()` writes it (every heat-decay tick, ~8 s, and on `pagehide`). Don't write
 `localStorage` directly.
 

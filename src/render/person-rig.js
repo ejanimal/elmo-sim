@@ -34,17 +34,17 @@ function legPose(p,a,r){
  let an=-(th+kn)*st*.95-(th+kn)*(1-st)*.6;                                                         // keep the foot flat on the ground, roughly level in the air
  an+=a*((.22-.08*r)*gss(wrapA(p-1.571),.3)-(.5+.2*r)*gss(wrapA(p+.94),.38));                       // toes lift at heel strike, heel rises to push off
  return[th,kn,an]}
-function animPerson(g,x,z,dt,state,aim){
+// who: the sim object (ped or officer) this body belongs to; it carries the hit info read by render/ragdoll.js
+function animPerson(g,x,z,dt,state,aim,who){
  const u=g.userData,B=u.B;g.position.x=x;g.position.z=z;
  let v=0;if(u.lx!==null)v=Math.hypot(x-u.lx,z-u.lz)/Math.max(dt,1e-3);u.lx=x;u.lz=z;if(v>160)v=0;
  u.sp+=(Math.min(v,90)-u.sp)*Math.min(1,dt*7);const sp=u.sp;u.t+=dt;
  const stride=10+sp*.16;u.ph=(u.ph+sp*dt*Math.PI*2/stride)%(Math.PI*2);
  const a=sat(sp/11),r=sat((sp-22)/16),p=u.ph,idle=1-a;
- // falling down and getting back up
- const down=state==='down'||state==='dead';u.fall=down?Math.min(1,u.fall+dt*2.6):Math.max(0,u.fall-dt*1.5);
- if(u.blob)u.blob.visible=u.fall<.05;const fe=u.fall*u.fall;g.rotation.z=1.5*fe;g.position.y=1.0*fe+groundY(x,z);
- if(u.fall>.02){B.uaL.rotation.set(.5*fe,0,.2);B.uaR.rotation.set(-.5*fe,0,-.3);B.faL.rotation.z=.4;B.faR.rotation.z=.2;B.thL.rotation.set(0,0,.15*fe);B.thR.rotation.set(0,0,-.05);B.shL.rotation.z=-.4*fe;B.shR.rotation.z=-.1;B.ftL.rotation.z=0;B.ftR.rotation.z=0;
-  B.root.position.set(0,6.55,0);B.root.rotation.set(0,0,0);B.spine.rotation.set(0,0,0);B.chest.rotation.set(0,0,0);B.neck.rotation.set(0,0,0);B.head.rotation.set(0,.3*fe,0);if(u.gun)u.gun.visible=false;return}
+ // falling down, lying, getting back up: render/ragdoll.js poses the whole body
+ const down=state==='down'||state==='dead';
+ if(down||(u.rd&&state!=='dying')){if(u.blob)u.blob.visible=false;if(u.gun)u.gun.visible=false;rdBody(g,dt,down,who);if(u.blob&&!u.rd)u.blob.visible=true;return}
+ if(u.blob)u.blob.visible=true;g.rotation.x=0;g.rotation.z=0;g.position.y=groundY(x,z);
  const L=legPose(p,a,r),R2=legPose(p+Math.PI,a,r);
  B.thL.rotation.set(0,0,L[0]);B.shL.rotation.z=L[1];B.ftL.rotation.z=L[2];
  B.thR.rotation.set(0,0,R2[0]);B.shR.rotation.z=R2[1];B.ftR.rotation.z=R2[2];
@@ -64,4 +64,5 @@ function animPerson(g,x,z,dt,state,aim){
  B.haL.rotation.z=.08;B.haR.rotation.z=.08;
  if(u.pocket){const k=sat(1-a*1.4);B.uaL.rotation.x+=(.1-B.uaL.rotation.x)*k;B.uaL.rotation.y+=(-.65-B.uaL.rotation.y)*k;B.uaL.rotation.z+=(-.24-B.uaL.rotation.z)*k;B.faL.rotation.z+=(1.05-B.faL.rotation.z)*k;B.haL.rotation.z+=(.2-B.haL.rotation.z)*k}
  if(aim){B.uaR.rotation.set(0,0,1.5);B.faR.rotation.z=.05;B.haR.rotation.z=0;B.uaL.rotation.set(.1,0,.45);B.faL.rotation.z=.9;B.chest.rotation.y=.12}
+ if(who&&state==='dying')rdReel(g,dt,who);else if(who&&who.hitT!==undefined)hitFlinch(B,who);
  if(u.gun)u.gun.visible=!!aim}
