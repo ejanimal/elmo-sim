@@ -4,7 +4,7 @@ function frame(ts){
  requestAnimationFrame(frame);
  if(!last)last=ts;const dt=Math.min(.05,(ts-last)/1000);last=ts;
  const t0=performance.now();renderer.info.reset();
- if(!S.paused&&!S.shop){acc+=dt;let n=0;while(acc>=1/60&&n<4){stepOnce(1/60);acc-=1/60;n++}if(n===4)acc=0}
+ if(!S.paused&&!S.shop&&!S.settings){acc+=dt;let n=0;while(acc>=1/60&&n<4){stepOnce(1/60);acc-=1/60;n++}if(n===4)acc=0}
  const t1=performance.now();
  updateCamera(dt);updateEnv(camT.x,camT.z,dt);syncAll(dt);
  const t2=performance.now();renderFrame();const t3=performance.now();

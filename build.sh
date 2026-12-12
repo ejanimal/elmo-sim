@@ -40,9 +40,9 @@ FILES=(
   render/outfits.js
   render/car-models.js
   render/person-builder.js
-  render/person-sculpt.js
   render/person-rig.js
   render/person-v2.js
+  render/person-crowd.js
   render/ragdoll.js
   render/sync.js
   render/interiors.js
@@ -56,6 +56,7 @@ FILES=(
   sim/step.js
   ui/hud.js
   ui/shop.js
+  ui/settings.js
   main.js
 )
 

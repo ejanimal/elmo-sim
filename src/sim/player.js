@@ -27,7 +27,8 @@ function updatePlayer(dt){
  for(const id of GUN_IDS)if(pressed[GUNS[id].key])selectGun(id);          // 1 fists, 2 stun blaster, 3-6 guns you own
  if(pressed.b&&nearShop()){S.shop=true;keys.j=false;mouse.down=false}     // the gun shop menu (ui/shop.js); the game waits
  if(pressed.y){S.weather=S.weather==='clear'?'rain':'clear';S.wt=rnd(90,160)}
- if(pressed.t&&!P.car){P.outfit=(P.outfit+1)%OUTFITS.length;toast('NEW JACKET','#8fb4ff')}
+ if(pressed.t){S.settings=true;keys.j=false;mouse.down=false}               // the settings menu (ui/settings.js); the game waits
+ if(pressed.g&&!P.car){P.outfit=(P.outfit+1)%OUTFITS.length;toast('NEW JACKET','#8fb4ff')}
  if(pressed.o)toggleQuality();
  if(pressed.p)togglePerf();
  if(pressed.m){AU.muted=!AU.muted;toast(AU.muted?'SOUND OFF':'SOUND ON','#8d95a8')}

@@ -72,7 +72,7 @@ function buildRoom(R){
 function syncRooms(dt){
  const R=P.inside;
  ROOMS.forEach((Q,i)=>{const g=roomGroups[i],on=Q===R;g.visible=on;
-  if(!g.userData.clerk){if(!on)return;const l=pedLook(Q.clerk.look);g.userData.clerk=buildPerson(l.a,l.sk,l.b,l.h);scene.add(g.userData.clerk)}  // made on first visit (buildPerson needs render/atmos.js)
+  if(!g.userData.clerk){if(!on)return;const l=pedLook(Q.clerk.look);g.userData.clerk=buildCrowd(l.a,l.sk,l.b,l.h);scene.add(g.userData.clerk)}  // made on first visit (the body needs render/atmos.js)
   const m=g.userData.clerk;m.visible=on;if(!on)return;const c=Q.clerk,dx=P.ix-c.x,dy=P.iy-c.y;
   c.a+=angDiff(c.a,Math.atan2(dy,dx))*Math.min(1,dt*3);m.rotation.y=-c.a;           // the clerk watches you
   animPerson(m,c.x,c.y,dt,'walk',false,c);

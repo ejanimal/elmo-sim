@@ -69,6 +69,19 @@ padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-
 #shop .foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--curb);padding-top:10px}
 #shopcash{font:400 28px var(--display);color:var(--neon);letter-spacing:.06em}
 #shopx{font:400 20px var(--display);letter-spacing:.1em;background:transparent;color:var(--ink);border:1px solid var(--curb);padding:6px 16px;cursor:pointer}
+#set{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,7,10,.72);padding:16px;box-sizing:border-box;z-index:4}
+#set[hidden]{display:none}
+#set .card{width:min(520px,100%);background:#0f1116;border:1px solid var(--curb);box-shadow:0 0 40px rgba(53,224,194,.1);padding:16px 18px}
+#set h2{margin:0;font:400 44px/1 var(--display);letter-spacing:.05em}#set h2 em{font-style:normal;color:var(--neon)}
+#set .sub{color:var(--dim);margin:6px 0 12px;font-size:13px}#set kbd{font:13px var(--mono);border:1px solid currentColor;padding:1px 6px;margin-right:6px}
+#set .row{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--curb)}
+#set .row b{font:400 22px var(--display);letter-spacing:.06em}#set .row small{display:block;font:11px var(--mono);color:var(--dim);letter-spacing:.04em}
+#set .opts{display:flex;flex-wrap:wrap;gap:6px}
+#set .opts button,#setx{font:400 18px var(--display);letter-spacing:.08em;background:#2a2e3a;color:var(--ink);border:1px solid transparent;padding:6px 12px;cursor:pointer}
+#set .opts button[aria-pressed="true"]{background:var(--neon);color:#04110e}
+#set button:focus-visible{outline:2px solid #ffb547;outline-offset:2px}
+#set .foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--curb);padding-top:10px;font:12px var(--mono);color:var(--dim)}
+#setx{background:transparent;border-color:var(--curb)}
 #perf{left:14px;top:74px;margin:0;padding:8px 10px;background:rgba(8,10,14,.8);border:1px solid var(--curb);font:12px/1.45 var(--mono);color:#cfe;white-space:pre;z-index:3}
 </style>
 <div id="app">
@@ -87,11 +100,15 @@ padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-
 <h2>IRONSIDE <em>ARMS</em></h2><p class="sub">Press a number to buy the gun, or more ammo once you own it. <kbd>B</kbd> or <kbd>ESC</kbd> to leave.</p>
 <div id="shoplist"></div><div class="foot"><span id="shopcash"></span><button id="shopx" type="button">LEAVE</button></div>
 </div></div>
+<div id="set" hidden role="dialog" aria-label="Settings"><div class="card">
+<h2>SETTINGS <em>&amp; GRAPHICS</em></h2><p class="sub">The game waits while this is open. <kbd>T</kbd> or <kbd>ESC</kbd> to go back.</p>
+<div id="setlist"></div><div class="foot"><span id="setnow"></span><button id="setx" type="button">BACK TO THE CITY</button></div>
+</div></div>
 <div class="hud" id="over"></div>
 <div id="start"><div class="card">
 <h1>CRIMSON<br><em>CITY</em></h1>
 <p>You are Rook, a courier with a bad reputation, a good memory for streets, and a pigeon named Pidge who talks too much. New York never forgets a face. Neither do its people.</p>
-<div class="keys"><div><kbd>WASD</kbd>move / drive</div><div><kbd>SHIFT</kbd>sprint</div><div><kbd>E</kbd>car, door, counter</div><div><kbd>SPACE</kbd>handbrake</div><div><kbd>CLICK / J</kbd>punch / shoot</div><div><kbd>1–6</kbd>fists, stun, guns</div><div><kbd>R</kbd>reload</div><div><kbd>B</kbd>gun shop (orange sign)</div><div><kbd>F</kbd>help someone up</div><div><kbd>H</kbd>taxi duty (in a taxi)</div><div><kbd>Y</kbd>weather</div><div><kbd>M</kbd>sound on / off</div><div><kbd>T</kbd>swap jacket</div><div><kbd>Q / C</kbd>turn camera</div><div><kbd>R-DRAG</kbd>look around</div><div><kbd>WHEEL</kbd>zoom</div><div><kbd>O</kbd>graphics auto / high / medium / low</div><div><kbd>P</kbd>performance numbers</div></div>
+<div class="keys"><div><kbd>WASD</kbd>move / drive</div><div><kbd>SHIFT</kbd>sprint</div><div><kbd>E</kbd>car, door, counter</div><div><kbd>SPACE</kbd>handbrake</div><div><kbd>CLICK / J</kbd>punch / shoot</div><div><kbd>1–6</kbd>fists, stun, guns</div><div><kbd>R</kbd>reload</div><div><kbd>B</kbd>gun shop (orange sign)</div><div><kbd>F</kbd>help someone up</div><div><kbd>H</kbd>taxi duty (in a taxi)</div><div><kbd>Y</kbd>weather</div><div><kbd>M</kbd>sound on / off</div><div><kbd>T</kbd>settings / graphics</div><div><kbd>G</kbd>swap jacket</div><div><kbd>Q / C</kbd>turn camera</div><div><kbd>R-DRAG</kbd>look around</div><div><kbd>WHEEL</kbd>zoom</div><div><kbd>O</kbd>graphics auto / high / medium / low</div><div><kbd>P</kbd>performance numbers</div></div>
 <button id="go" type="button">START NIGHT SHIFT</button>
 </div></div>
 </div>

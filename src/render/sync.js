@@ -12,11 +12,12 @@ function syncCars(dt,n){
   const mine=c===P.car,rollTo=mine?clamp(-(c.yr||0)*(c.v||0)*.0004,-.07,.07):0,pitchTo=mine?clamp((c.acc||0)*.00012,-.06,.035):0;
   u.roll=(u.roll||0)+(rollTo-(u.roll||0))*Math.min(1,dt*6);u.pitch=(u.pitch||0)+(pitchTo-(u.pitch||0))*Math.min(1,dt*5);
   m.rotation.x=u.roll;m.rotation.z=u.pitch;
+  if(c.dents&&c.dents.length!==u.dentN)dentCar(u,c);
   if(c.wreck&&!u.wrecked){u.wrecked=true;u.body.material=wreckMat;u.hl.visible=false;u.tl.visible=false;u.cone.visible=false}
   if(!c.wreck){const br=c.v<8||(c===P.car&&(keys.s||keys.ArrowDown||keys[' ']));u.tl.material=br?tailOn:tailOff;if(u.s1){u.s1.visible=ph;u.s2.visible=!ph}}
   else if(u.s1){u.s1.visible=false;u.s2.visible=false}
   if(c.kind==='cop'&&!c.wreck)cops.push(c)}
- for(const [id,m] of carMesh)if(!seen.has(id)){scene.remove(m);carMesh.delete(id)}
+ for(const [id,m] of carMesh)if(!seen.has(id)){scene.remove(m);if(m.userData.ownGeo)m.userData.body.geometry.dispose();carMesh.delete(id)}
  coneM.opacity=clamp(n*.7+S.rain*.15,0,.75);
  cops.sort((a,b)=>dist(a,P)-dist(b,P));
  for(let i=0;i<2;i++){const l=copL[i],c=cops[i];if(c&&S.wanted>0&&dist(c,P)<500){l.position.set(c.x,18,c.y);l.color.set(ph?(i?'#3050ff':'#ff2030'):(i?'#ff2030':'#3050ff'));l.intensity=1.3+NIGHT(S.hour)*1.2}else l.intensity=0}
@@ -24,18 +25,31 @@ function syncCars(dt,n){
  for(let i=0;i<2;i++){const s=spots[i];if(pc&&!pc.wreck){const fx=Math.cos(pc.a),fz=Math.sin(pc.a),side=i?4:-4;
   s.position.set(pc.x+fx*14-fz*side,5,pc.y+fz*14+fx*side);s.target.position.set(pc.x+fx*80-fz*side,0,pc.y+fz*80+fx*side);s.intensity=n*2.2+S.rain*.4}else s.intensity=0}
 }
+// Crash damage you can see: the body is pushed in where each hit landed (c.dents from sim/cars.js, in the car's
+// own frame: f along it, s across). A dented car gets its own copy of the body shape; a smashed nose loses its lights.
+function dentCar(u,c){
+ if(!u.ownGeo){u.body.geometry=u.body.geometry.clone();u.ownGeo=true;u.dentN=0}
+ const pos=u.body.geometry.attributes.position,R=7;
+ for(let k=u.dentN||0;k<c.dents.length;k++){const d=c.dents[k],front=Math.abs(d.f)/CAR_HL>Math.abs(d.s)/CAR_HW;
+  for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),dd=Math.hypot(x-d.f,z-d.s);if(dd>R)continue;
+   const w=(1-dd/R)**2*d.d,n=.85+.3*hash3(x,y,z+k);
+   if(front)pos.setX(i,x-Math.sign(d.f)*w*n);else pos.setZ(i,z-Math.sign(d.s)*w*n);
+   pos.setY(i,y-w*.18*n)}
+  if(front&&d.d>1.2){if(d.f>0)u.nose=(u.nose||0)+d.d;else u.tail=(u.tail||0)+d.d}}
+ u.dentN=c.dents.length;pos.needsUpdate=true;u.body.geometry.computeVertexNormals();
+ if(u.nose>2.5){u.hl.visible=false;u.cone.visible=false}if(u.tail>2.5)u.tl.visible=false}
 function syncPeds(dt){
  const seen=new Set();
- for(const p of peds){seen.add(p.id);let m=pedMesh.get(p.id);if(!m){const l=pedLook(p.id);m=buildPerson(l.a,l.sk,l.b,l.h);scene.add(m);pedMesh.set(p.id,m)}
+ for(const p of peds){seen.add(p.id);let m=pedMesh.get(p.id);if(!m){const l=pedLook(p.id);m=buildCrowd(l.a,l.sk,l.b,l.h);scene.add(m);pedMesh.set(p.id,m)}
   const dc=Math.hypot(p.x-camera.position.x,p.y-camera.position.z);m.visible=dc<PERF.pedFar;
   if(!m.visible){m.userData.lx=null;continue}
   m.rotation.y=-p.a;const u=m.userData;u.lodT=(u.lodT||0)+dt;
   if(dc<150||u.lodT>.1){animPerson(m,p.x,p.y,u.lodT,p.state,false,p);u.lodT=0}else{m.position.x=p.x;m.position.z=p.y}}
- for(const [id,m] of pedMesh)if(!seen.has(id)){scene.remove(m);pedMesh.delete(id)}
+ for(const [id,m] of pedMesh)if(!seen.has(id)){scene.remove(m);dropCrowd(m);pedMesh.delete(id)}
  const sf=new Set();
- for(const o of copsOnFoot){sf.add(o);let m=footMesh.get(o);if(!m){m=buildPerson(COPS[footMesh.size%COPS.length],SKIN[(footMesh.size*3+1)%SKIN.length],1);scene.add(m);footMesh.set(o,m)}
+ for(const o of copsOnFoot){sf.add(o);let m=footMesh.get(o);if(!m){m=buildCrowd(COPS[footMesh.size%COPS.length],SKIN[(footMesh.size*3+1)%SKIN.length],1);scene.add(m);footMesh.set(o,m)}
   m.rotation.y=-o.a;animPerson(m,o.x,o.y,dt,o.hp<=0?(o.dyT>0?'dying':'dead'):o.crawl?'crawl':o.stun>0?'down':'walk',false,o)}
- for(const [o,m] of footMesh)if(!sf.has(o)){scene.remove(m);footMesh.delete(o)}
+ for(const [o,m] of footMesh)if(!sf.has(o)){scene.remove(m);dropCrowd(m);footMesh.delete(o)}
  // Rook uses the people-v2 model (render/person-v2.js); the jacket's plaid takes the outfit colour (T key)
  if(!plyr||plyrOutfit!==P.outfit){
   if(plyr){scene.remove(plyr);disposePerson2(plyr)}

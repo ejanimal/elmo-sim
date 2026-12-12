@@ -8,7 +8,7 @@ const S={hour:16.4,weather:'clear',wt:rnd(120,200),rain:0,cash:0,time:0,paused:t
  msgs:[],msgT:0,toastT:0,thefts:0,             // thefts: recent cars stolen (sim/crime.js noteTheft)
  found:[],job:null,hint:'',  // found: hidden packages picked up (indexes into PACKAGES); job: a taxi fare or street race (sim/jobs.js); hint: what E does here
 
- shop:false};                  // shop: the gun shop menu is open (the game waits)
+ shop:false,settings:false};   // shop: the gun shop menu is open, settings: the T menu is open (the game waits for both)
 const P={x:START.x,y:START.y,a:0,hp:100,car:null,fire:0,outfit:0,
  gun:'fists',arms:{},             // arms: guns bought at the gun shop, {id:{mag, res}} (rounds loaded, rounds spare)
  reloadT:0,bloom:0,flash:0,kick:0,trig:false,   // bloom: extra spread from firing fast; kick: recoil for the arm pose

@@ -1,23 +1,11 @@
-/* ======== realistic people, part 3: skeleton, outfits for police and Rook, walk cycle ======== */
+/* ======== people: police outfits, the gun in the hand, the walk cycle (animPerson) ======== */
 const COPS=[
  {top:'#1c2a52',sl:'short',pants:'#121a33',shoe:'#0b0b0d',hair:'#2a1a10',hs:'pcap',hat:'#14203d',badge:'#d8b84a',belt:'#0e0e10',radio:1,collar:'#1c2a52'},
  {top:'#1c2a52',sl:'short',pants:'#121a33',shoe:'#0b0b0d',hair:'#201408',hs:'bun',badge:'#d8b84a',belt:'#0e0e10',radio:1,f:1,collar:'#1c2a52'},
  {top:'#c9b88c',sl:'short',pants:'#4a5238',shoe:'#1a1612',hair:'#3a2a1a',hs:'brim',hat:'#6a5a3a',badge:'#d8b84a',belt:'#1a1a1a',radio:1,collar:'#c9b88c',bulk:1.05},
  {top:'#9db4d6',sl:'long',pants:'#5e6168',shoe:'#18181a',hair:'#1a1612',hs:'short',vest:'#1a2234',tac:1,vestPatch:1,earpiece:1,belt:'#111',collar:'#9db4d6'},
  {top:'#16181c',sl:'short',pants:'#16181c',shoe:'#0b0b0d',hair:'#000',hs:'bald',vest:'#23262c',tac:1,badge:'#d8b84a',belt:'#0e0e10',radio:1,boot:1,bulk:1.1}];
-const archPlayer=o=>({top:OUTFITS[o%OUTFITS.length],plaid:1,placket:1,untucked:1,sl:'long',collar:OUTFITS[o%OUTFITS.length],pants:'#5b4434',shoe:'#6a3b22',sole:'#3a2416',hair:'#231c17',hs:'crop',beard:'stubble',eye:'#3a2a1e',pocketPose:1});
 const vcMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85});
-const skinMat=new THREE.MeshStandardMaterial({vertexColors:true,skinning:true,roughness:.78,metalness:0});
-function mkSkel(F){const B={},shZ=F?1.62:1.85;
- const mk=(n,p,x,y,z)=>{const b=new THREE.Bone();b.position.set(x,y,z);if(p)p.add(b);B[n]=b};
- mk('root',null,0,6.55,0);mk('spine',B.root,0,1.05,0);mk('chest',B.spine,0,1.7,0);mk('neck',B.chest,0,1.4,0);mk('head',B.neck,0,.6,0);
- for(const [side,s] of [['L',-1],['R',1]]){mk('ua'+side,B.chest,0,1.05,s*shZ);mk('fa'+side,B['ua'+side],0,-2.45,0);mk('ha'+side,B['fa'+side],0,-2.1,0);mk('th'+side,B.root,0,0,s*.85);mk('sh'+side,B['th'+side],0,-3,0);mk('ft'+side,B['sh'+side],0,-3,0)}
- return B}
-function buildPerson(a,sk,bulk,hs){
- const geo=personGeo(a,sk),B=mkSkel(!!a.f),mesh=new THREE.SkinnedMesh(geo,skinMat);
- mesh.add(B.root);mesh.castShadow=true;mesh.updateMatrixWorld(true);mesh.bind(new THREE.Skeleton(BONES.map(n=>B[n])));
- const g=new THREE.Group();g.add(mesh);const blob=new THREE.Mesh(blobPed,blobM);blob.position.y=.05;g.add(blob);const bk=(bulk||1)*(a.bulk||1);g.scale.set(bk,hs||1,bk);
- g.userData={mesh,B,ph:Math.random()*6.28,lx:null,lz:null,sp:0,t:Math.random()*10,fall:0,gun:null,pocket:!!a.pocketPose,blob};return g}
 const gunMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:.5});
 function addGun(g){const m=new THREE.Mesh(merge([colBox(.3,1.5,.4,.12,-.75,0,'#2a2d34'),colBox(.22,.35,.3,.12,-1.6,0,'#35e0c2'),colBox(.25,.5,.28,-.08,-.25,0,'#1a1c20')]),gunMat);m.visible=false;g.userData.B.haR.add(m);g.userData.gun=m}
 
@@ -66,4 +54,5 @@ function animPerson(g,x,z,dt,state,aim,who){
  if(u.pocket){const k=sat(1-a*1.4);B.uaL.rotation.x+=(.1-B.uaL.rotation.x)*k;B.uaL.rotation.y+=(-.65-B.uaL.rotation.y)*k;B.uaL.rotation.z+=(-.24-B.uaL.rotation.z)*k;B.faL.rotation.z+=(1.05-B.faL.rotation.z)*k;B.haL.rotation.z+=(.2-B.haL.rotation.z)*k}
  if(aim){B.uaR.rotation.set(0,0,1.5);B.faR.rotation.z=.05;B.haR.rotation.z=0;B.uaL.rotation.set(.1,0,.45);B.faL.rotation.z=.9;B.chest.rotation.y=.12}
  if(who&&state==='dying')rdReel(g,dt,who);else if(who&&who.hitT!==undefined)hitFlinch(B,who);
- if(u.gun)u.gun.visible=!!aim}
+ if(u.gun)u.gun.visible=!!aim;
+ if(u.blinkT!==undefined)crowdBlink(u,dt)}

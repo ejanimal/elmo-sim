@@ -14,7 +14,7 @@ function hud(dt){
  {const jt=S.job?S.job.text:STEPS[Math.min(story.step,STEPS.length-1)].t;if($('ot').textContent!==jt)$('ot').textContent=jt}
  S.msgT-=dt;if(S.msgT<=-6&&!S.msgs.length)$('talk').style.opacity=0;
  if(S.toastT>0){S.toastT-=dt;if(S.toastT<=0)$('toast').style.opacity=0}
- shopUI()}
+ shopUI();settingsUI()}
 // The weapon bar: name and rounds (loaded / spare); the bar fills as you reload, or shows the magazine.
 function weaponHud(){const g=GUNS[P.gun],m=P.arms[P.gun],bar=$('hv').firstElementChild;let w,txt;
  if(!g.mag){w=1-Math.max(0,P.fire)/g.rate;txt=g.melee?'':'∞'}

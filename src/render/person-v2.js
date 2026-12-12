@@ -1,4 +1,4 @@
-/* ======== people v2: Rook, the player character (pedestrians and police still use person-rig.js) ========
+/* ======== people v2: Rook, the player character (everyone else is built the same way in person-crowd.js) ========
    Still procedural, no image or model files. What it adds over person-builder / person-sculpt / person-rig:
    1. Real proportions (narrower chest and shoulders, sloped trapezius, bigger hands, 7.3 heads tall).
    2. A sculpted face: brow ridge, eye sockets, nose, cheekbones, chin, ears, lips, eyelids.
@@ -230,16 +230,16 @@ function personGeo2(look){
   for(let k=0;k<3;k++)pb.add(boxG(.05,.04,.28,.62+k*.15,.78-k*.09,cz,0,-.5),'#d8cbb0',V1(ft),MAT.cloth)}
  return pb.build()}
 
-function mkSkel2(){const B={};
+function mkSkel2(SHZ=SHZ2,HIPZ=HIPZ2){const B={};   // SHZ, HIPZ: shoulder and hip spacing (narrower shoulders, wider hips on a woman's body)
  const mk=(n,p,x,y,z)=>{const b=new THREE.Bone();b.position.set(x,y,z);if(p)p.add(b);B[n]=b};
  mk('root',null,0,6.55,0);mk('spine',B.root,0,1.05,0);mk('chest',B.spine,0,1.7,0);mk('neck',B.chest,0,1.45,0);mk('head',B.neck,0,.6,0);
  const hy=6.55+1.05+1.7+1.45+.6;  // absolute height of the head bone
  mk('jaw',B.head,-.05,11.72-hy,0);
  for(const [side,s] of [['L',-1],['R',1]]){const sock=faceAt(.02,s*.38);
   mk('eye'+side,B.head,sock[0]-.055,sock[1]-hy,s*.235);mk('lid'+side,B.head,sock[0]-.055,sock[1]-hy,s*.235);
-  mk('ua'+side,B.chest,0,10.35-9.3,s*SHZ2);mk('fa'+side,B['ua'+side],0,-2.4,0);mk('ha'+side,B['fa'+side],0,-2.15,0);
+  mk('ua'+side,B.chest,0,10.35-9.3,s*SHZ);mk('fa'+side,B['ua'+side],0,-2.4,0);mk('ha'+side,B['fa'+side],0,-2.15,0);
   mk('fg'+side+'1',B['ha'+side],0,5.15-5.8,0);mk('fg'+side+'2',B['fg'+side+'1'],0,-.3,0);mk('tb'+side,B['ha'+side],.15,5.6-5.8,s*-.03);
-  mk('th'+side,B.root,0,0,s*HIPZ2);mk('sh'+side,B['th'+side],0,-3,0);mk('ft'+side,B['sh'+side],0,-3,0)}
+  mk('th'+side,B.root,0,0,s*HIPZ);mk('sh'+side,B['th'+side],0,-3,0);mk('ft'+side,B['sh'+side],0,-3,0)}
  // the eye and eyelid bones need their rest pose remembered (lids start open)
  return B}
 

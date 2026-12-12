@@ -19,8 +19,9 @@ function applyLevel(lv,quiet){
  if(lv===0)scene.environment=null;else envT=99;
  PERF.pedFar=lv===2?340:lv===1?260:200;PERF.carFar=lv===2?1300:lv===1?900:650;PERF.maxPeds=lv===2?60:lv===1?45:30;
  if(!quiet)toast('GRAPHICS: '+(PERF.mode==='auto'?'AUTO · ':'')+QNAMES[lv],'#8d95a8')}
-function toggleQuality(){const order=['auto','high','medium','low'],i=order.indexOf(PERF.mode);PERF.mode=order[(i+1)%4];
- applyLevel(PERF.mode==='auto'?PERF.level:PERF.mode==='high'?2:PERF.mode==='medium'?1:0)}
+// mode: 'auto' (the game picks and keeps adjusting), or 'high' / 'medium' / 'low' held fixed. O and the T settings menu use this.
+function setQuality(mode,quiet){PERF.mode=mode;applyLevel(mode==='auto'?PERF.level:mode==='high'?2:mode==='medium'?1:0,quiet)}
+function toggleQuality(){const order=['auto','high','medium','low'];setQuality(order[(order.indexOf(PERF.mode)+1)%4])}
 // Called once per frame with how long the frame took.
 function perfTick(ft){
  PERF.frame++;PERF.ftAvg=PERF.ftAvg*.95+ft*.05;PERF.fps=1000/PERF.ftAvg;PERF.evalT+=ft/1000;PERF.raiseT+=ft/1000;

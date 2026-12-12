@@ -3,6 +3,7 @@ function updateCars(dt){
  for(let i=cars.length-1;i>=0;i--){const c=cars[i];
   if(c.wreck){c.wreckT-=dt;if(c.wreckT<=0&&c!==P.car)cars.splice(i,1);continue}
   if(c.burn>0&&c!==P.car){c.burn-=dt;if(c.burn<=0)explode(c)}
+  if(c.crash>0&&c!==P.car){slideCar(c,dt);continue}                       // knocked loose by a crash: sliding
   if(c===P.car||c.kind==='parked'||c.kind==='mine'||c.kind==='racer')continue;   // racers: sim/jobs.js drives them
   aiStep(c,dt);
   if(c.stuck>5&&c.kind==='ai'){c.dir=(c.dir+2)%4;c.stuck=0}

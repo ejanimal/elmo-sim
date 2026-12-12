@@ -69,7 +69,8 @@ function playerDrive(c,dt){
  c.steer=(c.steer||0)+(steerIn-(c.steer||0))*Math.min(1,dt*(steerIn?5:9));
  const maxSteer=.55/(1+Math.pow(Math.abs(fs)/45,1.5));                      // less lock at speed
  const yaw=fs/WHEELBASE*Math.tan(c.steer*maxSteer)*(hb?1.4:1);
- const a0=c.a;c.a+=yaw*dt;if(carHitsWorld(c.x,c.y,c.a)&&!carHitsWorld(c.x,c.y,a0))c.a=a0;   // can't turn into a wall
+ c.spin=(c.spin||0)*Math.exp(-(hb?1.2:3.2)*dt);                         // spin from a crash, scrubbed off by the tyres
+ const a0=c.a;c.a+=(yaw+c.spin)*dt;if(carHitsWorld(c.x,c.y,c.a)&&!carHitsWorld(c.x,c.y,a0)){c.a=a0;c.spin=0}   // can't turn into a wall
  // the body turns first and the velocity follows through the tyres' grip, so a fast turn carries a little slip
  // (and a handbrake turn a lot)
  const vx=hx*fs-hy*ls,vy=hy*fs+hx*ls,nhx=Math.cos(c.a),nhy=Math.sin(c.a);
@@ -79,39 +80,111 @@ function playerDrive(c,dt){
  c.yr=yaw;c.acc=(fs-fs0)/Math.max(dt,1e-4);                                 // for the body roll and pitch (render/sync.js)
  // walls: the car's corners are checked; hitting one kills the speed into it and keeps some of the slide along it
  const stuck=carHitsWorld(c.x,c.y,c.a);
- const nx=c.x+c.vx*dt;if(stuck||!carHitsWorld(nx,c.y,c.a))c.x=nx;else{wallHit(c,Math.abs(c.vx));c.vx*=-.15;c.vy*=.85}
- const ny=c.y+c.vy*dt;if(stuck||!carHitsWorld(c.x,ny,c.a))c.y=ny;else{wallHit(c,Math.abs(c.vy));c.vy*=-.15;c.vx*=.85}
+ const nx=c.x+c.vx*dt;if(stuck||!carHitsWorld(nx,c.y,c.a))c.x=nx;else wallHit(c,-Math.sign(c.vx),0,nx,c.y);
+ const ny=c.y+c.vy*dt;if(stuck||!carHitsWorld(c.x,ny,c.a))c.y=ny;else wallHit(c,0,-Math.sign(c.vy),c.x,ny);
  c.fs=c.vx*Math.cos(c.a)+c.vy*Math.sin(c.a);c.v=Math.hypot(c.vx,c.vy);
 }
 // Is any corner (or the middle of the nose or tail) of a car at (x, y) facing a inside a building or the river?
-function carHitsWorld(x,y,a){const ca=Math.cos(a),sa=Math.sin(a);
- for(const [f,s] of [[10,5],[10,-5],[-10,5],[-10,-5],[10,0],[-10,0]])if(solidAt(x+ca*f-sa*s,y+sa*f+ca*s))return true;
- return false}
-function wallHit(c,s){if(s<55)return;c.hp-=s*.1;addShake(s/60);thump(Math.min(.5,s/300));puff(c.x,c.y,6,'#ffd27a',90,.35)}
+const CAR_HL=14.5,CAR_HW=6.8;                    // half the length and width of a car body
+// Is any corner (or a point along the sides) of a car at (x, y) facing a inside a building or the river?
+const CAR_PTS=[[CAR_HL,CAR_HW],[CAR_HL,-CAR_HW],[-CAR_HL,CAR_HW],[-CAR_HL,-CAR_HW],[CAR_HL,0],[-CAR_HL,0],[0,CAR_HW],[0,-CAR_HW]];
+function carHitsWorld(x,y,a){return!!carWallPoint(x,y,a)}
+function carWallPoint(x,y,a){const ca=Math.cos(a),sa=Math.sin(a);
+ for(const [f,s] of CAR_PTS){const px=x+ca*f-sa*s,py=y+sa*f+ca*s;if(solidAt(px,py))return[px,py]}return null}
+// Hitting a wall: an impulse at the corner that touched (normal nx, ny points away from the wall), so a corner
+// clipped at speed swings the car round; most of the speed into the wall is lost, some of the speed along it kept.
+function wallHit(c,nx,ny,tx,ty){const p=carWallPoint(tx,ty,c.a)||[c.x,c.y],m=carMass(c),I=carInertia(m);
+ const rx=p[0]-c.x,ry=p[1]-c.y,w=(c.yr||0)+(c.spin||0),vx=c.vx-w*ry,vy=c.vy+w*rx,vn=vx*nx+vy*ny;
+ if(vn>=0){const vc=c.vx*nx+c.vy*ny;if(vc<0){c.vx-=nx*vc;c.vy-=ny*vc}return}     // only turning against it: just stop going in
+ const rn=rx*ny-ry*nx,J=-(1+.15)*vn/(1/m+rn*rn/I);
+ c.vx+=J*nx/m;c.vy+=J*ny/m;c.spin=(c.spin||0)+(rx*J*ny-ry*J*nx)/I;
+ const vt=c.vx*-ny+c.vy*nx;c.vx-=(-ny)*vt*.15;c.vy-=nx*vt*.15;                 // scraping along the wall
+ const s=-vn;if(s<40)return;
+ c.hp-=(s-40)*.14;addDent(c,p[0],p[1],s/70);addShake(Math.min(14,s/22));thump(Math.min(.6,s/250));
+ puff(p[0],p[1],Math.min(16,4+s/14),'#ffd27a',90,.35);if(s>120)puff(p[0],p[1],10,'#cfe6ff',70,.6)}
 function hurtCar(c,d,byPlayer){if(c.wreck)return;c.hp-=d;if(c.hp<=0&&!c.burn){c.burn=3.4;c.hit=999;if(byPlayer)crime(2,c.x,c.y)}}
 function explode(c){c.wreck=true;c.wreckT=70;c.burn=0;c.v=0;c.vx=c.vy=0;puff(c.x,c.y,40,'#ffb347',260,.9);puff(c.x,c.y,26,'#333',120,1.6,-20);addShake(14);thump(.9);burst(90,.6,'sawtooth',.4,.3);
  decals.push({x:c.x,y:c.y,r:30,t:60});
  for(const p of peds)if(p.state!=='dead'&&dist(p,c)<80){p.hp-=60;markHit(p,Math.atan2(p.y-c.y,p.x-c.x),1.4);if(p.hp<=0){p.state='dead';bodyDown(p)}else if(p.state!=='crawl'){p.state='down';p.down=4}}
- for(const o of cars)if(o!==c&&dist(o,c)<70)hurtCar(o,35,P.car===c);
+ for(const o of cars)if(o!==c&&dist(o,c)<70){hurtCar(o,35,P.car===c);const k=Math.atan2(o.y-c.y,o.x-c.x),f=(70-dist(o,c))*3.2,[vx,vy]=carVel(o);   // the blast throws nearby cars
+  if(o===P.car){o.vx+=Math.cos(k)*f;o.vy+=Math.sin(k)*f;o.spin=(o.spin||0)+rnd(-2,2)}else knock(o,vx+Math.cos(k)*f,vy+Math.sin(k)*f,rnd(-3,3))}
  if(dist(P,c)<75&&!P.car&&!P.inside)P.hp-=45;
  if(P.car===c){P.hp-=55;exitCar(true)}}
+/* ----- crashes: cars are boxes with mass that trade momentum ------------------------------------------------
+ Two cars touching are tested as rotated rectangles (separating axes). The push between them is an impulse at the
+ point of contact, so a hit off the middle sets both cars spinning, a heavy car shoves a light one, and the bounce
+ is small (crumpling metal soaks up most of the energy). A car knocked hard enough slides and spins freely until its
+ tyres bite again (c.crash). Damage follows the impulse, and each hit leaves a dent where it landed (c.dents, in the
+ car's own frame; render/sync.js pushes the body in there). */
+const CRASH_E=.18,CRASH_MU=.35;
+const carMass=c=>c.kind==='cop'?1.25:c.taxi?1.1:c.kind==='racer'?.9:1;
+const carInertia=m=>m*((2*CAR_HL)**2+(2*CAR_HW)**2)/12;
+// how fast a car is really moving (traffic keeps its speed in v along its lane until something knocks it loose)
+function carVel(c){if(c===P.car||c.crash>0||c.kind==='racer'||c.kind==='parked'||c.kind==='mine'||c.wreck)return[c.vx||0,c.vy||0];return[DX[c.dir]*c.v,DY[c.dir]*c.v]}
+function carCorners(c){const ca=Math.cos(c.a),sa=Math.sin(c.a),out=[];
+ for(const [f,s] of [[CAR_HL,CAR_HW],[CAR_HL,-CAR_HW],[-CAR_HL,-CAR_HW],[-CAR_HL,CAR_HW]])out.push([c.x+ca*f-sa*s,c.y+sa*f+ca*s]);return out}
+const insideCar=(c,x,y,m=0)=>{const ca=Math.cos(c.a),sa=Math.sin(c.a),dx=x-c.x,dy=y-c.y;return Math.abs(dx*ca+dy*sa)<CAR_HL+m&&Math.abs(-dx*sa+dy*ca)<CAR_HW+m};
+// overlap of two cars: the axis of least overlap (normal from a to b), how deep, and a contact point
+function carOverlap(a,b){let best=1e9,nx=0,ny=0;
+ for(const c of [a,b])for(const ax of [c.a,c.a+Math.PI/2]){const ux=Math.cos(ax),uy=Math.sin(ax);
+  const proj=o=>{let lo=1e9,hi=-1e9;for(const [x,y] of carCorners(o)){const v=x*ux+y*uy;if(v<lo)lo=v;if(v>hi)hi=v}return[lo,hi]};
+  const [a0,a1]=proj(a),[b0,b1]=proj(b),o=Math.min(a1,b1)-Math.max(a0,b0);if(o<=0)return null;
+  if(o<best){best=o;nx=ux;ny=uy}}
+ if((b.x-a.x)*nx+(b.y-a.y)*ny<0){nx=-nx;ny=-ny}
+ const pts=[...carCorners(b).filter(([x,y])=>insideCar(a,x,y,.5)),...carCorners(a).filter(([x,y])=>insideCar(b,x,y,.5))];
+ let px=(a.x+b.x)/2,py=(a.y+b.y)/2;if(pts.length){px=0;py=0;for(const q of pts){px+=q[0];py+=q[1]}px/=pts.length;py/=pts.length}
+ return{nx,ny,depth:best,px,py}}
+// what a car does after it's been knocked: a body sliding on skidding tyres
+function knock(c,vx,vy,spin){if(c===P.car||c.kind==='racer')return;
+ if(c.crash<=0||!c.crash){c.crash=0}c.crash=Math.max(c.crash,.6+Math.min(2.4,Math.hypot(vx,vy)/90));c.vx=vx;c.vy=vy;c.spin=spin}
+function slideCar(c,dt){const sp=Math.hypot(c.vx,c.vy);
+ if(sp>0){const k=Math.max(0,sp-150*dt)/sp;c.vx*=k;c.vy*=k}c.spin*=Math.exp(-2.6*dt);
+ const nx=c.x+c.vx*dt;if(!carHitsWorld(nx,c.y,c.a))c.x=nx;else c.vx*=-.25;
+ const ny=c.y+c.vy*dt;if(!carHitsWorld(c.x,ny,c.a))c.y=ny;else c.vy*=-.25;
+ const a0=c.a;c.a+=c.spin*dt;if(carHitsWorld(c.x,c.y,c.a))c.a=a0;
+ c.v=Math.hypot(c.vx,c.vy);c.crash-=dt;
+ if(c.crash<=0||c.v<4){c.crash=0;c.spin=0;
+  if(c.kind==='ai'||c.kind==='cop'){c.dir=((Math.round(c.a/(Math.PI/2))%4)+4)%4;c.v=0;c.hit=Math.max(c.hit,1.2)}
+  if(c.kind==='parked'||c.kind==='mine'){c.vx=c.vy=0;c.v=0}}}
+function addDent(c,px,py,depth){const ca=Math.cos(c.a),sa=Math.sin(c.a),dx=px-c.x,dy=py-c.y;
+ (c.dents||(c.dents=[])).push({f:clamp(dx*ca+dy*sa,-CAR_HL,CAR_HL),s:clamp(-dx*sa+dy*ca,-CAR_HW,CAR_HW),d:Math.min(3.2,depth)});
+ if(c.dents.length>24)c.dents.shift()}
 function carCollisions(dt){
  for(let i=0;i<cars.length;i++){const a=cars[i];if(a.wreck&&a.wreckT<=0)continue;
-  for(let j=i+1;j<cars.length;j++){const b=cars[j];const dx=b.x-a.x,dy=b.y-a.y;let d=Math.hypot(dx,dy);if(d>=24||d<.01)continue;
-   // a parked car is a long box, not a circle: measure the gap along and across it, so traffic can pass alongside
-   const pk=a.street&&a!==P.car?a:b.street&&b!==P.car?b:null;
-   if(pk){const ca=Math.cos(pk.a),sa=Math.sin(pk.a),f=dx*ca+dy*sa,s=-dx*sa+dy*ca;d=Math.hypot(f*24/21,s*24/11);if(d>=24)continue}
-   const nx=dx/d,ny=dy/d,push=(24-d)/2;
-   const pa=a===P.car,pb=b===P.car;
-   const va=pa?a.v:Math.abs(a.v),vb=pb?b.v:Math.abs(b.v);
-   const relv=Math.hypot((pa?a.vx:DX[a.dir]*a.v)-(pb?b.vx:DX[b.dir]*b.v),(pa?a.vy:DY[a.dir]*a.v)-(pb?b.vy:DY[b.dir]*b.v));
-   if(!a.wreck){if(!pa&&a.mode!=='block'){a.x-=nx*push;a.y-=ny*push}else if(pa&&!hitsWorld(a.x-nx*push,a.y-ny*push,10)){a.x-=nx*push;a.y-=ny*push}}
-   if(!b.wreck){if(!pb&&b.mode!=='block'){b.x+=nx*push;b.y+=ny*push}else if(pb&&!hitsWorld(b.x+nx*push,b.y+ny*push,10)){b.x+=nx*push;b.y+=ny*push}}
-   if(relv>45){const dmg=relv*.09;hurtCar(a,dmg,pb);hurtCar(b,dmg,pa);thump(Math.min(.6,relv/260));addShake(relv/40);puff((a.x+b.x)/2,(a.y+b.y)/2,8,'#ffd27a',100,.3);
-    if(pa||pb){const o=pa?b:a;if(!o.wreck){o.hit=2.2;o.v=0;if(o.kind==='cop'){crime(3,o.x,o.y);addWanted(.8,'COP HIT')}else crime(1,o.x,o.y)}
-     const me=pa?a:b;me.vx*=.6;me.vy*=.6}
-    else{a.hit=1.5;b.hit=1.5}}
-   else if(relv>5&&(pa||pb)){const me=pa?a:b;me.vx*=.9;me.vy*=.9}}}
+  for(let j=i+1;j<cars.length;j++){const b=cars[j];if(b.wreck&&b.wreckT<=0)continue;
+   if(Math.abs(b.x-a.x)>34||Math.abs(b.y-a.y)>34)continue;
+   const hit=carOverlap(a,b);if(!hit)continue;
+   const {nx,ny,depth,px,py}=hit,pa=a===P.car,pb=b===P.car;
+   const ma=a.mode==='block'?20:carMass(a),mb=b.mode==='block'?20:carMass(b),Ia=carInertia(ma),Ib=carInertia(mb);
+   // push apart (the lighter car moves more), never into a wall
+   const sh=(depth+.05)/(1/ma+1/mb);
+   const move=(c,k)=>{const x=c.x+nx*k,y=c.y+ny*k;if(!carHitsWorld(x,y,c.a)){c.x=x;c.y=y}};
+   move(a,-sh/ma);move(b,sh/mb);
+   // the impulse at the contact point
+   const [vax,vay]=carVel(a),[vbx,vby]=carVel(b),wa=pa?(a.yr||0)+(a.spin||0):(a.spin||0),wb=pb?(b.yr||0)+(b.spin||0):(b.spin||0);
+   const rax=px-a.x,ray=py-a.y,rbx=px-b.x,rby=py-b.y;
+   const rvx=(vbx-wb*rby)-(vax-wa*ray),rvy=(vby+wb*rbx)-(vay+wa*rax),vn=rvx*nx+rvy*ny;
+   if(vn>=0)continue;                                                    // already separating
+   const rna=rax*ny-ray*nx,rnb=rbx*ny-rby*nx;
+   const J=-(1+CRASH_E)*vn/(1/ma+1/mb+rna*rna/Ia+rnb*rnb/Ib);
+   // tyre-and-panel friction along the contact
+   let tx=rvx-vn*nx,ty=rvy-vn*ny;const tl=Math.hypot(tx,ty);let Jt=0;
+   if(tl>1e-3){tx/=tl;ty/=tl;const rta=rax*ty-ray*tx,rtb=rbx*ty-rby*tx;Jt=Math.min(CRASH_MU*J,tl/(1/ma+1/mb+rta*rta/Ia+rtb*rtb/Ib))}
+   const ix=J*nx+Jt*tx,iy=J*ny+Jt*ty;
+   const nva=[vax-ix/ma,vay-iy/ma],nvb=[vbx+ix/mb,vby+iy/mb];
+   const dwa=-(rax*iy-ray*ix)/Ia,dwb=(rbx*iy-rby*ix)/Ib;
+   const hard=J>22;
+   for(const [c,nv,dw,me] of [[a,nva,dwa,pa],[b,nvb,dwb,pb]]){if(c.wreck||c.mode==='block')continue;
+    if(me){c.vx=nv[0];c.vy=nv[1];c.spin=(c.spin||0)+dw}
+    else if(hard||c.crash>0||c.kind==='parked'||c.kind==='mine')knock(c,nv[0],nv[1],(c.spin||0)+dw);
+    else c.v=Math.max(0,c.v-J/carMass(c)*.8)}                             // a nudge in traffic: just slows it
+   // damage, sound, sparks, glass and dents scale with how hard it was
+   if(J>14){const dmg=(J-14)*.32;hurtCar(a,dmg*mb/(ma+mb)*2,pb);hurtCar(b,dmg*ma/(ma+mb)*2,pa);
+    addDent(a,px,py,J/30);addDent(b,px,py,J/30);
+    thump(Math.min(.7,J/120));if(pa||pb)addShake(Math.min(14,J/9));
+    puff(px,py,Math.min(18,4+J/6),'#ffd27a',60+J,.3);if(J>45)puff(px,py,Math.min(16,J/6),'#cfe6ff',40+J*.6,.6);
+    if(J>70&&(pa||pb))burst(180,.25,'sawtooth',.08,.3);
+    if(pa||pb){const o=pa?b:a;if(!o.wreck&&J>22){if(o.kind==='cop'){crime(3,o.x,o.y);addWanted(.8,'COP HIT')}else if(o.kind!=='parked')crime(1,o.x,o.y)}}}}}
 }
 function enterCar(c){
  if(P.car||c.wreck||c.hp<=0)return;

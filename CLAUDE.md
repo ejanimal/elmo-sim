@@ -57,7 +57,7 @@ each other's top-level names directly.
 | `core/world.js` | Map constants (20×20 blocks; `RIVER` column, `BRIDGES` rows, `BROOKLYN` first Brooklyn row, `EL_COL` elevated-train avenue, `LANDMARKS`), block layout with parks and alleys (`b.alley`: a 1-tile walkway between a block's two rows of buildings), tile grid, `solidAt`/`hitsWorld`, `zoneName`, `crossStreet` (a corner as an address), `findFree`, `storefront` (a shop door on a sidewalk), lanes |
 | `core/audio.js` | WebAudio: engine, siren, rain, `burst()`, `thump()` |
 | `sim/state.js` | `S` (world/game state), `P` (player), entity lists, save/load, `say`/`toast`/`subtitle`/`puff` |
-| `sim/cars.js` | Car creation, traffic AI, cars parked at the curb (`spawnParked`, `c.street`), player driving (`playerDrive`: bicycle-model steering, tyre slip, corner-checked wall hits; sets `c.yr`/`c.acc` for the body roll), collisions, enter/exit, explosions |
+| `sim/cars.js` | Car creation, traffic AI, cars parked at the curb (`spawnParked`, `c.street`), player driving (`playerDrive`: bicycle-model steering, tyre slip, `c.spin` yaw from hits; sets `c.yr`/`c.acc` for the body roll), crashes (`carCollisions`: box-vs-box contact with impulses at the contact point, mass per car, damage and `c.dents`; `wallHit` for walls; a hard-hit AI car slides and spins on its own while `c.crash>0`, `slideCar`), enter/exit, explosions (throw nearby cars) |
 | `sim/peds.js` | Pedestrian AI: walking, friends, fleeing, 911 calls, memory of your crimes; `hurtPed` (states `'dying'`, `'down'`, `'crawl'` after a leg hit, `'dead'`), punch stagger, blood drips and pools (`bodyDown`) |
 | `sim/crime.js` | `crime()` (heat + witnesses; only crimes of severity `SERIOUS` or more scare people and get reported), 911 reports (arrive after a delay), `noteTheft` (a third stolen car in a short time brings a wanted level), `addWanted()`, world events |
 | `sim/story.js` | Mission steps and Pidge's lines |
@@ -76,21 +76,22 @@ each other's top-level names directly.
 | `render/outfits.js` | Pedestrian outfit list `ARCH`, skin tones, Pidge model |
 | `render/car-models.js` | 14 car body types, car materials, `buildCar()` |
 | `render/person-builder.js` | Skinned-body building tools (`PB`, `loft`, body profiles), `tc`, `shade` |
-| `render/person-sculpt.js` | `personGeo()`: sculpts one person from an outfit |
-| `render/person-rig.js` | Skeleton, police/player outfits, `buildPerson()`, walk cycle `animPerson()` |
-| `render/person-v2.js` | Rook's model: real proportions, sculpted face, eyes/lids/jaw/finger bones, several materials with canvas textures; `buildPerson2()`, `animPerson2()` (pose blending, breathing, blinking, look-at, idle/walk/run/fall/aim plus talk/phone/flinch/wave poses not yet used by the sim) |
+| `render/person-rig.js` | Police outfits `COPS`, the gun in the hand (`addGun`), walk cycle `animPerson()` for crowd bodies |
+| `render/person-v2.js` | Rook's model (its skeleton `mkSkel2` is shared with everyone): real proportions, sculpted face, eyes/lids/jaw/finger bones, several materials with canvas textures; `buildPerson2()`, `animPerson2()` (pose blending, breathing, blinking, look-at, idle/walk/run/fall/aim plus talk/phone/flinch/wave poses not yet used by the sim) |
+| `render/person-crowd.js` | Everyone except Rook (people, police, clerks) on Rook's v2 skeleton: `crowdGeo()` sculpts a body and face from an `ARCH`/`COPS` outfit (female profile, eyes, lids, hair styles, sleeves, skirts, vests), cached per outfit and skin; `buildCrowd()`, blinking, `dropCrowd()` |
 | `render/ragdoll.js` | Hit flinch, reeling when shot dead (`'dying'`), falling as a light ragdoll (tipping under gravity, bounce, limbs on springs), lying limp, getting back up from `'down'`, crawling (`rdCrawl`) |
-| `render/sync.js` | Each frame: create/update/remove meshes to match `cars`, `peds`, particles, rain, labels |
+| `render/sync.js` | Each frame: create/update/remove meshes to match `cars`, `peds`, particles, rain, labels; crumples a car's body where it was hit (`dentCar`, from `c.dents`) |
 | `render/interiors.js` | Draws the room you are in (one off-map box per room), its clerk, two shared room lamps; door signs and the door ring outside |
 | `render/jobs.js` | The job ring, race start flags, hidden package boxes |
 | `render/sky-post.js` | Sky shader, `updateEnv()` (time-of-day colors), reflections, bloom + color grade |
 | `render/atmos.js` | Ground AO in shaders, blob shadows, distant skyline |
-| `render/perf.js` | FPS stats (P key), quality levels (O key), auto quality, dynamic resolution |
+| `render/perf.js` | FPS stats (P key), quality levels (O key or the T menu, `setQuality`), auto quality, dynamic resolution |
 | `render/camera.js` | Chase camera (`roomCamera` indoors), right-drag orbit, mouse aim (`updateAim` sets `aimA/aimX/aimZ`, and `aimH` when the mouse is over a body part) |
-| `sim/player.js` | `updatePlayer()`: walking, driving, action keys (E car / door / counter, F help, H taxi duty, R reload, 1 fists / 2 stun / 3-6 guns, B shop, T jacket, Y weather, M, O, P) |
+| `sim/player.js` | `updatePlayer()`: walking, driving, action keys (E car / door / counter, F help, H taxi duty, R reload, 1 fists / 2 stun / 3-6 guns, B shop, T settings, G jacket, Y weather, M, O, P) |
 | `sim/step.js` | `stepOnce(dt)`: one fixed 1/60 s simulation step; spawning/despawning; audio levels |
 | `ui/hud.js` | `hud()`: health, cash, stars, clock, weapon and ammo, Pidge messages, toasts |
 | `ui/shop.js` | The gun shop menu (`S.shop` open pauses the simulation in `main.js`) |
+| `ui/settings.js` | The T settings menu: graphics AUTO/HIGH/MEDIUM/LOW (`setQuality`), sound, performance numbers (`S.settings` open pauses the simulation in `main.js`) |
 | `main.js` | `frame()` game loop (fixed-step sim, then render), `boot()`, start button |
 
 ### Data flow each frame
