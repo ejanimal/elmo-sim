@@ -228,7 +228,8 @@ const START=findFree(2*BS+1,2*BS+3,[1]);
 const S={hour:16.4,weather:'clear',wt:rnd(120,200),rain:0,cash:0,time:0,paused:true,over:0,shake:0,
  wanted:0,unseen:0,seenNow:false,bust:0,stunHeat:0,desc:{veh:0,outfit:0},reports:[],block:0,
  heat:{},heatDecay:0,          // heat: how much each block remembers your crimes, keyed by bk()
- msgs:[],msgT:0,toastT:0,
+ msgs:[],msgT:0,toastT:0,thefts:0,             // thefts: recent cars stolen (sim/crime.js noteTheft)
+
  shop:false};                  // shop: the gun shop menu is open (the game waits)
 const P={x:START.x,y:START.y,a:0,hp:100,car:null,fire:0,outfit:0,
  gun:'fists',arms:{},             // arms: guns bought at the gun shop, {id:{mag, res}} (rounds loaded, rounds spare)
@@ -300,22 +301,44 @@ function aiStep(c,dt){
   else if(tileAt(t2x+DX[c.dir],t2y+DY[c.dir])!==0){c.dir=(c.dir+2)%4;c.v*=.3}}
  if(c.v<3&&!c.hit)c.stuck+=dt;else c.stuck=0;
 }
+/* Driving. A simple but honest car: the engine pulls hard from a stop and runs out of push near top speed,
+ brakes are stronger than the engine, and the car coasts down on its own. Steering is a bicycle model (the car
+ turns on a circle set by its wheelbase and how far the wheels are turned), the steering wheel eases in and
+ out rather than snapping, and the wheels turn less the faster you go, so the car is nimble in town and
+ steady at speed. The tyres grip sideways hard; the handbrake lets the back slide. */
+const WHEELBASE=13;
 function playerDrive(c,dt){
  const up=keys.w||keys.ArrowUp,dn=keys.s||keys.ArrowDown,lt=keys.a||keys.ArrowLeft,rt=keys.d||keys.ArrowRight,hb=keys[' '];
- const hx=Math.cos(c.a),hy=Math.sin(c.a);let fs=c.vx*hx+c.vy*hy;
- if(c.wreck||c.hp<=0){fs*=Math.exp(-2*dt)}
- else if(up&&!dn)fs+=(fs<0?420:235)*dt;else if(dn&&!up)fs-=(fs>0?430:140)*dt;else fs*=Math.exp(-.7*dt);
- fs=clamp(fs,-85,c.taxi?255:c.kind==='cop'?270:245);
- let lvx=c.vx-hx*(c.vx*hx+c.vy*hy),lvy=c.vy-hy*(c.vx*hx+c.vy*hy);
- const k=Math.exp(-(hb?1.5:7)*dt);lvx*=k;lvy*=k;
- if(hb)fs*=Math.exp(-1.2*dt);
- c.vx=hx*fs+lvx;c.vy=hy*fs+lvy;
- if(c.hp>0)c.a+=(((rt?1:0)-(lt?1:0))*dt*2.7*clamp(fs/90,-1,1))*(hb?1.5:1);
- const r=10;
- let nx=c.x+c.vx*dt;if(!hitsWorld(nx,c.y,r))c.x=nx;else{wallHit(c,Math.abs(c.vx));c.vx*=-.3;c.vy*=.8}
- let ny=c.y+c.vy*dt;if(!hitsWorld(c.x,ny,r))c.y=ny;else{wallHit(c,Math.abs(c.vy));c.vy*=-.3;c.vx*=.8}
- c.fs=fs;c.v=Math.hypot(c.vx,c.vy);
+ const top=c.taxi?240:c.kind==='cop'?265:235,hx=Math.cos(c.a),hy=Math.sin(c.a);
+ let fs=c.vx*hx+c.vy*hy,ls=-c.vx*hy+c.vy*hx;          // forward and sideways speed
+ const fs0=fs,broken=c.wreck||c.hp<=0;
+ if(broken)fs*=Math.exp(-2*dt);
+ else if(up&&!dn)fs+=fs<-5?520*dt:250*(1-Math.pow(Math.max(0,fs)/top,2))*dt+(fs<20?60*dt:0);
+ else if(dn&&!up)fs-=fs>5?480*dt:150*(1-Math.pow(Math.max(0,-fs)/85,2))*dt;
+ else{const slow=(16+Math.abs(fs)*.22)*dt;fs=Math.abs(fs)<=slow?0:fs-Math.sign(fs)*slow}   // rolling and air drag
+ if(hb)fs*=Math.exp(-1.6*dt);
+ const steerIn=broken?0:(rt?1:0)-(lt?1:0);
+ c.steer=(c.steer||0)+(steerIn-(c.steer||0))*Math.min(1,dt*(steerIn?5:9));
+ const maxSteer=.55/(1+Math.pow(Math.abs(fs)/45,1.5));                      // less lock at speed
+ const yaw=fs/WHEELBASE*Math.tan(c.steer*maxSteer)*(hb?1.4:1);
+ const a0=c.a;c.a+=yaw*dt;if(carHitsWorld(c.x,c.y,c.a)&&!carHitsWorld(c.x,c.y,a0))c.a=a0;   // can't turn into a wall
+ // the body turns first and the velocity follows through the tyres' grip, so a fast turn carries a little slip
+ // (and a handbrake turn a lot)
+ const vx=hx*fs-hy*ls,vy=hy*fs+hx*ls,nhx=Math.cos(c.a),nhy=Math.sin(c.a);
+ fs=vx*nhx+vy*nhy;ls=-vx*nhy+vy*nhx;
+ const grip=hb?1.1:9-Math.min(3,Math.abs(fs)/90);ls*=Math.exp(-grip*dt);
+ c.vx=nhx*fs-nhy*ls;c.vy=nhy*fs+nhx*ls;
+ c.yr=yaw;c.acc=(fs-fs0)/Math.max(dt,1e-4);                                 // for the body roll and pitch (render/sync.js)
+ // walls: the car's corners are checked; hitting one kills the speed into it and keeps some of the slide along it
+ const stuck=carHitsWorld(c.x,c.y,c.a);
+ const nx=c.x+c.vx*dt;if(stuck||!carHitsWorld(nx,c.y,c.a))c.x=nx;else{wallHit(c,Math.abs(c.vx));c.vx*=-.15;c.vy*=.85}
+ const ny=c.y+c.vy*dt;if(stuck||!carHitsWorld(c.x,ny,c.a))c.y=ny;else{wallHit(c,Math.abs(c.vy));c.vy*=-.15;c.vx*=.85}
+ c.fs=c.vx*Math.cos(c.a)+c.vy*Math.sin(c.a);c.v=Math.hypot(c.vx,c.vy);
 }
+// Is any corner (or the middle of the nose or tail) of a car at (x, y) facing a inside a building or the river?
+function carHitsWorld(x,y,a){const ca=Math.cos(a),sa=Math.sin(a);
+ for(const [f,s] of [[10,5],[10,-5],[-10,5],[-10,-5],[10,0],[-10,0]])if(solidAt(x+ca*f-sa*s,y+sa*f+ca*s))return true;
+ return false}
 function wallHit(c,s){if(s<55)return;c.hp-=s*.1;addShake(s/60);thump(Math.min(.5,s/300));puff(c.x,c.y,6,'#ffd27a',90,.35)}
 function hurtCar(c,d,byPlayer){if(c.wreck)return;c.hp-=d;if(c.hp<=0&&!c.burn){c.burn=3.4;c.hit=999;if(byPlayer)crime(2,c.x,c.y)}}
 function explode(c){c.wreck=true;c.wreckT=70;c.burn=0;c.v=0;c.vx=c.vy=0;puff(c.x,c.y,40,'#ffb347',260,.9);puff(c.x,c.y,26,'#333',120,1.6,-20);addShake(14);thump(.9);burst(90,.6,'sawtooth',.4,.3);
@@ -343,7 +366,8 @@ function enterCar(c){
  if(P.car||c.wreck||c.hp<=0)return;
  if(c.kind==='ai'||c.kind==='cop'){ // carjack
   if(c.kind==='cop'){crime(3,c.x,c.y);addWanted(1.4,'STOLE A COP CAR')}
-  else if(!c.parked){const q=mkPed(c.x+DY[c.dir]*14,c.y-DX[c.dir]*14);q.state='flee';q.threat={x:c.x,y:c.y};q.t=0;q.brave=.2;peds.push(q);say_(q,'My car!');crime(2,c.x,c.y,q);addWanted(.7,'CARJACKING')}
+  else{if(!c.parked){const q=mkPed(c.x+DY[c.dir]*14,c.y-DX[c.dir]*14);q.state='flee';q.threat={x:c.x,y:c.y};q.t=0;q.brave=.2;peds.push(q);say_(q,'My car!');crime(1,c.x,c.y,q)}
+   noteTheft(c.x,c.y)}   // one stolen car is nothing to the police; many are (sim/crime.js)
   c.kind=c.kind==='cop'?'cop':'mine';c.mode='';c.hit=0;c.vx=DX[c.dir]*c.v;c.vy=DY[c.dir]*c.v;c.a=Math.atan2(c.vy||DY[c.dir],c.vx||DX[c.dir])}
  P.car=c;c.fs=0;if(S.wanted>0)S.desc={veh:c.id,outfit:P.outfit};
  if(story.step<=1)setStep(2)}
@@ -391,7 +415,8 @@ function updatePed(p,dt){
  if(near<70&&p.state==='walk'&&heat>=2&&p.know<1){p.know=1;say_(p,pick(['That is the courier from the news.','Lock the door, he is back.','Stay away from me.']));p.state='wary';p.t=4}
  if(p.state==='wary'){p.t-=dt;const ax=p.x-P.x,ay=p.y-P.y,d=Math.hypot(ax,ay)||1;pedMove(p,ax/d*p.spd*.7,ay/d*p.spd*.7,dt);if(p.t<=0)p.state='walk'}
  else if(p.state==='flee'){p.t+=dt;const ref=p.threat||P;const ax=p.x-ref.x,ay=p.y-ref.y,d=Math.hypot(ax,ay)||1;pedMove(p,ax/d*34,ay/d*34,dt);p.a=Math.atan2(ay,ax);
-  if(!p.phone&&p.t>1.5&&p.brave>.35&&!p.called){p.called=true;p.phone=3;say_(p,'Calling 911!');reportCrime()}
+  if(p.call&&!p.phone&&p.t>1.5&&p.brave>.35&&!p.called){   // only for something worth calling about (p.call)
+  p.called=true;p.phone=3;say_(p,'Calling 911!');reportCrime()}
   if(p.t>8||dist(p,ref)>380){p.state='walk';p.t=0}}
  else if(p.state==='help'){p.t-=dt;if(p.t<=0)p.state='walk'}
  else{ // walking, chatting, watching
@@ -402,7 +427,7 @@ function updatePed(p,dt){
   else p.a=Math.atan2(pedById(p.friend).y-p.y,pedById(p.friend).x-p.x);
   if(Math.random()<dt*.04&&near<140&&!p.says)say_(p,pick(LINES));
   // react to the car crashing near by
-  for(const o of events)if(o.t>0&&Math.hypot(o.x-p.x,o.y-p.y)<o.r){if(o.kind==='shot'||o.kind==='boom'){p.state='flee';p.t=0;p.threat={x:o.x,y:o.y}}else if(o.kind==='crash'&&p.brave>.5&&p.state==='walk'){p.tx=o.x;p.ty=o.y;if(Math.random()<.5)say_(p,'Whoa!')}}}
+  for(const o of events)if(o.t>0&&Math.hypot(o.x-p.x,o.y-p.y)<o.r){if(o.kind==='shot'||o.kind==='boom'){p.state='flee';p.t=0;p.call=true;p.threat={x:o.x,y:o.y}}else if(o.kind==='crash'&&p.brave>.5&&p.state==='walk'){p.tx=o.x;p.ty=o.y;if(Math.random()<.5)say_(p,'Whoa!')}}}
  // pushing apart
  for(const q of peds){if(q===p||q.state==='dead')continue;const dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy);if(d<8&&d>.01){pedMove(p,dx/d*14,dy/d*14,dt)}}
  if(near<8&&!P.car&&p.state!=='flee'){pedMove(p,(p.x-P.x),(p.y-P.y),dt*6)}
@@ -424,7 +449,7 @@ function hurtPed(p,d,src,hit){if(p.state==='dead')return;p.hp-=d;
   p.state='crawl';p.crawlT=0;p.a=hit.a;p.hitA=hit.a;p.threat=src||{x:P.x,y:P.y};say_(p,pick(['My leg!','Aaagh!','I can\'t walk!']))}
  else if(p.state==='crawl'){}
  else if(hit&&p.hitF>=1.1&&p.state!=='down'){p.state='down';p.down=rnd(2.2,3.6);p.shot=true}   // a heavy hit knocks them off their feet; they get up and run
- else if(p.state!=='down'){p.state='flee';p.t=0;p.threat=src||{x:P.x,y:P.y};if(hit)say_(p,pick(['Aagh!','I\'m hit!','Ow!']))}
+ else if(p.state!=='down'){p.state='flee';p.t=0;p.call=true;p.threat=src||{x:P.x,y:P.y};if(hit)say_(p,pick(['Aagh!','I\'m hit!','Ow!']))}
  if(first&&(src===P||!src))crime(1.5,p.x,p.y,p)}
 // A shove from a shot carries a person a step or two (their own feet catch up in the animation).
 function stumble(o,dt){pedMove(o,o.kvx,o.kvy,dt);const k=Math.exp(-dt*4.5);o.kvx*=k;o.kvy*=k;if(Math.abs(o.kvx)+Math.abs(o.kvy)<.5)o.kvx=o.kvy=0}
@@ -437,17 +462,28 @@ function drip(o,dt,rate,smear){if(Math.random()>dt*rate)return;
 
 /* ==== src/sim/crime.js ==== */
 /* ---------- crime, memory and wanted level ---------- */
+// Serious crimes (sev >= 1.5: shooting or killing someone, ramming a police car, robbery) make everyone near
+// panic, and some of them call 911. Small ones (a punch, taking a car) only upset the people right there:
+// nobody calls the police over those. Stealing car after car is the exception (see noteTheft).
+const SERIOUS=1.5;
 function crime(sev,x,y,victim){
- events.push({kind:'shot',x,y,r:140,t:1.2});
- const k=bk(x,y);S.heat[k]=Math.min(10,(S.heat[k]||0)+sev*.6);
+ const serious=sev>=SERIOUS;
+ if(serious)events.push({kind:'shot',x,y,r:140,t:1.2});
+ const k=bk(x,y);S.heat[k]=Math.min(10,(S.heat[k]||0)+sev*(serious?.6:.25));
  markSave();
  // social web: friends of the victim remember
- if(victim&&victim.friend){const f=pedById(victim.friend);if(f&&f.state!=='dead'&&f.state!=='dying'&&f.state!=='down'&&f.state!=='crawl'){f.state='flee';f.t=0;f.threat={x:P.x,y:P.y};say_(f,'Hey! That was my friend!')}}
+ if(serious&&victim&&victim.friend){const f=pedById(victim.friend);if(f&&f.state!=='dead'&&f.state!=='dying'&&f.state!=='down'&&f.state!=='crawl'){f.state='flee';f.t=0;f.threat={x:P.x,y:P.y};say_(f,'Hey! That was my friend!')}}
  // witnesses
- for(const p of peds)if(p!==victim&&p.state!=='dead'&&p.state!=='dying'&&p.state!=='down'&&p.state!=='crawl'&&Math.hypot(p.x-x,p.y-y)<150&&p.state!=='flee'){p.state='flee';p.t=0;p.threat={x,y};if(Math.random()<.4)say_(p,pick(['Somebody call the cops!','Did you see that?!','He is crazy!']))}
+ for(const p of peds)if(p!==victim&&p.state!=='dead'&&p.state!=='dying'&&p.state!=='down'&&p.state!=='crawl'&&Math.hypot(p.x-x,p.y-y)<(serious?150:45)&&p.state!=='flee'){p.state='flee';p.t=0;p.call=serious;p.threat={x,y};if(Math.random()<.4)say_(p,pick(['Somebody call the cops!','Did you see that?!','He is crazy!']))}
  if(sev>=1.4)S.stunHeat=Math.min(5,S.stunHeat+sev*.3);
 }
-function reportCrime(){S.reports.push({x:P.x,y:P.y,car:P.car?P.car.id:0,out:P.outfit,t:5});}
+// A 911 call: the police are dispatched and arrive a while later (t seconds), not the moment someone dials.
+function reportCrime(){if(S.reports.length<3)S.reports.push({x:P.x,y:P.y,car:P.car?P.car.id:0,out:P.outfit,t:rnd(7,12)})}
+// Taking one car gets you nothing. Take car after car and the reports add up: the 3rd within a few minutes
+// brings a wanted star, the 5th two. S.thefts counts recent thefts and wears off by one every 2.5 minutes.
+function noteTheft(x,y){S.thefts+=1;const n=Math.floor(S.thefts+.01);
+ if(n===2)say('Pidge: Two cars. People are starting to notice.');
+ if(n>=3){addWanted(n>=5?1.2:1,'CAR THEFT REPORTED');if(n===3)say('Pidge: That is a pattern now. The cops are looking for a car thief.')}}
 function addWanted(n,why){const old=Math.floor(S.wanted);S.wanted=Math.min(5,S.wanted+n);S.unseen=0;if(Math.floor(S.wanted)>old){toast('WANTED '+'★'.repeat(Math.floor(S.wanted)),'#ffb62e');say('Pidge: Cops are on you. '+(S.wanted>=3?'Roadblocks coming!':'Break line of sight.'))}if(why)$('status').textContent=why}
 function fx(kind,x,y,r,t){events.push({kind,x,y,r,t:t||1})}
 function updateEvents(dt){for(const e of events)e.t-=dt;for(let i=events.length-1;i>=0;i--)if(events[i].t<=0)events.splice(i,1)}
@@ -665,7 +701,9 @@ const copsOnFoot=[];
 function copTarget(){return P.car||P}
 function updateWantedLevel(dt){
  // reports from 911 callers raise a small wanted level
- if(S.reports.length){const r=S.reports.shift();if(S.wanted<1)addWanted(1,'911 CALL');S.desc={veh:r.car,outfit:r.out}}
+ // 911 calls: the police arrive a while after the call (r.t), so you have time to get away
+ for(let i=S.reports.length-1;i>=0;i--){const r=S.reports[i];r.t-=dt;if(r.t<=0){S.reports.splice(i,1);if(S.wanted<1)addWanted(1,'911 CALL');S.desc={veh:r.car,outfit:r.out}}}
+ S.thefts=Math.max(0,S.thefts-dt/150);
  if(S.stunHeat>0)S.stunHeat=Math.max(0,S.stunHeat-dt*.2);
  if(S.wanted<=0){S.wanted=0;return}
  let seen=false;
@@ -680,9 +718,10 @@ function updateWantedLevel(dt){
 }
 function copTick(dt){
  const w=Math.floor(S.wanted);
- const desiredCars=w===0?5:3+w*2;
+ const desiredCars=w===0?4:2+Math.floor(w*1.5);
  let copCars=cars.filter(c=>c.kind==='cop');
- if(copCars.length<desiredCars&&Math.random()<dt*1.2){const c=spawnCar('cop',w?260:400,w?620:700);if(c){c.mode=w?'respond':'patrol';c.tgt=w?{x:P.x,y:P.y}:null}}
+ // new police cars come from out of sight and drive to you; they never pop up next to you
+ if(copCars.length<desiredCars&&Math.random()<dt*.8){const c=spawnCar('cop',w?480:520,w?800:900);if(c){c.mode=w?'respond':'patrol';c.tgt=w?{x:P.x,y:P.y}:null}}
  const tgt=copTarget();
  for(const c of copCars){
   if(c.wreck)continue;
@@ -692,7 +731,7 @@ function copTick(dt){
   else if(S.unseen<6){c.mode='respond';c.tgt={x:P.x,y:P.y}}
   else{c.mode='search';c.tgt=c.tgt||{x:P.x,y:P.y}}
   // ram
-  if(c.mode==='chase'&&P.car&&dist(c,P.car)<22){hurtCar(P.car,2.2*dt*60,false);P.car.vx*=.98}
+  if(c.mode==='chase'&&P.car&&dist(c,P.car)<22){hurtCar(P.car,9*dt,false);P.car.vx*=.995}
   // stop and arrest on foot
   if(!P.car&&c.mode==='chase'&&dist(c,P)<60&&c.v<40&&!c.deployed){c.deployed=true;c.v=0;c.mode='block';for(let k=0;k<2;k++)copsOnFoot.push({x:c.x+rnd(-10,10),y:c.y+rnd(-10,10),a:0,hp:60,maxHp:60,stun:0,sees:false,walk:0})}
   if(c.mode==='block'&&!copsOnFoot.some(o=>o.hp>0&&dist(o,c)<120)){c.mode='chase';c.deployed=false}
@@ -712,11 +751,12 @@ function copTick(dt){
   if(o.stagger>0){o.stagger-=dt;continue}
   if(w===0){o.hp=0;continue}
   const t=copTarget(),dx=t.x-o.x,dy=t.y-o.y,d=Math.hypot(dx,dy)||1;o.a=Math.atan2(dy,dx);
-  if(d>26){const sp=d>200?34:46;const nx=o.x+dx/d*sp*dt,ny=o.y+dy/d*sp*dt;if(!hitsWorld(nx,o.y,4))o.x=nx;if(!hitsWorld(o.x,ny,4))o.y=ny;o.walk+=dt*8}
-  else if(!P.car){S.bust+=dt;if(S.bust>1.6)return gameOver('BUSTED')}
-  if(d<300&&Math.random()<dt*.25&&P.car){hurtCar(P.car,5,false);burst(300,.08,'square',.08,.5)}
+  // officers run a little slower than you sprint, so on foot you can get away
+  if(d>18){const sp=d>200?30:38;const nx=o.x+dx/d*sp*dt,ny=o.y+dy/d*sp*dt;if(!hitsWorld(nx,o.y,4))o.x=nx;if(!hitsWorld(o.x,ny,4))o.y=ny;o.walk+=dt*8}
+  else if(!P.car){S.bust+=dt;if(S.bust>2.6)return gameOver('BUSTED')}   // arrested after being held ~2.5 s
+  if(w>=2&&d<300&&Math.random()<dt*.2&&P.car){hurtCar(P.car,5,false);burst(300,.08,'square',.08,.5)}
  }
- if(!P.car&&!copsOnFoot.some(o=>o.hp>0&&!o.crawl&&!(o.stun>0)&&dist(o,P)<26))S.bust=Math.max(0,S.bust-dt*2);
+ if(!P.car&&!copsOnFoot.some(o=>o.hp>0&&!o.crawl&&!(o.stun>0)&&dist(o,P)<18))S.bust=Math.max(0,S.bust-dt*2);
  // remove flagged cars
  for(let i=cars.length-1;i>=0;i--)if(cars[i].remove&&cars[i]!==P.car)cars.splice(i,1)
 }
@@ -2024,6 +2064,11 @@ function syncCars(dt,n){
  for(const c of cars){seen.add(c.id);let m=carMesh.get(c.id);if(!m){m=buildCar(c);scene.add(m);carMesh.set(c.id,m)}
   m.visible=c===P.car||Math.abs(c.x-camera.position.x)+Math.abs(c.y-camera.position.z)<PERF.carFar;
   m.position.set(c.x,groundY(c.x,c.y),c.y);m.rotation.y=-c.a;const u=m.userData;
+  // body roll in turns and pitch under throttle/brakes (the sim gives yaw rate c.yr and acceleration c.acc)
+  m.rotation.order='YXZ';
+  const mine=c===P.car,rollTo=mine?clamp(-(c.yr||0)*(c.v||0)*.0004,-.07,.07):0,pitchTo=mine?clamp((c.acc||0)*.00012,-.06,.035):0;
+  u.roll=(u.roll||0)+(rollTo-(u.roll||0))*Math.min(1,dt*6);u.pitch=(u.pitch||0)+(pitchTo-(u.pitch||0))*Math.min(1,dt*5);
+  m.rotation.x=u.roll;m.rotation.z=u.pitch;
   if(c.wreck&&!u.wrecked){u.wrecked=true;u.body.material=wreckMat;u.hl.visible=false;u.tl.visible=false;u.cone.visible=false}
   if(!c.wreck){const br=c.v<8||(c===P.car&&(keys.s||keys.ArrowDown||keys[' ']));u.tl.material=br?tailOn:tailOff;if(u.s1){u.s1.visible=ph;u.s2.visible=!ph}}
   else if(u.s1){u.s1.visible=false;u.s2.visible=false}

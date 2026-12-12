@@ -5,7 +5,8 @@ const START=findFree(2*BS+1,2*BS+3,[1]);
 const S={hour:16.4,weather:'clear',wt:rnd(120,200),rain:0,cash:0,time:0,paused:true,over:0,shake:0,
  wanted:0,unseen:0,seenNow:false,bust:0,stunHeat:0,desc:{veh:0,outfit:0},reports:[],block:0,
  heat:{},heatDecay:0,          // heat: how much each block remembers your crimes, keyed by bk()
- msgs:[],msgT:0,toastT:0,
+ msgs:[],msgT:0,toastT:0,thefts:0,             // thefts: recent cars stolen (sim/crime.js noteTheft)
+
  shop:false};                  // shop: the gun shop menu is open (the game waits)
 const P={x:START.x,y:START.y,a:0,hp:100,car:null,fire:0,outfit:0,
  gun:'fists',arms:{},             // arms: guns bought at the gun shop, {id:{mag, res}} (rounds loaded, rounds spare)

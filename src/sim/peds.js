@@ -34,7 +34,8 @@ function updatePed(p,dt){
  if(near<70&&p.state==='walk'&&heat>=2&&p.know<1){p.know=1;say_(p,pick(['That is the courier from the news.','Lock the door, he is back.','Stay away from me.']));p.state='wary';p.t=4}
  if(p.state==='wary'){p.t-=dt;const ax=p.x-P.x,ay=p.y-P.y,d=Math.hypot(ax,ay)||1;pedMove(p,ax/d*p.spd*.7,ay/d*p.spd*.7,dt);if(p.t<=0)p.state='walk'}
  else if(p.state==='flee'){p.t+=dt;const ref=p.threat||P;const ax=p.x-ref.x,ay=p.y-ref.y,d=Math.hypot(ax,ay)||1;pedMove(p,ax/d*34,ay/d*34,dt);p.a=Math.atan2(ay,ax);
-  if(!p.phone&&p.t>1.5&&p.brave>.35&&!p.called){p.called=true;p.phone=3;say_(p,'Calling 911!');reportCrime()}
+  if(p.call&&!p.phone&&p.t>1.5&&p.brave>.35&&!p.called){   // only for something worth calling about (p.call)
+  p.called=true;p.phone=3;say_(p,'Calling 911!');reportCrime()}
   if(p.t>8||dist(p,ref)>380){p.state='walk';p.t=0}}
  else if(p.state==='help'){p.t-=dt;if(p.t<=0)p.state='walk'}
  else{ // walking, chatting, watching
@@ -45,7 +46,7 @@ function updatePed(p,dt){
   else p.a=Math.atan2(pedById(p.friend).y-p.y,pedById(p.friend).x-p.x);
   if(Math.random()<dt*.04&&near<140&&!p.says)say_(p,pick(LINES));
   // react to the car crashing near by
-  for(const o of events)if(o.t>0&&Math.hypot(o.x-p.x,o.y-p.y)<o.r){if(o.kind==='shot'||o.kind==='boom'){p.state='flee';p.t=0;p.threat={x:o.x,y:o.y}}else if(o.kind==='crash'&&p.brave>.5&&p.state==='walk'){p.tx=o.x;p.ty=o.y;if(Math.random()<.5)say_(p,'Whoa!')}}}
+  for(const o of events)if(o.t>0&&Math.hypot(o.x-p.x,o.y-p.y)<o.r){if(o.kind==='shot'||o.kind==='boom'){p.state='flee';p.t=0;p.call=true;p.threat={x:o.x,y:o.y}}else if(o.kind==='crash'&&p.brave>.5&&p.state==='walk'){p.tx=o.x;p.ty=o.y;if(Math.random()<.5)say_(p,'Whoa!')}}}
  // pushing apart
  for(const q of peds){if(q===p||q.state==='dead')continue;const dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy);if(d<8&&d>.01){pedMove(p,dx/d*14,dy/d*14,dt)}}
  if(near<8&&!P.car&&p.state!=='flee'){pedMove(p,(p.x-P.x),(p.y-P.y),dt*6)}
@@ -67,7 +68,7 @@ function hurtPed(p,d,src,hit){if(p.state==='dead')return;p.hp-=d;
   p.state='crawl';p.crawlT=0;p.a=hit.a;p.hitA=hit.a;p.threat=src||{x:P.x,y:P.y};say_(p,pick(['My leg!','Aaagh!','I can\'t walk!']))}
  else if(p.state==='crawl'){}
  else if(hit&&p.hitF>=1.1&&p.state!=='down'){p.state='down';p.down=rnd(2.2,3.6);p.shot=true}   // a heavy hit knocks them off their feet; they get up and run
- else if(p.state!=='down'){p.state='flee';p.t=0;p.threat=src||{x:P.x,y:P.y};if(hit)say_(p,pick(['Aagh!','I\'m hit!','Ow!']))}
+ else if(p.state!=='down'){p.state='flee';p.t=0;p.call=true;p.threat=src||{x:P.x,y:P.y};if(hit)say_(p,pick(['Aagh!','I\'m hit!','Ow!']))}
  if(first&&(src===P||!src))crime(1.5,p.x,p.y,p)}
 // A shove from a shot carries a person a step or two (their own feet catch up in the animation).
 function stumble(o,dt){pedMove(o,o.kvx,o.kvy,dt);const k=Math.exp(-dt*4.5);o.kvx*=k;o.kvy*=k;if(Math.abs(o.kvx)+Math.abs(o.kvy)<.5)o.kvx=o.kvy=0}

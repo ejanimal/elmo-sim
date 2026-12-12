@@ -7,6 +7,11 @@ function syncCars(dt,n){
  for(const c of cars){seen.add(c.id);let m=carMesh.get(c.id);if(!m){m=buildCar(c);scene.add(m);carMesh.set(c.id,m)}
   m.visible=c===P.car||Math.abs(c.x-camera.position.x)+Math.abs(c.y-camera.position.z)<PERF.carFar;
   m.position.set(c.x,groundY(c.x,c.y),c.y);m.rotation.y=-c.a;const u=m.userData;
+  // body roll in turns and pitch under throttle/brakes (the sim gives yaw rate c.yr and acceleration c.acc)
+  m.rotation.order='YXZ';
+  const mine=c===P.car,rollTo=mine?clamp(-(c.yr||0)*(c.v||0)*.0004,-.07,.07):0,pitchTo=mine?clamp((c.acc||0)*.00012,-.06,.035):0;
+  u.roll=(u.roll||0)+(rollTo-(u.roll||0))*Math.min(1,dt*6);u.pitch=(u.pitch||0)+(pitchTo-(u.pitch||0))*Math.min(1,dt*5);
+  m.rotation.x=u.roll;m.rotation.z=u.pitch;
   if(c.wreck&&!u.wrecked){u.wrecked=true;u.body.material=wreckMat;u.hl.visible=false;u.tl.visible=false;u.cone.visible=false}
   if(!c.wreck){const br=c.v<8||(c===P.car&&(keys.s||keys.ArrowDown||keys[' ']));u.tl.material=br?tailOn:tailOff;if(u.s1){u.s1.visible=ph;u.s2.visible=!ph}}
   else if(u.s1){u.s1.visible=false;u.s2.visible=false}

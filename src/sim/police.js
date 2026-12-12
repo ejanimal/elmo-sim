@@ -3,7 +3,9 @@ const copsOnFoot=[];
 function copTarget(){return P.car||P}
 function updateWantedLevel(dt){
  // reports from 911 callers raise a small wanted level
- if(S.reports.length){const r=S.reports.shift();if(S.wanted<1)addWanted(1,'911 CALL');S.desc={veh:r.car,outfit:r.out}}
+ // 911 calls: the police arrive a while after the call (r.t), so you have time to get away
+ for(let i=S.reports.length-1;i>=0;i--){const r=S.reports[i];r.t-=dt;if(r.t<=0){S.reports.splice(i,1);if(S.wanted<1)addWanted(1,'911 CALL');S.desc={veh:r.car,outfit:r.out}}}
+ S.thefts=Math.max(0,S.thefts-dt/150);
  if(S.stunHeat>0)S.stunHeat=Math.max(0,S.stunHeat-dt*.2);
  if(S.wanted<=0){S.wanted=0;return}
  let seen=false;
@@ -18,9 +20,10 @@ function updateWantedLevel(dt){
 }
 function copTick(dt){
  const w=Math.floor(S.wanted);
- const desiredCars=w===0?5:3+w*2;
+ const desiredCars=w===0?4:2+Math.floor(w*1.5);
  let copCars=cars.filter(c=>c.kind==='cop');
- if(copCars.length<desiredCars&&Math.random()<dt*1.2){const c=spawnCar('cop',w?260:400,w?620:700);if(c){c.mode=w?'respond':'patrol';c.tgt=w?{x:P.x,y:P.y}:null}}
+ // new police cars come from out of sight and drive to you; they never pop up next to you
+ if(copCars.length<desiredCars&&Math.random()<dt*.8){const c=spawnCar('cop',w?480:520,w?800:900);if(c){c.mode=w?'respond':'patrol';c.tgt=w?{x:P.x,y:P.y}:null}}
  const tgt=copTarget();
  for(const c of copCars){
   if(c.wreck)continue;
@@ -30,7 +33,7 @@ function copTick(dt){
   else if(S.unseen<6){c.mode='respond';c.tgt={x:P.x,y:P.y}}
   else{c.mode='search';c.tgt=c.tgt||{x:P.x,y:P.y}}
   // ram
-  if(c.mode==='chase'&&P.car&&dist(c,P.car)<22){hurtCar(P.car,2.2*dt*60,false);P.car.vx*=.98}
+  if(c.mode==='chase'&&P.car&&dist(c,P.car)<22){hurtCar(P.car,9*dt,false);P.car.vx*=.995}
   // stop and arrest on foot
   if(!P.car&&c.mode==='chase'&&dist(c,P)<60&&c.v<40&&!c.deployed){c.deployed=true;c.v=0;c.mode='block';for(let k=0;k<2;k++)copsOnFoot.push({x:c.x+rnd(-10,10),y:c.y+rnd(-10,10),a:0,hp:60,maxHp:60,stun:0,sees:false,walk:0})}
   if(c.mode==='block'&&!copsOnFoot.some(o=>o.hp>0&&dist(o,c)<120)){c.mode='chase';c.deployed=false}
@@ -50,11 +53,12 @@ function copTick(dt){
   if(o.stagger>0){o.stagger-=dt;continue}
   if(w===0){o.hp=0;continue}
   const t=copTarget(),dx=t.x-o.x,dy=t.y-o.y,d=Math.hypot(dx,dy)||1;o.a=Math.atan2(dy,dx);
-  if(d>26){const sp=d>200?34:46;const nx=o.x+dx/d*sp*dt,ny=o.y+dy/d*sp*dt;if(!hitsWorld(nx,o.y,4))o.x=nx;if(!hitsWorld(o.x,ny,4))o.y=ny;o.walk+=dt*8}
-  else if(!P.car){S.bust+=dt;if(S.bust>1.6)return gameOver('BUSTED')}
-  if(d<300&&Math.random()<dt*.25&&P.car){hurtCar(P.car,5,false);burst(300,.08,'square',.08,.5)}
+  // officers run a little slower than you sprint, so on foot you can get away
+  if(d>18){const sp=d>200?30:38;const nx=o.x+dx/d*sp*dt,ny=o.y+dy/d*sp*dt;if(!hitsWorld(nx,o.y,4))o.x=nx;if(!hitsWorld(o.x,ny,4))o.y=ny;o.walk+=dt*8}
+  else if(!P.car){S.bust+=dt;if(S.bust>2.6)return gameOver('BUSTED')}   // arrested after being held ~2.5 s
+  if(w>=2&&d<300&&Math.random()<dt*.2&&P.car){hurtCar(P.car,5,false);burst(300,.08,'square',.08,.5)}
  }
- if(!P.car&&!copsOnFoot.some(o=>o.hp>0&&!o.crawl&&!(o.stun>0)&&dist(o,P)<26))S.bust=Math.max(0,S.bust-dt*2);
+ if(!P.car&&!copsOnFoot.some(o=>o.hp>0&&!o.crawl&&!(o.stun>0)&&dist(o,P)<18))S.bust=Math.max(0,S.bust-dt*2);
  // remove flagged cars
  for(let i=cars.length-1;i>=0;i--)if(cars[i].remove&&cars[i]!==P.car)cars.splice(i,1)
 }

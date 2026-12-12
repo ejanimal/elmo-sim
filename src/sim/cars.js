@@ -41,22 +41,44 @@ function aiStep(c,dt){
   else if(tileAt(t2x+DX[c.dir],t2y+DY[c.dir])!==0){c.dir=(c.dir+2)%4;c.v*=.3}}
  if(c.v<3&&!c.hit)c.stuck+=dt;else c.stuck=0;
 }
+/* Driving. A simple but honest car: the engine pulls hard from a stop and runs out of push near top speed,
+ brakes are stronger than the engine, and the car coasts down on its own. Steering is a bicycle model (the car
+ turns on a circle set by its wheelbase and how far the wheels are turned), the steering wheel eases in and
+ out rather than snapping, and the wheels turn less the faster you go, so the car is nimble in town and
+ steady at speed. The tyres grip sideways hard; the handbrake lets the back slide. */
+const WHEELBASE=13;
 function playerDrive(c,dt){
  const up=keys.w||keys.ArrowUp,dn=keys.s||keys.ArrowDown,lt=keys.a||keys.ArrowLeft,rt=keys.d||keys.ArrowRight,hb=keys[' '];
- const hx=Math.cos(c.a),hy=Math.sin(c.a);let fs=c.vx*hx+c.vy*hy;
- if(c.wreck||c.hp<=0){fs*=Math.exp(-2*dt)}
- else if(up&&!dn)fs+=(fs<0?420:235)*dt;else if(dn&&!up)fs-=(fs>0?430:140)*dt;else fs*=Math.exp(-.7*dt);
- fs=clamp(fs,-85,c.taxi?255:c.kind==='cop'?270:245);
- let lvx=c.vx-hx*(c.vx*hx+c.vy*hy),lvy=c.vy-hy*(c.vx*hx+c.vy*hy);
- const k=Math.exp(-(hb?1.5:7)*dt);lvx*=k;lvy*=k;
- if(hb)fs*=Math.exp(-1.2*dt);
- c.vx=hx*fs+lvx;c.vy=hy*fs+lvy;
- if(c.hp>0)c.a+=(((rt?1:0)-(lt?1:0))*dt*2.7*clamp(fs/90,-1,1))*(hb?1.5:1);
- const r=10;
- let nx=c.x+c.vx*dt;if(!hitsWorld(nx,c.y,r))c.x=nx;else{wallHit(c,Math.abs(c.vx));c.vx*=-.3;c.vy*=.8}
- let ny=c.y+c.vy*dt;if(!hitsWorld(c.x,ny,r))c.y=ny;else{wallHit(c,Math.abs(c.vy));c.vy*=-.3;c.vx*=.8}
- c.fs=fs;c.v=Math.hypot(c.vx,c.vy);
+ const top=c.taxi?240:c.kind==='cop'?265:235,hx=Math.cos(c.a),hy=Math.sin(c.a);
+ let fs=c.vx*hx+c.vy*hy,ls=-c.vx*hy+c.vy*hx;          // forward and sideways speed
+ const fs0=fs,broken=c.wreck||c.hp<=0;
+ if(broken)fs*=Math.exp(-2*dt);
+ else if(up&&!dn)fs+=fs<-5?520*dt:250*(1-Math.pow(Math.max(0,fs)/top,2))*dt+(fs<20?60*dt:0);
+ else if(dn&&!up)fs-=fs>5?480*dt:150*(1-Math.pow(Math.max(0,-fs)/85,2))*dt;
+ else{const slow=(16+Math.abs(fs)*.22)*dt;fs=Math.abs(fs)<=slow?0:fs-Math.sign(fs)*slow}   // rolling and air drag
+ if(hb)fs*=Math.exp(-1.6*dt);
+ const steerIn=broken?0:(rt?1:0)-(lt?1:0);
+ c.steer=(c.steer||0)+(steerIn-(c.steer||0))*Math.min(1,dt*(steerIn?5:9));
+ const maxSteer=.55/(1+Math.pow(Math.abs(fs)/45,1.5));                      // less lock at speed
+ const yaw=fs/WHEELBASE*Math.tan(c.steer*maxSteer)*(hb?1.4:1);
+ const a0=c.a;c.a+=yaw*dt;if(carHitsWorld(c.x,c.y,c.a)&&!carHitsWorld(c.x,c.y,a0))c.a=a0;   // can't turn into a wall
+ // the body turns first and the velocity follows through the tyres' grip, so a fast turn carries a little slip
+ // (and a handbrake turn a lot)
+ const vx=hx*fs-hy*ls,vy=hy*fs+hx*ls,nhx=Math.cos(c.a),nhy=Math.sin(c.a);
+ fs=vx*nhx+vy*nhy;ls=-vx*nhy+vy*nhx;
+ const grip=hb?1.1:9-Math.min(3,Math.abs(fs)/90);ls*=Math.exp(-grip*dt);
+ c.vx=nhx*fs-nhy*ls;c.vy=nhy*fs+nhx*ls;
+ c.yr=yaw;c.acc=(fs-fs0)/Math.max(dt,1e-4);                                 // for the body roll and pitch (render/sync.js)
+ // walls: the car's corners are checked; hitting one kills the speed into it and keeps some of the slide along it
+ const stuck=carHitsWorld(c.x,c.y,c.a);
+ const nx=c.x+c.vx*dt;if(stuck||!carHitsWorld(nx,c.y,c.a))c.x=nx;else{wallHit(c,Math.abs(c.vx));c.vx*=-.15;c.vy*=.85}
+ const ny=c.y+c.vy*dt;if(stuck||!carHitsWorld(c.x,ny,c.a))c.y=ny;else{wallHit(c,Math.abs(c.vy));c.vy*=-.15;c.vx*=.85}
+ c.fs=c.vx*Math.cos(c.a)+c.vy*Math.sin(c.a);c.v=Math.hypot(c.vx,c.vy);
 }
+// Is any corner (or the middle of the nose or tail) of a car at (x, y) facing a inside a building or the river?
+function carHitsWorld(x,y,a){const ca=Math.cos(a),sa=Math.sin(a);
+ for(const [f,s] of [[10,5],[10,-5],[-10,5],[-10,-5],[10,0],[-10,0]])if(solidAt(x+ca*f-sa*s,y+sa*f+ca*s))return true;
+ return false}
 function wallHit(c,s){if(s<55)return;c.hp-=s*.1;addShake(s/60);thump(Math.min(.5,s/300));puff(c.x,c.y,6,'#ffd27a',90,.35)}
 function hurtCar(c,d,byPlayer){if(c.wreck)return;c.hp-=d;if(c.hp<=0&&!c.burn){c.burn=3.4;c.hit=999;if(byPlayer)crime(2,c.x,c.y)}}
 function explode(c){c.wreck=true;c.wreckT=70;c.burn=0;c.v=0;c.vx=c.vy=0;puff(c.x,c.y,40,'#ffb347',260,.9);puff(c.x,c.y,26,'#333',120,1.6,-20);addShake(14);thump(.9);burst(90,.6,'sawtooth',.4,.3);
@@ -84,7 +106,8 @@ function enterCar(c){
  if(P.car||c.wreck||c.hp<=0)return;
  if(c.kind==='ai'||c.kind==='cop'){ // carjack
   if(c.kind==='cop'){crime(3,c.x,c.y);addWanted(1.4,'STOLE A COP CAR')}
-  else if(!c.parked){const q=mkPed(c.x+DY[c.dir]*14,c.y-DX[c.dir]*14);q.state='flee';q.threat={x:c.x,y:c.y};q.t=0;q.brave=.2;peds.push(q);say_(q,'My car!');crime(2,c.x,c.y,q);addWanted(.7,'CARJACKING')}
+  else{if(!c.parked){const q=mkPed(c.x+DY[c.dir]*14,c.y-DX[c.dir]*14);q.state='flee';q.threat={x:c.x,y:c.y};q.t=0;q.brave=.2;peds.push(q);say_(q,'My car!');crime(1,c.x,c.y,q)}
+   noteTheft(c.x,c.y)}   // one stolen car is nothing to the police; many are (sim/crime.js)
   c.kind=c.kind==='cop'?'cop':'mine';c.mode='';c.hit=0;c.vx=DX[c.dir]*c.v;c.vy=DY[c.dir]*c.v;c.a=Math.atan2(c.vy||DY[c.dir],c.vx||DX[c.dir])}
  P.car=c;c.fs=0;if(S.wanted>0)S.desc={veh:c.id,outfit:P.outfit};
  if(story.step<=1)setStep(2)}
