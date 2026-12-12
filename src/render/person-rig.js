@@ -90,4 +90,11 @@ function crowdPose(B,u,who,dt,idle){
    L(B.thL.rotation,0,0,1.45);Z(B.shL.rotation,-1.5);Z(B.ftL.rotation,.05);L(B.thR.rotation,0,0,-.15);Z(B.shR.rotation,-1.45);Z(B.ftR.rotation,.9);
    L(B.spine.rotation,0,0,-.45);L(B.uaL.rotation,0,0,.9);L(B.uaR.rotation,0,0,1.0);Z(B.faL.rotation,.3);Z(B.faR.rotation,.35);head(-.3);break;
   case'handsup':L(B.uaL.rotation,.45,0,2.35);L(B.uaR.rotation,-.45,0,2.35);Z(B.faL.rotation,1.05);Z(B.faR.rotation,1.05);L(B.chest.rotation,0,0,0);break;
+  case'fists':{   // fighting stance, fists up; who.swing (1 to 0) throws a punch with one arm (who.side)
+   B.root.position.y+=(6.15-B.root.position.y)*w;legs(.28,-.55,.27);L(B.spine.rotation,0,0,-.12);L(B.chest.rotation,0,.3,0);head(-.1);
+   L(B.uaR.rotation,-.2,0,.75);Z(B.faR.rotation,1.95);L(B.uaL.rotation,.2,0,.85);Z(B.faL.rotation,2);
+   const q=1-(who.swing||0);if(who.swing>0){let e=q<.35?q/.35:Math.max(0,1-(q-.35)/.65);e=e*e*(3-2*e);const R=who.side===1,ua=R?B.uaR:B.uaL,fa=R?B.faR:B.faL;
+    ua.rotation.z+=(1.5-ua.rotation.z)*e*w;ua.rotation.x*=1-e;fa.rotation.z+=(.1-fa.rotation.z)*e*w;B.chest.rotation.y+=(R?.45:-.45)*e*w;B.spine.rotation.z-=.12*e*w}
+   break}
+  case'carry':L(B.uaL.rotation,0,0,.45);L(B.uaR.rotation,0,0,.45);Z(B.faL.rotation,.7);Z(B.faR.rotation,.7);L(B.spine.rotation,0,0,.05);break;
   case'hail':L(B.uaR.rotation,0,0,2.75);Z(B.faR.rotation,.35+.3*Math.sin(t*9));Z(B.haR.rotation,0);break}}

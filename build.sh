@@ -23,6 +23,8 @@ FILES=(
   sim/cars.js
   sim/peds.js
   sim/pedmind.js
+  sim/bodies.js
+  sim/gangs.js
   sim/crime.js
   sim/story.js
   sim/weapons.js
@@ -48,6 +50,7 @@ FILES=(
   render/sync.js
   render/interiors.js
   render/jobs.js
+  render/bodies.js
   render/sky-post.js
   render/atmos.js
   render/perf.js

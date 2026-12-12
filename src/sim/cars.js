@@ -16,7 +16,7 @@ function decide(c,tx,ty){const cand=[],ld=laneDirs(tx,ty),ahead=d=>tileAt(tx+DX[
  if(ld.includes(c.dir)&&ahead(c.dir))cand.push(c.dir);
  for(const t of [(c.dir+1)%4,(c.dir+3)%4])if(ld.includes(t)&&ahead(t))cand.push(t);
  if(!cand.length)return(c.dir+2)%4;
- if(c.kind==='cop'&&c.tgt&&(c.mode==='chase'||c.mode==='respond')){let best=cand[0],bd=1e9;for(const d of cand){const dd=Math.hypot(tx+DX[d]-c.tgt.x/T,ty+DY[d]-c.tgt.y/T);if(dd<bd){bd=dd;best=d}}return best}
+ if((c.kind==='cop'||c.kind==='ems')&&c.tgt&&(c.mode==='chase'||c.mode==='respond')){let best=cand[0],bd=1e9;for(const d of cand){const dd=Math.hypot(tx+DX[d]-c.tgt.x/T,ty+DY[d]-c.tgt.y/T);if(dd<bd){bd=dd;best=d}}return best}
  if(cand.includes(c.dir)&&Math.random()<.55)return c.dir;return pick(cand)}
 function copSees(c){if(hiddenInside())return false;const d=dist(c,P);if(d>300)return false;if(d<80)return true;
  return P.car?S.desc.veh===P.car.id:(S.desc.veh===0&&S.desc.outfit===P.outfit)}
@@ -25,7 +25,7 @@ function aiStep(c,dt){
  const cop=c.kind==='cop';
  if(c.mode==='block'){c.v=0;return}
  if(c.hit>0){c.hit-=dt;c.v=Math.max(0,c.v-320*dt);return}
- let maxv=cop?(c.mode==='chase'?182:c.mode==='respond'?145:c.mode==='search'?90:70):(c.taxi?76:66)+c.spd;
+ let maxv=c.kind==='ems'?(dist(c,c.tgt||c)<200?50:115):cop?(c.mode==='chase'?182:c.mode==='respond'?145:c.mode==='search'?90:70):(c.taxi?76:66)+c.spd;
  // look ahead for traffic, people and the player
  let want=maxv;const hx=DX[c.dir],hy=DY[c.dir];
  const chk=(o,r)=>{const dx=o.x-c.x,dy=o.y-c.y,f=dx*hx+dy*hy,sd=Math.abs(dx*hy-dy*hx);if(f>0&&f<52&&sd<r)want=Math.min(want,f<28?0:want*.35)};
@@ -100,12 +100,12 @@ function wallHit(c,nx,ny,tx,ty){const p=carWallPoint(tx,ty,c.a)||[c.x,c.y],m=car
  c.vx+=J*nx/m;c.vy+=J*ny/m;c.spin=(c.spin||0)+(rx*J*ny-ry*J*nx)/I;
  const vt=c.vx*-ny+c.vy*nx;c.vx-=(-ny)*vt*.15;c.vy-=nx*vt*.15;                 // scraping along the wall
  const s=-vn;if(s<40)return;
- c.hp-=(s-40)*.14;addDent(c,p[0],p[1],s/70);addShake(Math.min(14,s/22));thump(Math.min(.6,s/250));
+ c.hp-=(s-40)*.14;addDent(c,p[0],p[1],s/70);crashFX(c,p[0],p[1],s);if(c===P.car&&s>150)S.slow=Math.max(S.slow||0,.8);addShake(Math.min(14,s/22));thump(Math.min(.6,s/250));
  puff(p[0],p[1],Math.min(16,4+s/14),'#ffd27a',90,.35);if(s>120)puff(p[0],p[1],10,'#cfe6ff',70,.6)}
 function hurtCar(c,d,byPlayer){if(c.wreck)return;c.hp-=d;if(c.hp<=0&&!c.burn){c.burn=3.4;c.hit=999;if(byPlayer)crime(2,c.x,c.y)}}
 function explode(c){c.wreck=true;c.wreckT=70;c.burn=0;c.v=0;c.vx=c.vy=0;puff(c.x,c.y,40,'#ffb347',260,.9);puff(c.x,c.y,26,'#333',120,1.6,-20);addShake(14);thump(.9);burst(90,.6,'sawtooth',.4,.3);
  decals.push({x:c.x,y:c.y,r:30,t:60});
- for(const p of peds)if(p.state!=='dead'&&dist(p,c)<80){p.hp-=60;markHit(p,Math.atan2(p.y-c.y,p.x-c.x),1.4);if(p.hp<=0){p.state='dead';bodyDown(p)}else if(p.state!=='crawl'){p.state='down';p.down=4}}
+ for(const p of peds)if(p.state!=='dead'&&dist(p,c)<80){p.hp-=60;markHit(p,Math.atan2(p.y-c.y,p.x-c.x),1.4);p.hp=0;p.state='dead';bodyDown(p)}
  for(const o of cars)if(o!==c&&dist(o,c)<70){hurtCar(o,35,P.car===c);const k=Math.atan2(o.y-c.y,o.x-c.x),f=(70-dist(o,c))*3.2,[vx,vy]=carVel(o);   // the blast throws nearby cars
   if(o===P.car){o.vx+=Math.cos(k)*f;o.vy+=Math.sin(k)*f;o.spin=(o.spin||0)+rnd(-2,2)}else knock(o,vx+Math.cos(k)*f,vy+Math.sin(k)*f,rnd(-3,3))}
  if(dist(P,c)<75&&!P.car&&!P.inside)P.hp-=45;
@@ -149,6 +149,40 @@ function slideCar(c,dt){const sp=Math.hypot(c.vx,c.vy);
 function addDent(c,px,py,depth){const ca=Math.cos(c.a),sa=Math.sin(c.a),dx=px-c.x,dy=py-c.y;
  (c.dents||(c.dents=[])).push({f:clamp(dx*ca+dy*sa,-CAR_HL,CAR_HL),s:clamp(-dx*sa+dy*ca,-CAR_HW,CAR_HW),d:Math.min(3.2,depth)});
  if(c.dents.length>24)c.dents.shift()}
+// A hard hit breaks glass and tears panels off. sp: how fast the two came together at the point of contact.
+// c.glass: each window ('front', 'back', 'sideP', 'sideN': the car's +z and -z sides) 1 cracked, 2 smashed out.
+// c.lost: panels torn off ('hood', 'bumperF', 'bumperB', 'doorP', 'doorN'), which fly off as carBits.
+// c.gv counts the changes, so render/sync.js knows to repaint the body.
+const carBits=[];
+function crashFX(c,px,py,sp){if(sp<70)return;
+ const ca=Math.cos(c.a),sa=Math.sin(c.a),dx=px-c.x,dy=py-c.y,f=dx*ca+dy*sa,s=-dx*sa+dy*ca;
+ const zone=Math.abs(f)/CAR_HL>Math.abs(s)/CAR_HW?(f>0?'front':'back'):(s>0?'sideP':'sideN');
+ const G=c.glass||(c.glass={}),lvl=sp>105?2:1;let ch=false;
+ if((G[zone]||0)<lvl){G[zone]=lvl;ch=true}
+ if(sp>105&&!G.front){G.front=1;ch=true}                     // the windshield cracks from the shock
+ if(ch){puff(px,py,lvl===2?18:7,'#dff2ff',lvl===2?120:50,.8);glassSound(lvl===2?1:.5)}
+ if(sp>150){const L=c.lost||(c.lost=[]);
+  const part=zone==='front'?(L.includes('hood')?'bumperF':'hood'):zone==='back'?'bumperB':zone==='sideP'?'doorP':'doorN';
+  if(!L.includes(part)){L.push(part);ch=true;throwBit(c,part,sp);if(part[0]==='d')G[zone]=2}}
+ if(ch)c.gv=(c.gv||0)+1}
+function glassSound(v){burst(3600,.09,'triangle',.05*v,1.7);burst(5200,.14,'sine',.035*v,.6);burst(2400,.2,'square',.02*v,1.3)}
+// A torn-off panel: thrown out from where it was, tumbling, bouncing and sliding to a stop on the road.
+function throwBit(c,part,sp){const ca=Math.cos(c.a),sa=Math.sin(c.a),[vx,vy]=carVel(c);
+ const door=part[0]==='d',out=part==='doorP'?1:-1,lf=part==='hood'?6:part==='bumperF'?CAR_HL:part==='bumperB'?-CAR_HL:0,ls=door?out*CAR_HW:0;
+ const nx=door?-sa*out:ca*Math.sign(lf),ny=door?ca*out:sa*Math.sign(lf),k=sp*rnd(.3,.55);
+ carBits.push({car:c,part,x:c.x+ca*lf-sa*ls,y:c.y+sa*lf+ca*ls,z:part==='hood'?7:4,vx:vx*.55+nx*k,vy:vy*.55+ny*k,vz:rnd(45,80)+sp*.15,
+  a:c.a,rx:door?-Math.PI/2:0,rz:0,wa:rnd(-5,5),wx:rnd(-9,9),wz:rnd(-7,7),t:0,rest:false});
+ if(carBits.length>30)carBits.shift()}
+function updateCarBits(dt){for(let i=carBits.length-1;i>=0;i--){const b=carBits[i];b.t+=dt;
+ if(b.t>150||dist(b,P)>1400){carBits.splice(i,1);continue}if(b.rest)continue;
+ b.vz-=150*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.a+=b.wa*dt;b.rx+=b.wx*dt;b.rz+=b.wz*dt;
+ if(solidAt(b.x,b.y)){b.x-=b.vx*dt;b.y-=b.vy*dt;b.vx*=-.3;b.vy*=-.3}
+ if(b.z>.5)continue;b.z=.5;
+ if(b.vz<-30){b.vz*=-.3;b.vx*=.6;b.vy*=.6;b.wx*=.45;b.wz*=.45;b.wa*=.5;thump(Math.min(.22,-b.vz/500));puff(b.x,b.y,4,'#ffd27a',40,.25);continue}
+ // sliding on the ground: friction, and it settles flat on one face
+ const k=Math.exp(-dt*3.5);b.vz=0;b.vx*=k;b.vy*=k;b.wa*=k;b.wx=b.wz=0;
+ const flat=v=>v+(Math.round(v/Math.PI)*Math.PI-v)*Math.min(1,dt*8);b.rx=flat(b.rx);b.rz=flat(b.rz);
+ if(Math.hypot(b.vx,b.vy)<1.5)b.rest=true}}
 function carCollisions(dt){
  for(let i=0;i<cars.length;i++){const a=cars[i];if(a.wreck&&a.wreckT<=0)continue;
   for(let j=i+1;j<cars.length;j++){const b=cars[j];if(b.wreck&&b.wreckT<=0)continue;
@@ -180,7 +214,8 @@ function carCollisions(dt){
     else c.v=Math.max(0,c.v-J/carMass(c)*.8)}                             // a nudge in traffic: just slows it
    // damage, sound, sparks, glass and dents scale with how hard it was
    if(J>14){const dmg=(J-14)*.32;hurtCar(a,dmg*mb/(ma+mb)*2,pb);hurtCar(b,dmg*ma/(ma+mb)*2,pa);
-    addDent(a,px,py,J/30);addDent(b,px,py,J/30);
+    addDent(a,px,py,J/30);addDent(b,px,py,J/30);crashFX(a,px,py,-vn);crashFX(b,px,py,-vn);
+    if((pa||pb)&&-vn>150)S.slow=Math.max(S.slow||0,.8);       // a big one: a moment of slow motion
     thump(Math.min(.7,J/120));if(pa||pb)addShake(Math.min(14,J/9));
     puff(px,py,Math.min(18,4+J/6),'#ffd27a',60+J,.3);if(J>45)puff(px,py,Math.min(16,J/6),'#cfe6ff',40+J*.6,.6);
     if(J>70&&(pa||pb))burst(180,.25,'sawtooth',.08,.3);

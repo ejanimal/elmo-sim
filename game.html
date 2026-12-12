@@ -108,7 +108,7 @@ padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-
 <div id="start"><div class="card">
 <h1>CRIMSON<br><em>CITY</em></h1>
 <p>You are Rook, a courier with a bad reputation, a good memory for streets, and a pigeon named Pidge who talks too much. New York never forgets a face. Neither do its people.</p>
-<div class="keys"><div><kbd>WASD</kbd>move / drive</div><div><kbd>SHIFT</kbd>sprint</div><div><kbd>E</kbd>car, door, counter</div><div><kbd>SPACE</kbd>handbrake</div><div><kbd>CLICK / J</kbd>punch / shoot</div><div><kbd>1–6</kbd>fists, stun, guns</div><div><kbd>R</kbd>reload</div><div><kbd>B</kbd>gun shop (orange sign)</div><div><kbd>F</kbd>help someone up</div><div><kbd>H</kbd>taxi duty (in a taxi)</div><div><kbd>Y</kbd>weather</div><div><kbd>M</kbd>sound on / off</div><div><kbd>T</kbd>settings / graphics</div><div><kbd>G</kbd>swap jacket</div><div><kbd>Q / C</kbd>turn camera</div><div><kbd>R-DRAG</kbd>look around</div><div><kbd>WHEEL</kbd>zoom</div><div><kbd>O</kbd>graphics auto / high / medium / low</div><div><kbd>P</kbd>performance numbers</div></div>
+<div class="keys"><div><kbd>WASD</kbd>move / drive</div><div><kbd>SHIFT</kbd>sprint</div><div><kbd>E</kbd>car, door, counter</div><div><kbd>SPACE</kbd>handbrake</div><div><kbd>CLICK / J</kbd>punch / shoot</div><div><kbd>1–6</kbd>fists, stun, guns</div><div><kbd>R</kbd>reload</div><div><kbd>B</kbd>gun shop (orange sign)</div><div><kbd>H</kbd>taxi duty (in a taxi)</div><div><kbd>Y</kbd>weather</div><div><kbd>M</kbd>sound on / off</div><div><kbd>T</kbd>settings / graphics</div><div><kbd>G</kbd>swap jacket</div><div><kbd>Q / C</kbd>turn camera</div><div><kbd>R-DRAG</kbd>look around</div><div><kbd>WHEEL</kbd>zoom</div><div><kbd>O</kbd>graphics auto / high / medium / low</div><div><kbd>P</kbd>performance numbers</div></div>
 <button id="go" type="button">START NIGHT SHIFT</button>
 </div></div>
 </div>
@@ -321,7 +321,7 @@ function decide(c,tx,ty){const cand=[],ld=laneDirs(tx,ty),ahead=d=>tileAt(tx+DX[
  if(ld.includes(c.dir)&&ahead(c.dir))cand.push(c.dir);
  for(const t of [(c.dir+1)%4,(c.dir+3)%4])if(ld.includes(t)&&ahead(t))cand.push(t);
  if(!cand.length)return(c.dir+2)%4;
- if(c.kind==='cop'&&c.tgt&&(c.mode==='chase'||c.mode==='respond')){let best=cand[0],bd=1e9;for(const d of cand){const dd=Math.hypot(tx+DX[d]-c.tgt.x/T,ty+DY[d]-c.tgt.y/T);if(dd<bd){bd=dd;best=d}}return best}
+ if((c.kind==='cop'||c.kind==='ems')&&c.tgt&&(c.mode==='chase'||c.mode==='respond')){let best=cand[0],bd=1e9;for(const d of cand){const dd=Math.hypot(tx+DX[d]-c.tgt.x/T,ty+DY[d]-c.tgt.y/T);if(dd<bd){bd=dd;best=d}}return best}
  if(cand.includes(c.dir)&&Math.random()<.55)return c.dir;return pick(cand)}
 function copSees(c){if(hiddenInside())return false;const d=dist(c,P);if(d>300)return false;if(d<80)return true;
  return P.car?S.desc.veh===P.car.id:(S.desc.veh===0&&S.desc.outfit===P.outfit)}
@@ -330,7 +330,7 @@ function aiStep(c,dt){
  const cop=c.kind==='cop';
  if(c.mode==='block'){c.v=0;return}
  if(c.hit>0){c.hit-=dt;c.v=Math.max(0,c.v-320*dt);return}
- let maxv=cop?(c.mode==='chase'?182:c.mode==='respond'?145:c.mode==='search'?90:70):(c.taxi?76:66)+c.spd;
+ let maxv=c.kind==='ems'?(dist(c,c.tgt||c)<200?50:115):cop?(c.mode==='chase'?182:c.mode==='respond'?145:c.mode==='search'?90:70):(c.taxi?76:66)+c.spd;
  // look ahead for traffic, people and the player
  let want=maxv;const hx=DX[c.dir],hy=DY[c.dir];
  const chk=(o,r)=>{const dx=o.x-c.x,dy=o.y-c.y,f=dx*hx+dy*hy,sd=Math.abs(dx*hy-dy*hx);if(f>0&&f<52&&sd<r)want=Math.min(want,f<28?0:want*.35)};
@@ -405,12 +405,12 @@ function wallHit(c,nx,ny,tx,ty){const p=carWallPoint(tx,ty,c.a)||[c.x,c.y],m=car
  c.vx+=J*nx/m;c.vy+=J*ny/m;c.spin=(c.spin||0)+(rx*J*ny-ry*J*nx)/I;
  const vt=c.vx*-ny+c.vy*nx;c.vx-=(-ny)*vt*.15;c.vy-=nx*vt*.15;                 // scraping along the wall
  const s=-vn;if(s<40)return;
- c.hp-=(s-40)*.14;addDent(c,p[0],p[1],s/70);addShake(Math.min(14,s/22));thump(Math.min(.6,s/250));
+ c.hp-=(s-40)*.14;addDent(c,p[0],p[1],s/70);crashFX(c,p[0],p[1],s);if(c===P.car&&s>150)S.slow=Math.max(S.slow||0,.8);addShake(Math.min(14,s/22));thump(Math.min(.6,s/250));
  puff(p[0],p[1],Math.min(16,4+s/14),'#ffd27a',90,.35);if(s>120)puff(p[0],p[1],10,'#cfe6ff',70,.6)}
 function hurtCar(c,d,byPlayer){if(c.wreck)return;c.hp-=d;if(c.hp<=0&&!c.burn){c.burn=3.4;c.hit=999;if(byPlayer)crime(2,c.x,c.y)}}
 function explode(c){c.wreck=true;c.wreckT=70;c.burn=0;c.v=0;c.vx=c.vy=0;puff(c.x,c.y,40,'#ffb347',260,.9);puff(c.x,c.y,26,'#333',120,1.6,-20);addShake(14);thump(.9);burst(90,.6,'sawtooth',.4,.3);
  decals.push({x:c.x,y:c.y,r:30,t:60});
- for(const p of peds)if(p.state!=='dead'&&dist(p,c)<80){p.hp-=60;markHit(p,Math.atan2(p.y-c.y,p.x-c.x),1.4);if(p.hp<=0){p.state='dead';bodyDown(p)}else if(p.state!=='crawl'){p.state='down';p.down=4}}
+ for(const p of peds)if(p.state!=='dead'&&dist(p,c)<80){p.hp-=60;markHit(p,Math.atan2(p.y-c.y,p.x-c.x),1.4);p.hp=0;p.state='dead';bodyDown(p)}
  for(const o of cars)if(o!==c&&dist(o,c)<70){hurtCar(o,35,P.car===c);const k=Math.atan2(o.y-c.y,o.x-c.x),f=(70-dist(o,c))*3.2,[vx,vy]=carVel(o);   // the blast throws nearby cars
   if(o===P.car){o.vx+=Math.cos(k)*f;o.vy+=Math.sin(k)*f;o.spin=(o.spin||0)+rnd(-2,2)}else knock(o,vx+Math.cos(k)*f,vy+Math.sin(k)*f,rnd(-3,3))}
  if(dist(P,c)<75&&!P.car&&!P.inside)P.hp-=45;
@@ -454,6 +454,40 @@ function slideCar(c,dt){const sp=Math.hypot(c.vx,c.vy);
 function addDent(c,px,py,depth){const ca=Math.cos(c.a),sa=Math.sin(c.a),dx=px-c.x,dy=py-c.y;
  (c.dents||(c.dents=[])).push({f:clamp(dx*ca+dy*sa,-CAR_HL,CAR_HL),s:clamp(-dx*sa+dy*ca,-CAR_HW,CAR_HW),d:Math.min(3.2,depth)});
  if(c.dents.length>24)c.dents.shift()}
+// A hard hit breaks glass and tears panels off. sp: how fast the two came together at the point of contact.
+// c.glass: each window ('front', 'back', 'sideP', 'sideN': the car's +z and -z sides) 1 cracked, 2 smashed out.
+// c.lost: panels torn off ('hood', 'bumperF', 'bumperB', 'doorP', 'doorN'), which fly off as carBits.
+// c.gv counts the changes, so render/sync.js knows to repaint the body.
+const carBits=[];
+function crashFX(c,px,py,sp){if(sp<70)return;
+ const ca=Math.cos(c.a),sa=Math.sin(c.a),dx=px-c.x,dy=py-c.y,f=dx*ca+dy*sa,s=-dx*sa+dy*ca;
+ const zone=Math.abs(f)/CAR_HL>Math.abs(s)/CAR_HW?(f>0?'front':'back'):(s>0?'sideP':'sideN');
+ const G=c.glass||(c.glass={}),lvl=sp>105?2:1;let ch=false;
+ if((G[zone]||0)<lvl){G[zone]=lvl;ch=true}
+ if(sp>105&&!G.front){G.front=1;ch=true}                     // the windshield cracks from the shock
+ if(ch){puff(px,py,lvl===2?18:7,'#dff2ff',lvl===2?120:50,.8);glassSound(lvl===2?1:.5)}
+ if(sp>150){const L=c.lost||(c.lost=[]);
+  const part=zone==='front'?(L.includes('hood')?'bumperF':'hood'):zone==='back'?'bumperB':zone==='sideP'?'doorP':'doorN';
+  if(!L.includes(part)){L.push(part);ch=true;throwBit(c,part,sp);if(part[0]==='d')G[zone]=2}}
+ if(ch)c.gv=(c.gv||0)+1}
+function glassSound(v){burst(3600,.09,'triangle',.05*v,1.7);burst(5200,.14,'sine',.035*v,.6);burst(2400,.2,'square',.02*v,1.3)}
+// A torn-off panel: thrown out from where it was, tumbling, bouncing and sliding to a stop on the road.
+function throwBit(c,part,sp){const ca=Math.cos(c.a),sa=Math.sin(c.a),[vx,vy]=carVel(c);
+ const door=part[0]==='d',out=part==='doorP'?1:-1,lf=part==='hood'?6:part==='bumperF'?CAR_HL:part==='bumperB'?-CAR_HL:0,ls=door?out*CAR_HW:0;
+ const nx=door?-sa*out:ca*Math.sign(lf),ny=door?ca*out:sa*Math.sign(lf),k=sp*rnd(.3,.55);
+ carBits.push({car:c,part,x:c.x+ca*lf-sa*ls,y:c.y+sa*lf+ca*ls,z:part==='hood'?7:4,vx:vx*.55+nx*k,vy:vy*.55+ny*k,vz:rnd(45,80)+sp*.15,
+  a:c.a,rx:door?-Math.PI/2:0,rz:0,wa:rnd(-5,5),wx:rnd(-9,9),wz:rnd(-7,7),t:0,rest:false});
+ if(carBits.length>30)carBits.shift()}
+function updateCarBits(dt){for(let i=carBits.length-1;i>=0;i--){const b=carBits[i];b.t+=dt;
+ if(b.t>150||dist(b,P)>1400){carBits.splice(i,1);continue}if(b.rest)continue;
+ b.vz-=150*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.a+=b.wa*dt;b.rx+=b.wx*dt;b.rz+=b.wz*dt;
+ if(solidAt(b.x,b.y)){b.x-=b.vx*dt;b.y-=b.vy*dt;b.vx*=-.3;b.vy*=-.3}
+ if(b.z>.5)continue;b.z=.5;
+ if(b.vz<-30){b.vz*=-.3;b.vx*=.6;b.vy*=.6;b.wx*=.45;b.wz*=.45;b.wa*=.5;thump(Math.min(.22,-b.vz/500));puff(b.x,b.y,4,'#ffd27a',40,.25);continue}
+ // sliding on the ground: friction, and it settles flat on one face
+ const k=Math.exp(-dt*3.5);b.vz=0;b.vx*=k;b.vy*=k;b.wa*=k;b.wx=b.wz=0;
+ const flat=v=>v+(Math.round(v/Math.PI)*Math.PI-v)*Math.min(1,dt*8);b.rx=flat(b.rx);b.rz=flat(b.rz);
+ if(Math.hypot(b.vx,b.vy)<1.5)b.rest=true}}
 function carCollisions(dt){
  for(let i=0;i<cars.length;i++){const a=cars[i];if(a.wreck&&a.wreckT<=0)continue;
   for(let j=i+1;j<cars.length;j++){const b=cars[j];if(b.wreck&&b.wreckT<=0)continue;
@@ -485,7 +519,8 @@ function carCollisions(dt){
     else c.v=Math.max(0,c.v-J/carMass(c)*.8)}                             // a nudge in traffic: just slows it
    // damage, sound, sparks, glass and dents scale with how hard it was
    if(J>14){const dmg=(J-14)*.32;hurtCar(a,dmg*mb/(ma+mb)*2,pb);hurtCar(b,dmg*ma/(ma+mb)*2,pa);
-    addDent(a,px,py,J/30);addDent(b,px,py,J/30);
+    addDent(a,px,py,J/30);addDent(b,px,py,J/30);crashFX(a,px,py,-vn);crashFX(b,px,py,-vn);
+    if((pa||pb)&&-vn>150)S.slow=Math.max(S.slow||0,.8);       // a big one: a moment of slow motion
     thump(Math.min(.7,J/120));if(pa||pb)addShake(Math.min(14,J/9));
     puff(px,py,Math.min(18,4+J/6),'#ffd27a',60+J,.3);if(J>45)puff(px,py,Math.min(16,J/6),'#cfe6ff',40+J*.6,.6);
     if(J>70&&(pa||pb))burst(180,.25,'sawtooth',.08,.3);
@@ -534,16 +569,15 @@ function updatePed(p,dt){
    if(!p.says&&Math.random()<dt*.12)say_(p,pick(['Help me...','Please... no...','Somebody help!']))}
   return}
  if(p.stagger>0){p.stagger-=dt;return}      // rocked by a punch
- if(p.state==='down'){p.down-=dt;if(p.down<=0){p.hp=Math.max(p.hp,15);
-  if(p.shot){p.shot=false;p.state='flee';p.t=0;say_(p,pick(['Don\'t shoot!','Help!','Aaah!']))}else p.state='walk'}return}
+ if(p.state==='down'){p.state='dead';bodyDown(p);return}   // nobody gets back up once they are down (an old state: dead now)
  // run over
- for(const c of cars){if(c.wreck||c.v<45)continue;if(Math.hypot(c.x-p.x,c.y-p.y)<12){p.hp-=c.v*.4;p.state=p.hp<=0?'dead':'down';p.down=5;p.vx=c.vx||DX[c.dir]*c.v;p.vy=c.vy||DY[c.dir]*c.v;markHit(p,Math.atan2(p.vy,p.vx),1.5);puff(p.x,p.y,6,'#a01828',60,.5);
-  if(c===P.car){crime(p.hp<=0?3:1.5,p.x,p.y,p)}else if(c.kind==='ai'){c.hit=1.5}}}
+ for(const c of cars){if(c.wreck||c.v<45)continue;if(Math.hypot(c.x-p.x,c.y-p.y)<12){p.hp=0;p.state='dead';p.vx=c.vx||DX[c.dir]*c.v;p.vy=c.vy||DY[c.dir]*c.v;markHit(p,Math.atan2(p.vy,p.vx),1.5);puff(p.x,p.y,6,'#a01828',60,.5);bodyDown(p);
+  if(c===P.car&&!p.gang){crime(3,p.x,p.y,p)}else if(c.kind==='ai'){c.hit=1.5}}}
  if(p.state==='down'||p.state==='dead')return;
  const near=dist(p,P);
  // greetings and memory
  const heat=S.heat[bk(p.x,p.y)]||0;
- if(near<70&&p.state==='walk'&&heat>=2&&p.know<1){p.know=1;say_(p,pick(['That is the courier from the news.','Lock the door, he is back.','Stay away from me.']));p.state='wary';p.t=4}
+ if(near<70&&p.state==='walk'&&heat>=2&&p.know<1&&!p.gang){p.know=1;say_(p,pick(['That is the courier from the news.','Lock the door, he is back.','Stay away from me.']));p.state='wary';p.t=4}
  if(p.state==='wary'){p.t-=dt;const ax=p.x-P.x,ay=p.y-P.y,d=Math.hypot(ax,ay)||1;pedMove(p,ax/d*p.spd*.7,ay/d*p.spd*.7,dt);if(p.t<=0)p.state='walk'}
  else if(p.state==='flee'){p.t+=dt;const ref=p.threat||P;const ax=p.x-ref.x,ay=p.y-ref.y,d=Math.hypot(ax,ay)||1;pedMove(p,ax/d*34,ay/d*34,dt);p.a=Math.atan2(ay,ax);
   if(p.call&&!p.phone&&p.t>1.5&&p.brave>.35&&!p.called){   // only for something worth calling about (p.call)
@@ -551,8 +585,8 @@ function updatePed(p,dt){
   if(p.t>8||dist(p,ref)>380){p.state='walk';p.t=0}}
  else if(p.state==='help'){p.t-=dt;if(p.t<=0)p.state='walk'}
  else{ // a calm person: going about their day (sim/pedmind.js)
-  pedThink(p,dt,near);
-  for(const o of events)if(o.t>0&&(o.kind==='shot'||o.kind==='boom')&&Math.hypot(o.x-p.x,o.y-p.y)<o.r){p.state='flee';p.t=0;p.call=true;p.threat={x:o.x,y:o.y}}}
+  if(p.gang){gangThink(p,dt,near)}else{pedThink(p,dt,near);   // gang members: sim/gangs.js
+  for(const o of events)if(o.t>0&&(o.kind==='shot'||o.kind==='boom')&&Math.hypot(o.x-p.x,o.y-p.y)<o.r){p.state='flee';p.t=0;p.call=true;p.threat={x:o.x,y:o.y}}}}
  // pushing apart
  if(p.act?.seat&&p.act.here)return;           // sitting on a bench: stays put
  for(const q of peds){if(q===p||q.state==='dead')continue;const dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy);if(d<8&&d>.01){pedMove(p,dx/d*14,dy/d*14,dt)}}
@@ -563,9 +597,10 @@ function updatePed(p,dt){
 function hurtPed(p,d,src,hit){if(p.state==='dead')return;p.hp-=d;
  const first=!hit||p.hitT!==S.time;   // the pellets of one shotgun blast are one crime
  if(hit){markHit(p,hit.a,hit.f);if(hit.zone)p.wound=true}else puff(p.x,p.y,5,'#a01828',60,.45);
+ if(hit&&p.hitF>=1.1&&p.state!=='crawl'&&p.state!=='dying')p.hp=Math.min(p.hp,0);   // knocked off their feet: they don't get back up
  if(p.hp<=0){
   if(p.state==='dying'){p.dyT=Math.min(p.dyT,.15);return}   // shot again while reeling: they go down now
-  p.sayT=0;p.says='';crime(3,p.x,p.y,p);
+  p.sayT=0;p.says='';if(!p.gang)crime(3,p.x,p.y,p);              // a gang member's death goes unreported (sim/gangs.js)
   if(p.state==='down'||p.state==='crawl'){p.state='dead';bodyDown(p);return}   // already on the ground
   p.state='dying';
   p.dyT=hit?(hit.zone==='head'?rnd(.05,.2):rnd(.45,1.1)*(1.3-Math.min(1,p.hitF*.5))):.05;
@@ -574,8 +609,8 @@ function hurtPed(p,d,src,hit){if(p.state==='dead')return;p.hp-=d;
  if(hit&&hit.zone==='leg'&&p.state!=='crawl'){       // the leg gives way: they fall forward, away from the shot, and crawl
   p.state='crawl';p.crawlT=0;p.a=hit.a;p.hitA=hit.a;p.threat=src||{x:P.x,y:P.y};say_(p,pick(['My leg!','Aaagh!','I can\'t walk!']))}
  else if(p.state==='crawl'){}
- else if(hit&&p.hitF>=1.1&&p.state!=='down'){p.state='down';p.down=rnd(2.2,3.6);p.shot=true}   // a heavy hit knocks them off their feet; they get up and run
  else if(p.state!=='down'){p.state='flee';p.t=0;p.call=true;p.threat=src||{x:P.x,y:P.y};if(hit)say_(p,pick(['Aagh!','I\'m hit!','Ow!']))}
+ if(p.gang){gangHurt(p);return}
  if(first&&(src===P||!src))crime(1.5,p.x,p.y,p)}
 // A shove from a shot carries a person a step or two (their own feet catch up in the animation).
 function stumble(o,dt){pedMove(o,o.kvx,o.kvy,dt);const k=Math.exp(-dt*4.5);o.kvx*=k;o.kvy*=k;if(Math.abs(o.kvx)+Math.abs(o.kvy)<.5)o.kvx=o.kvy=0}
@@ -596,8 +631,8 @@ function drip(o,dt,rate,smear){if(Math.random()>dt*rate)return;
    sit     take a free seat on a bench (BENCHES, laid out by render/furniture.js), maybe on the phone
    hang    lean on a wall, or join someone already hanging out and talk
  Friends walk side by side, sit together and talk in turns. People walk the sidewalks and cross at the corners,
- and they look both ways first (routeTo, roadClear). They stop to stare at a crash or a body and film it, help
- someone who was knocked down, jump out of the way of a car they see coming, put their hands up when you point
+ and they look both ways first (routeTo, roadClear). They stop to stare at a crash or a body and film it,
+ jump out of the way of a car they see coming, put their hands up when you point
  a gun at them, and turn their head to look at you when you walk past.
  Fields the renderer reads: p.pose ('sit', 'sitphone', 'text', 'talk', 'lean', 'browse', 'film', 'kneel', 'handsup', 'hail')
  (render/person-rig.js crowdPose), p.look ({x, y} to turn the head to), p.seatH (the seat height when sitting). */
@@ -780,13 +815,6 @@ function doAct(p,dt){
   else{p.a+=angDiff(p.a,Math.atan2(dy,dx))*Math.min(1,dt*4);p.pose=A.film?'film':null;
    if(!p.says&&Math.random()<dt*.15)say_(p,pick(LOOK_LINES))}
   p.look={x:A.x,y:A.y};if(A.t<=0)dropAct(p);return}
- if(A.k==='help'){              // someone knocked down: go and help them up
-  const o=pedById(A.id);if(!o||o.state!=='down'){dropAct(p);return}
-  const dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy);
-  if(d>7){pedMove(p,dx/d*p.spd*1.4,dy/d*p.spd*1.4,dt);p.a=Math.atan2(dy,dx);p.walk+=dt*p.spd*.4;return}
-  p.a=Math.atan2(dy,dx);p.pose='kneel';A.t-=dt;
-  if(A.t<=0){o.down=Math.min(o.down,.1);say_(o,pick(['Thanks...','I\'m okay. I\'m okay.']));say_(p,pick(['Take it easy.','You alright?']));dropAct(p)}
-  return}
  dropAct(p)}
 const n_=p=>p.need||(p.need={food:0,shop:0,rest:0,talk:0});
 // Walk beside the friend who leads; sit or stand with them when they stop.
@@ -869,16 +897,16 @@ function updateGuests(dt){
    const st=Math.min(sp*dt,d);g.x+=dx/d*st;g.y+=dy/d*st;g.a=Math.atan2(dy,dx)}}}
 
 // ---------- noticing what happens around them ----------
-// A crash or a body draws onlookers; someone knocked down gets a helping hand from a kind stranger.
+// A crash or a body draws onlookers, some of them filming it.
 function noticeTrouble(p,dt){
- if(p.act&&(p.act.k==='watch'||p.act.k==='help'))return;
+ if(p.act&&p.act.k==='watch')return;
  p.ntT=(p.ntT||rnd(0,1))-dt;if(p.ntT>0)return;p.ntT=1;
  if(p.brave<.4||p.act?.k==='errand'&&p.act.room)return;
  for(const o of events)if(o.kind==='crash'&&o.t>0&&Math.hypot(o.x-p.x,o.y-p.y)<o.r+120){watch(p,o.x,o.y,rnd(28,40),rnd(6,14));if(Math.random()<.5)say_(p,'Whoa!');return}
  for(const o of peds){if(o===p||dist(o,p)>170)continue;
-  if(o.state==='dead'||o.state==='crawl'){if(watchers(o.x,o.y)<4){watch(p,o.x,o.y,rnd(24,38),rnd(8,16));return}}
-  else if(o.state==='down'&&o.down>1.5&&p.brave>.6&&(S.heat[bk(p.x,p.y)]||0)<2&&!peds.some(q=>q.act?.k==='help'&&q.act.id===o.id)){
-   dropAct(p);p.act={k:'help',id:o.id,t:2.2};say_(p,pick(['Hey, you okay?','Hold on, I got you.']));return}}}
+  if(o.state==='dead'||o.state==='crawl'){if(watchers(o.x,o.y)<4){watch(p,o.x,o.y,rnd(24,38),rnd(8,16));return}}}
+ for(const b of corpses){if(b.carry||b.age>=BONES_AT||Math.abs(b.x-p.x)>170||Math.abs(b.y-p.y)>170)continue;   // a body lying there: somebody calls it in (sim/bodies.js)
+  if(!inAlley(b.x,b.y)){reportBody(b);if(watchers(b.x,b.y)<3){watch(p,b.x,b.y,rnd(24,36),rnd(8,16));return}}}}
 function watch(p,x,y,r,t){dropAct(p);p.act={k:'watch',x,y,r,t,film:Math.random()<.45}}
 function watchers(x,y){let n=0;for(const q of peds)if(q.act?.k==='watch'&&Math.abs(q.act.x-x)<5&&Math.abs(q.act.y-y)<5)n++;return n}
 // A real gun in your hand makes people uneasy; pointed at them, the hands go up. When it moves off them they
@@ -904,6 +932,143 @@ function dodgeCars(p,dt){
   p.kvx=sx*side*48;p.kvy=sy*side*48;p.a=Math.atan2(-vy,-vx);dropAct(p);say_(p,pick(['Hey!','Watch it!','Are you crazy?!']));return true}
  return false}
 
+/* ==== src/sim/bodies.js ==== */
+/* ======== the dead stay dead ========
+ Nobody who goes down gets back up. A few seconds after dying (once the fall has settled) a person moves from
+ `peds` (or `copsOnFoot`) to `corpses`, which keeps them where they fell however far away you go (up to CORPSE_MAX;
+ the oldest go first). Left alone, a body decays: render/bodies.js darkens it from DECAY_START and shows only bones
+ from BONES_AT (seconds of play).
+ A body in the open gets noticed (an onlooker stops by it, sim/pedmind.js; or it is reported with the killing):
+ then an ambulance comes a minute or two later (emsCalls). A paramedic and a police officer walk over, the
+ paramedic kneels by the body, then the two carry it to the ambulance on a stretcher and it drives away.
+ Nobody finds a body in an alley: those are left to rot. */
+const corpses=[],CORPSE_MAX=40,DECAY_START=600,BONES_AT=1800;
+const emsCalls=[];   // {body, t: seconds until the ambulance sets out, car, crew, phase}
+// Called each step for a dead person still in peds/copsOnFoot; returns true once they have been moved over.
+function settleBody(o,dt,cop){o.dd=(o.dd||0)+dt;if(o.dd<6)return false;
+ const b={id:cop?0:o.id,ref:o,cop,x:o.x,y:o.y,a:o.a,hitA:o.hitA,age:0,gone:false,reported:false,carry:null};
+ corpses.push(b);if(corpses.length>CORPSE_MAX){const old=corpses.find(c=>!c.carry);if(old)dropBody(old)}
+ if(!inAlley(b.x,b.y)&&(peds.some(p=>p.state!=='dead'&&!p.gang&&dist(p,b)<220)))reportBody(b);
+ return true}
+function inAlley(x,y){const b=blocks[blockIdx(y)*BW+blockIdx(x)];return!!b&&b.alley&&Math.floor(y/T)%BS===BS/2+1&&tileAt(Math.floor(x/T),Math.floor(y/T))===1}
+function reportBody(b){if(b.reported||b.age>=BONES_AT||inAlley(b.x,b.y))return;b.reported=true;emsCalls.push({body:b,t:rnd(50,120),phase:'wait',car:null,crew:[]})}
+function dropBody(b){b.gone=true;const i=corpses.indexOf(b);if(i>=0)corpses.splice(i,1)}
+function updateBodies(dt){
+ for(const b of corpses)b.age+=dt;
+ for(let i=emsCalls.length-1;i>=0;i--)if(emsStep(emsCalls[i],dt))emsCalls.splice(i,1)}
+// The paramedic and the officer (both drawn by render/bodies.js): {x, y, a, pose, role, walk}
+function crewMove(m,tx,ty,dt,sp){const dx=tx-m.x,dy=ty-m.y,d=Math.hypot(dx,dy);if(d<2)return true;
+ const s=Math.min(sp*dt,d);m.x+=dx/d*s;m.y+=dy/d*s;m.a=Math.atan2(dy,dx);return false}
+// One ambulance call. Returns true when it is over.
+function emsStep(E,dt){const b=E.body;
+ if(b.gone){if(E.car)E.car.remove=true;return true}
+ if(E.phase==='wait'){E.t-=dt;if(E.t>0)return false;
+  if(dist(b,P)>1000){dropBody(b);return true}                    // taken away while you were somewhere else
+  const c=spawnCar('ems',380,800);if(!c){E.t=5;return false}
+  c.mode='respond';c.tgt={x:b.x,y:b.y};E.car=c;E.phase='drive';E.t=90;return false}
+ const c=E.car;
+ if(!cars.includes(c)||c.wreck||c===P.car){   // the ambulance was wrecked or stolen: the crew walks off, the body stays
+  E.crew.length=0;if(b.carry){b.x=b.carry0.x;b.y=b.carry0.y;b.carry=null}b.reported=false;return true}
+ if(E.phase==='drive'){E.t-=dt;
+  if(dist(c,b)<85&&c.v<60){c.mode='block';c.v=0;E.phase='walk';
+   const side=Math.atan2(b.y-c.y,b.x-c.x);
+   E.crew=[{role:'medic',x:c.x+Math.cos(side)*8,y:c.y+Math.sin(side)*8,a:side,pose:null,walk:0,id:-1},
+    {role:'cop',x:c.x+Math.cos(side)*8-Math.sin(side)*6,y:c.y+Math.sin(side)*8+Math.cos(side)*6,a:side,pose:null,walk:0,id:-2}]}
+  else if(E.t<=0&&dist(c,P)>500){c.remove=true;dropBody(b);return true}   // never got through the traffic
+  return false}
+ const [md,cp]=E.crew,ha=b.hitA===undefined?b.a:b.hitA,hx=b.x+Math.cos(ha+Math.PI)*4,hy=b.y+Math.sin(ha+Math.PI)*4;
+ if(E.phase==='walk'){
+  const a1=crewMove(md,hx-Math.sin(ha)*5,hy+Math.cos(ha)*5,dt,16),a2=crewMove(cp,b.x+Math.sin(ha)*12,b.y-Math.cos(ha)*12,dt,14);
+  if(a2){cp.a=Math.atan2(b.y-cp.y,b.x-cp.x);cp.pose='lean'}
+  if(a1){E.phase='kneel';E.t=4;md.a=Math.atan2(b.y-md.y,b.x-md.x)}return false}
+ if(E.phase==='kneel'){md.pose='kneel';E.t-=dt;cp.pose='lean';cp.look={x:b.x,y:b.y};
+  if(E.t<=0){E.phase='carry';b.carry0={x:b.x,y:b.y};b.carry={x:b.x,y:b.y,a:0};md.pose=null;cp.pose=null;cp.look=null}return false}
+ if(E.phase==='carry'){
+  // the two carry the stretcher between them, the paramedic at the head end
+  const back={x:c.x-Math.cos(c.a)*18,y:c.y-Math.sin(c.a)*18},mid={x:(md.x+cp.x)/2,y:(md.y+cp.y)/2};
+  const done=crewMove(md,back.x,back.y,dt,11);const fa=Math.atan2(md.y-cp.y,md.x-cp.x),d=Math.hypot(md.x-cp.x,md.y-cp.y);
+  if(d>17)crewMove(cp,md.x-Math.cos(fa)*16,md.y-Math.sin(fa)*16,dt,13);md.pose='carry';cp.pose='carry';cp.a=fa;
+  b.carry={x:mid.x,y:mid.y,a:fa};b.x=mid.x;b.y=mid.y;
+  if(done){dropBody(b);E.crew.length=0;E.phase='leave';E.t=40;c.mode='respond';c.tgt={x:c.x+Math.cos(c.a)*3000,y:c.y+Math.sin(c.a)*3000};c.hit=0}
+  return false}
+ if(E.phase==='leave'){E.t-=dt;if(E.t<=0||dist(c,P)>900){c.remove=true;return true}}
+ return false}
+
+/* ==== src/sim/gangs.js ==== */
+/* ======== gangs in the alleys ========
+ Some alleys are a gang's turf (turfs, fixed for the city). A crew of 3-5 hangs out there some of the time, not
+ always: whether they are around is rolled again every few minutes. Walk into the alley, or up to them, and they
+ warn you off; stay, or hit one of them, and the whole crew fights you with their fists. One of them may carry a
+ pistol, and pulls it once guns come out. Gang fights are their own business: nobody calls the police about them
+ (sim/peds.js and sim/weapons.js skip crime() for a gang member, p.gang), and a gang member never calls 911.
+ Gang members are ordinary peds with p.gang = their turf; updatePed hands them to gangThink. */
+const GANGS=[{name:'VIPERS',col:'#2f9a4a'},{name:'JACKALS',col:'#c8342c'},{name:'NINES',col:'#7a4ac8'}];
+const turfs=(()=>{const r=rng(4242),list=[];
+ for(const b of blocks){if(!b.alley||r()>.4)continue;
+  const y=(b.bj*BS+BS/2+1)*T+T/2,x0=(b.bi*BS+3)*T,x1=(b.bi*BS+BS-1)*T;
+  list.push({b,x0,x1,y,gang:GANGS[(b.bi+b.bj*3)%GANGS.length],here:r()<.55,rollT:r()*200,crew:[],mode:'idle',warnT:0,guns:false})}
+ return list})();
+const GANG_WARN=['You lost, courier?','Wrong alley, man.','Turn around. Now.','This ain\'t your street.','Keep walking.'];
+const GANG_FIGHT=['Get him!','You asked for it!','Wrong move!','Run his pockets!'];
+function turfDist(t,x,y){const cx=clamp(x,t.x0,t.x1);return Math.hypot(x-cx,y-t.y)}
+function updateGangs(dt){
+ if(P.hurtT>0)P.hurtT-=dt;
+ for(const t of turfs){
+  t.crew=t.crew.filter(p=>peds.includes(p)&&p.state!=='dead'&&p.state!=='dying');
+  t.rollT-=dt;if(t.rollT<=0){t.rollT=rnd(150,300);if(!t.crew.length&&t.mode==='idle')t.here=Math.random()<.55}
+  const d=turfDist(t,P.x,P.y),on=!P.car&&!P.inside;
+  if(t.here&&!t.crew.length&&d<450&&t.mode==='idle'&&!t.spawned)spawnCrew(t);
+  if(d>700){for(const p of t.crew){const i=peds.indexOf(p);if(i>=0)peds.splice(i,1)}t.crew=[];t.mode='idle';t.spawned=false;continue}
+  if(t.spawned&&!t.crew.length){t.here=false;t.spawned=false;t.mode='idle';continue}   // all dead or run off: the alley is empty for a while
+  // close to them, or in their alley: a warning; then a fight
+  const near=t.crew.reduce((m,p)=>Math.min(m,dist(p,P)),1e9);
+  if(t.mode==='idle'&&on&&t.crew.length&&(near<55||d<20&&near<150)){t.mode='warn';t.warnT=4.5;const l=t.crew[0];say_(l,pick(GANG_WARN))}
+  if(t.mode==='warn'){t.warnT-=dt;
+   if(!on||near>170){t.mode='idle';if(t.crew[0])say_(t.crew[0],pick(['Yeah, keep walking.','Smart.','That\'s what I thought.']))}
+   else if(t.warnT<=0)startFight(t)}
+  if(t.mode==='fight'&&(near>420||P.hp<=0||S.over)){t.mode='idle';t.guns=false}
+  if(t.mode==='fight'&&events.some(o=>o.kind==='shot'&&o.t>0&&turfDist(t,o.x,o.y)<250))t.guns=true}}
+function spawnCrew(t){t.spawned=true;const n=ri(3,5),cx=rnd(t.x0+60,t.x1-60);
+ for(let i=0;i<n;i++){const x=clamp(cx+(i-(n-1)/2)*11+rnd(-2,2),t.x0+10,t.x1-10),y=t.y+rnd(-5,5);
+  const p=mkPed(x,y);p.gang=t;p.hp=50;p.brave=rnd(.55,1);p.job='gang';p.friend=null;p.home={x,y};p.armed=i===0&&Math.random()<.5;
+  p.idle=pick(['talk','lean','text','talk']);p.atkT=rnd(.3,1.2);p.swing=0;peds.push(p);t.crew.push(p)}}
+function startFight(t){if(t.mode==='fight')return;t.mode='fight';if(t.crew.length)say_(pick(t.crew),pick(GANG_FIGHT))}
+// A gang member was hit (sim/peds.js hurtPed, sim/weapons.js punch): no fleeing, no 911, the crew fights back.
+function gangHurt(p){if(p.state==='flee'||p.state==='wary')p.state='walk';p.call=false;startFight(p.gang);
+ if(p.hp<15&&p.brave<.75&&p.state==='walk'){p.state='flee';p.t=0;p.threat={x:P.x,y:P.y};p.call=false;say_(p,pick(['I\'m out!','Forget this!']))}}
+// You get hit: health, a jolt of the camera, and Rook flinches (render/sync.js).
+function hurtPlayer(d,from){if(P.hp<=0)return;P.hp-=d;P.hurtT=.35;addShake(5);thump(.3);burst(140,.07,'sine',.12,.6);
+ if(from)puff(P.x,P.y,3,'#a01828',30,.3)}
+function gangThink(p,dt,near){
+ const t=p.gang;p.pose=null;p.look=null;p.swing=Math.max(0,p.swing-dt/.4);p.aim=false;
+ if(t.mode==='idle'){
+  const dx=p.home.x-p.x,dy=p.home.y-p.y,d=Math.hypot(dx,dy);
+  if(d>3){pedMove(p,dx/d*12,dy/d*12,dt);p.a=Math.atan2(dy,dx);p.walk+=dt*4;return}
+  const mate=t.crew.find(q=>q!==p);
+  if(p.idle==='talk'&&mate){p.a+=angDiff(p.a,Math.atan2(mate.y-p.y,mate.x-p.x))*Math.min(1,dt*3);p.pose='talk';talk(p,mate)}
+  else p.pose=p.idle;
+  if(near<150)p.look={x:P.x,y:P.y};return}
+ const ta=Math.atan2(P.y-p.y,P.x-p.x);p.a+=angDiff(p.a,ta)*Math.min(1,dt*8);p.look={x:P.x,y:P.y};
+ if(t.mode==='warn'){p.pose='fists';if(near>28){pedMove(p,Math.cos(ta)*9,Math.sin(ta)*9,dt);p.walk+=dt*3}return}
+ // the fight. In a car or indoors you are out of reach: they wait for you
+ if(P.car||P.inside){p.pose='fists';return}
+ if(p.armed&&t.guns){                                // the one with a pistol keeps some distance and shoots
+  p.aim=true;const want=70;if(near<want-15)pedMove(p,-Math.cos(ta)*20,-Math.sin(ta)*20,dt);else if(near>want+30)pedMove(p,Math.cos(ta)*26,Math.sin(ta)*26,dt);
+  p.atkT-=dt;if(p.atkT<=0&&near<220){p.atkT=rnd(.8,1.5);bang(GUNS.pistol);fx('shot',p.x,p.y,GUNS.pistol.loud,.6);
+   const mx=p.x+Math.cos(p.a)*9,my=p.y+Math.sin(p.a)*9;puff(mx,my,4,'#ffd27a',40,.12);
+   if(Math.random()<clamp(.55-near/500,.15,.5))hurtPlayer(rnd(9,14),p);else puff(P.x+rnd(-14,14),P.y+rnd(-14,14),3,'#cfc3a8',30,.3)}
+  return}
+ // the others close in from all sides and swing
+ const crew=t.crew.filter(q=>!(q.armed&&t.guns)),k=crew.indexOf(p),n=crew.length||1;
+ const around=Math.atan2(p.y-P.y,p.x-P.x)+(k-(n-1)/2)*.35,gx=P.x+Math.cos(around)*10,gy=P.y+Math.sin(around)*10;
+ const dx=gx-p.x,dy=gy-p.y,d=Math.hypot(dx,dy);p.pose='fists';
+ if(d>2.5){const sp=near>40?32:16;pedMove(p,dx/d*sp,dy/d*sp,dt);p.walk+=dt*sp*.3}
+ // only the two closest swing at a time; the rest circle, waiting for an opening
+ const closest=crew.slice().sort((x,y)=>dist(x,P)-dist(y,P)).indexOf(p)<2;
+ p.atkT-=dt;
+ if(p.atkT<=0&&near<14&&closest){p.atkT=rnd(1.3,2.4);p.swing=1;p.side=p.side?0:1;p.strikeT=.17}
+ if(p.strikeT>0){p.strikeT-=dt;if(p.strikeT<=0&&dist(p,P)<15)hurtPlayer(rnd(3,6),p)}}
+
 /* ==== src/sim/crime.js ==== */
 /* ---------- crime, memory and wanted level ---------- */
 // Serious crimes (sev >= 1.5: shooting or killing someone, ramming a police car, robbery) make everyone near
@@ -918,7 +1083,7 @@ function crime(sev,x,y,victim){
  // social web: friends of the victim remember
  if(serious&&victim&&victim.friend){const f=pedById(victim.friend);if(f&&f.state!=='dead'&&f.state!=='dying'&&f.state!=='down'&&f.state!=='crawl'){f.state='flee';f.t=0;f.threat={x:P.x,y:P.y};say_(f,'Hey! That was my friend!')}}
  // witnesses
- for(const p of peds)if(p!==victim&&p.state!=='dead'&&p.state!=='dying'&&p.state!=='down'&&p.state!=='crawl'&&Math.hypot(p.x-x,p.y-y)<(serious?150:45)&&p.state!=='flee'){p.state='flee';p.t=0;p.call=serious;p.threat={x,y};if(Math.random()<.4)say_(p,pick(['Somebody call the cops!','Did you see that?!','He is crazy!']))}
+ for(const p of peds)if(p!==victim&&!p.gang&&p.state!=='dead'&&p.state!=='dying'&&p.state!=='down'&&p.state!=='crawl'&&Math.hypot(p.x-x,p.y-y)<(serious?150:45)&&p.state!=='flee'){p.state='flee';p.t=0;p.call=serious;p.threat={x,y};if(Math.random()<.4)say_(p,pick(['Somebody call the cops!','Did you see that?!','He is crazy!']))}
  if(sev>=1.4)S.stunHeat=Math.min(5,S.stunHeat+sev*.3);
 }
 // A 911 call: the police are dispatched and arrive a while later (t seconds), not the moment someone dials.
@@ -988,7 +1153,7 @@ function buyGun(id){const g=GUNS[id];if(!g||!g.price)return;
 function selectGun(id){if(id===P.gun||(GUNS[id].price&&!P.arms[id]))return;P.gun=id;P.reloadT=0;P.bloom=0;P.fire=Math.min(P.fire,.2);burst(500,.04,'square',.05,1.4)}   // a moment to draw, not the last gun's wait
 function startReload(){const g=GUNS[P.gun],m=P.arms[P.gun];if(!m||P.reloadT>0||m.mag>=g.mag||m.res<=0)return;P.reloadT=g.reload;burst(260,.08,'square',.05,1.6)}
 function updateGun(dt){
- P.fire-=dt;P.flash=Math.max(0,P.flash-dt);P.punchT=Math.max(0,P.punchT-dt);P.kick=Math.max(0,P.kick-dt*7);
+ P.fire-=dt;P.flash=Math.max(0,P.flash-dt);P.punchT=Math.max(0,P.punchT-dt);punchTick(dt);P.kick=Math.max(0,P.kick-dt*7);
  const g=GUNS[P.gun];P.bloom=Math.max(0,P.bloom-dt*(g.bloomMax*3+.02));
  if(P.reloadT>0){P.reloadT-=dt;if(P.reloadT<=0){const m=P.arms[P.gun],n=Math.min(g.mag-m.mag,m.res);m.mag+=n;m.res-=n;markSave();burst(700,.05,'square',.06,.7)}}}
 function shoot(held){
@@ -1018,23 +1183,36 @@ function shoot(held){
  if(!P.car){const r=a+Math.PI/2+rnd(-.3,.3),s=rnd(25,40);debris.push({x:mx-Math.cos(a)*4,y:my-Math.sin(a)*4,z:9.5,vx:Math.cos(r)*s,vy:Math.sin(r)*s,vz:rnd(20,32),life:3,brass:true})}
  if(m.mag===0&&m.res>0)startReload()}
 
-/* ----- fists: a punch hits the nearest standing person in front of you, within arm's reach ----- */
+/* ----- fists: a punch hits the nearest standing person in front of you, within arm's reach -----
+ Punches come in a combo: jab, cross, hook, uppercut (P.punchKind; render/sync.js animates each one). The fist
+ lands a moment after the button (PUNCH_LAND), when the arm is out: then a short freeze of the game (S.hitstop)
+ sells the impact. The punch that knocks someone out is always a big uppercut, in slow motion. */
+const PUNCH_KINDS=['jab','cross','hook','upper'],PUNCH_FORCE={jab:.6,cross:1.1,hook:1.05,upper:1.35},PUNCH_LAND=.09;
 function punch(g){
- P.fire=g.rate;P.punchT=.3;P.punchSide=P.punchSide?0:1;S.desc.outfit=P.outfit;
+ P.fire=g.rate;P.punchT=.3;S.desc.outfit=P.outfit;
  let best=null,bd=g.reach;
  for(const o of peds.concat(copsOnFoot)){if(lying(o)||o.hp<=0||o.state==='dying')continue;
   const d=Math.hypot(o.x-P.x,o.y-P.y);if(d<bd&&Math.abs(angDiff(aimA,Math.atan2(o.y-P.y,o.x-P.x)))<1){bd=d;best=o}}
- if(!best){P.a=aimA;burst(220,.07,'triangle',.04,.5);return}           // a swing at the air
- const a=Math.atan2(best.y-P.y,best.x-P.x);P.a=a;
- thump(.3);burst(120,.06,'sine',.15,.6);addShake(g.kick);
- markHit(best,a,g.force);best.stagger=.6;                                 // rocked back for a moment: room for the next punch
+ // the combo starts over after a pause
+ P.punchN=S.time-(P.lastPunch||-9)>1.1?0:(P.punchN||0)+1;P.lastPunch=S.time;
+ P.punchKind=best&&(best.punches||0)+1>=PUNCHES_TO_DROP?'upper':PUNCH_KINDS[P.punchN%4];
+ P.punchSide=P.punchKind==='jab'||P.punchKind==='hook'?0:1;
+ if(!best){P.a=aimA;burst(220,.07,'triangle',.04,.5);P.landing=null;return}           // a swing at the air
+ P.a=Math.atan2(best.y-P.y,best.x-P.x);P.landing={o:best,t:PUNCH_LAND,g}}
+function punchTick(dt){const L=P.landing;if(!L)return;L.t-=dt;if(L.t>0)return;P.landing=null;
+ const best=L.o,g=L.g;if(lying(best)||best.hp<=0||best.state==='dying'||Math.hypot(best.x-P.x,best.y-P.y)>g.reach+4)return;
+ const a=Math.atan2(best.y-P.y,best.x-P.x),f=g.force*PUNCH_FORCE[P.punchKind];
+ thump(.3+f*.15);burst(120,.06,'sine',.15,.6);burst(70,.05,'square',.08,.4);addShake(g.kick*(.6+f*.5));S.hitstop=.05+f*.03;
+ puff(best.x-Math.cos(a)*2,best.y-Math.sin(a)*2,3,'#ffffff',30,.15);
+ markHit(best,a,f);best.stagger=.6;                                       // rocked back for a moment: room for the next punch
  best.punches=(best.punches||0)+1;const out=best.punches>=PUNCHES_TO_DROP;if(out)best.punches=0;
  if(copsOnFoot.includes(best)){
   if(out){best.stun=rnd(4,6);addWanted(.5,'KNOCKED OUT AN OFFICER')}else if(best.punches===1)addWanted(.5,'ASSAULTED AN OFFICER');
   crime(1,best.x,best.y);return}
  best.hp=Math.max(1,best.hp-2);
- if(out){best.state='down';best.down=rnd(5,8);best.shot=true;say_(best,pick(['Ugh...','Oof!','...']));puff(best.x,best.y,2,'#7a0e18',15,.3)}
- else if(best.state!=='down'){best.state='flee';best.t=0;best.threat={x:P.x,y:P.y};if(best.punches===1)say_(best,pick(['Hey!','What the—','Stop it!']))}
+ if(out){S.slow=Math.max(S.slow||0,.5);puff(best.x,best.y,4,'#7a0e18',20,.3);hurtPed(best,999,P,{a,f:g.force*3.2});return}   // knocked out cold: they don't get back up
+ if(best.gang){gangHurt(best);return}
+ if(best.state!=='down'){best.state='flee';best.t=0;best.threat={x:P.x,y:P.y};if(best.punches===1)say_(best,pick(['Hey!','What the—','Stop it!']))}
  crime(.8,best.x,best.y,best)}
 
 /* ----- stun bolts: the old slow blue shots ----- */
@@ -1179,14 +1357,14 @@ function copTick(dt){
  // officers on foot
  for(let i=copsOnFoot.length-1;i>=0;i--){const o=copsOnFoot[i];
   if(o.kvx||o.kvy)stumble(o,dt);
-  if(o.hp<=0){if(o.dyT>0){o.dyT-=dt;if(o.dyT<=0)bodyDown(o)}o.dead=(o.dead||0)+dt;if(o.dead>10)copsOnFoot.splice(i,1);continue}
+  if(o.hp<=0){if(o.dyT>0){o.dyT-=dt;if(o.dyT<=0)bodyDown(o)}if(settleBody(o,dt,true))copsOnFoot.splice(i,1);continue}
   if(o.crawl){o.crawlT+=dt;    // shot in the leg: out of the chase, dragging themselves toward cover
    if(dist(o,P)>900){copsOnFoot.splice(i,1);continue}   // left behind: gone once far away
    if(o.crawlT>1.8){const ta=Math.atan2(o.y-P.y,o.x-P.x);o.a+=angDiff(o.a,ta)*Math.min(1,dt*.6);o.hitA=o.a;pedMove(o,Math.cos(o.a)*3.2,Math.sin(o.a)*3.2,dt);drip(o,dt,2.2,true)}
    continue}
   if(o.stun>0){o.stun-=dt;continue}
   if(o.stagger>0){o.stagger-=dt;continue}
-  if(w===0){o.hp=0;continue}
+  if(w===0){const ax=o.x-P.x,ay=o.y-P.y,d=Math.hypot(ax,ay)||1;pedMove(o,ax/d*14,ay/d*14,dt);o.a=Math.atan2(ay,ax);o.walk+=dt*4;if(d>420)copsOnFoot.splice(i,1);continue}   // off duty: they walk away
   const t=copTarget(),dx=t.x-o.x,dy=t.y-o.y,d=Math.hypot(dx,dy)||1;o.a=Math.atan2(dy,dx);
   // officers run a little slower than you sprint, so on foot you can get away
   if(d>18){const sp=d>200?30:38;const nx=o.x+dx/d*sp*dt,ny=o.y+dy/d*sp*dt;if(!hitsWorld(nx,o.y,4))o.x=nx;if(!hitsWorld(o.x,ny,4))o.y=ny;o.walk+=dt*8}
@@ -1907,6 +2085,15 @@ const ARCH=[
  {top:'#f2f2f2',vest:'#1c1c20',tie:'#2a3a6a',pants:'#141418',shoe:'#0c0c0e',hair:'#8a6a3a',hs:'slick',collar:'#f2f2f2',sl:'long'},
  {top:'#3c4a5c',sl:'long',pants:'#2a2a30',shoe:'#3a2a1c',hair:'#111',hs:'puff',collar:'#3c4a5c',glasses:1},
  {top:'#d6c7a8',coat:'#6a4a3a',sl:'long',slc:'#6a4a3a',pants:'#2a2a30',shoe:'#1a1412',hair:'#c8a060',hs:'long',f:1}];
+// Gang members (sim/gangs.js): dark streetwear with the gang's colour on a cap, a beanie, a jersey or a headband.
+const GANG_FITS=new Map();
+function gangLook(p){const g=p.gang.gang;let fits=GANG_FITS.get(g);
+ if(!fits){const c=g.col;fits=[{top:'#18181c',sl:'long',pants:'#2a2c34',shoe:'#f0f0f0',hair:'#111',hs:'beanie',hat:c},
+  {top:'#202024',sl:'short',pants:'#1c1c20',shoe:'#e8e8e8',hair:'#14100c',hs:'short',jersey:c},
+  {top:'#26262c',sl:'long',pants:'#3a4a68',shoe:'#18181a',hair:'#111',hs:'cap',hat:c,collar:'#26262c'},
+  {top:'#101014',slc:c,sl:'long',pants:'#18181c',shoe:'#c8c8c8',hair:'#000',hs:'bald',band:c,bulk:1.12},
+  {top:c,inner:'#141416',sl:'none',pants:'#22242a',shoe:'#e0e0e0',hair:'#0f0c0a',hs:'crop',bulk:1.08}];GANG_FITS.set(g,fits)}
+ const h=Math.imul(p.id,2654435761)>>>0;return{a:fits[h%fits.length],sk:SKIN[(h>>>8)%SKIN.length],b:1+((h>>>14)%8)/100,h:.98+((h>>>20)%8)/100}}
 function pedLook(id){const h=Math.imul(id,2654435761)>>>0;return{a:ARCH[h%ARCH.length],sk:SKIN[(h>>>8)%SKIN.length],b:.94+((h>>>14)%12)/100,h:.94+((h>>>20)%13)/100}}
 function buildPidge(){const g=new THREE.Group();
  g.add(new THREE.Mesh(merge([colBox(2.6,1.9,1.8,0,0,0,'#8e95a3'),colBox(1.3,1.3,1.3,1.5,1.2,0,'#a7aebc'),colBox(.9,.35,.5,2.4,1.1,0,'#e9a33a'),colBox(.9,.9,1.6,1.1,.55,0,'#7a5aa8'),colBox(1.6,.5,1.4,-1.8,.3,0,'#6e7585'),colBox(.2,.3,.3,2.1,1.5,.5,'#111'),colBox(.2,.3,.3,2.1,1.5,-.5,'#111')]),vcMat));
@@ -1953,9 +2140,9 @@ function wheel(x,z,r,wdt,rim,ww){const s=Math.sign(z),P=[cylX(r,wdt,x,r,z,'#1213
  if(ww)P.push(cylX(r*.8,wdt+.06,x,r,z+s*.01,'#e8e6de',16));return P}
 const CCACHE={};
 function carParts(c){
- const kind=c.taxi?'taxi':c.kind==='cop'?'cop':'car',h=Math.imul(c.id,2654435761)>>>0;
- const type=kind==='taxi'?(c.id%3===0?'van':'sedan'):kind==='cop'?(c.id%4===0?'suv':'sedan'):FLEET[h%FLEET.length];
- const T_=CAR_TYPES[type];let paint=kind==='taxi'?'#f2c230':kind==='cop'?'#e9edf3':PAINT[(h>>>6)%PAINT.length];
+ const kind=c.taxi?'taxi':c.kind==='cop'?'cop':c.kind==='ems'?'ems':'car',h=Math.imul(c.id,2654435761)>>>0;
+ const type=kind==='ems'?'van':kind==='taxi'?(c.id%3===0?'van':'sedan'):kind==='cop'?(c.id%4===0?'suv':'sedan'):FLEET[h%FLEET.length];
+ const T_=CAR_TYPES[type];let paint=kind==='ems'?'#f2f2ee':kind==='taxi'?'#f2c230':kind==='cop'?'#e9edf3':PAINT[(h>>>6)%PAINT.length];
  if(type==='hotrod')paint=['#1a1a1c','#5a5c5e','#7a1a14'][(h>>>9)%3];
  if(type==='classic')paint=['#b3121b','#3a8a8a','#e8d8b0','#2a3a6a','#c45a7a'][(h>>>9)%5];
  const rim=type==='classic'||type==='hotrod'?'#d8dade':RIMS[(h>>>12)%RIMS.length],key=type+'|'+kind+'|'+paint+'|'+rim;
@@ -1985,6 +2172,7 @@ function carParts(c){
  pieces.push(bx(.15,1.2,3.4,fx+.08,hy-1.5,0,'#ecece6'),bx(.15,1.2,3.4,bkx-.08,hy-.2,0,'#ecece6'));
  pieces.push(ensureC(new THREE.CylinderGeometry(.45,.45,1.6,8).rotateZ(Math.PI/2).translate(bkx-.2,1.6,-(mw*.55)),'#55585e'));
  if(kind==='taxi')pieces.push(bx(4,1.6,6,-2,T_.roof+.8,0,'#fff2a8'),bx(4.1,.4,6.1,-2,T_.roof+.1,0,'#1a1a1a'));
+ if(kind==='ems')for(const s of [-1,1])pieces.push(bx(xsec[xsec.length-1][0]-xsec[0][0]-2,1.3,.2,(xsec[xsec.length-1][0]+xsec[0][0])/2,T_.belt-1.4,s*(mw+.12),'#c8202c'));   // the ambulance's red stripe
  if(T_.wing)pieces.push(bx(3,.35,12.6,bkx+1.8,7.2,0,dark),bx(.6,1.8,.5,bkx+2,6.2,-4.2,dark),bx(.6,1.8,.5,bkx+2,6.2,4.2,dark));
  if(T_.intake)for(const s of [-1,1])pieces.push(bx(5,1.8,.2,-3,3.6,s*7.45,'#0c0c0d'));
  if(T_.rack&&kind!=='cop')for(const s of [-1,1])pieces.push(bx(14,.45,.45,-3,T_.roof+.4,s*mw*.6,'#1e1f22'));
@@ -1997,7 +2185,7 @@ function carParts(c){
  const lz=Math.min(mw*.7,4.6);
  const lights=T_.exposed?merge([bx(.3,.3,.3,13.9,7.6,-2.4,'#fff6cc'),bx(.3,.3,.3,13.9,7.6,2.4,'#fff6cc')]):merge([colBox(.45,type==='super'?.55:1,type==='lux'||type==='super'?3.2:2.6,fx-.1,hy,-lz,'#fff6cc'),colBox(.45,type==='super'?.55:1,type==='lux'||type==='super'?3.2:2.6,fx-.1,hy,lz,'#fff6cc')]);
  const tails=merge([colBox(.45,1.1,2.8,bkx+.1,hy+.4,-lz,'#ffffff'),colBox(.45,1.1,2.8,bkx+.1,hy+.4,lz,'#ffffff')]);
- return CCACHE[key]={body:merge(pieces),lights,tails,top:T_.roof}}
+ return CCACHE[key]={body:merge(pieces),lights,tails,top:T_.roof,paint,belt:T_.belt,wr:T_.wr,glass:new THREE.Color(glass),fx,bkx}}
 const carMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.3,metalness:.3}),wreckMat=new THREE.MeshStandardMaterial({color:'#17181b',roughness:.95});
 const headM=new THREE.MeshBasicMaterial({vertexColors:true}),tailOn=new THREE.MeshBasicMaterial({color:'#ff3030'}),tailOff=new THREE.MeshBasicMaterial({color:'#6b1a1a'});
 const coneM=new THREE.MeshBasicMaterial({map:glowTex,color:'#ffe9b0',transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
@@ -2011,7 +2199,7 @@ function buildCar(c){
  const hl=new THREE.Mesh(p.lights,headM),tl=new THREE.Mesh(p.tails,tailOff),cone=new THREE.Mesh(coneG,coneM);cone.position.set(40,.5,0);g.add(hl,tl,cone);
  const blob=new THREE.Mesh(blobCar,blobM);blob.position.y=.06;g.add(blob);
  const ud={body,hl,tl,cone,wrecked:false};
- if(c.kind==='cop'){const bg=BAR_GEO,r=new THREE.Mesh(bg,barR),bl=new THREE.Mesh(bg,barB);r.position.set(-2.5,p.top+.55,-2.2);bl.position.set(-2.5,p.top+.55,2.2);g.add(r,bl);
+ if(c.kind==='cop'||c.kind==='ems'){const bg=BAR_GEO,r=new THREE.Mesh(bg,barR),bl=new THREE.Mesh(bg,c.kind==='ems'?barR:barB);r.position.set(-2.5,p.top+.55,-2.2);bl.position.set(-2.5,p.top+.55,2.2);g.add(r,bl);
   const s1=new THREE.Sprite(spR),s2=new THREE.Sprite(spB);s1.scale.setScalar(40);s2.scale.setScalar(40);s1.position.set(-2.5,p.top+3,-2.2);s2.position.set(-2.5,p.top+3,2.2);g.add(s1,s2);ud.s1=s1;ud.s2=s2}
  g.userData=ud;return g}
 
@@ -2160,6 +2348,13 @@ function crowdPose(B,u,who,dt,idle){
    L(B.thL.rotation,0,0,1.45);Z(B.shL.rotation,-1.5);Z(B.ftL.rotation,.05);L(B.thR.rotation,0,0,-.15);Z(B.shR.rotation,-1.45);Z(B.ftR.rotation,.9);
    L(B.spine.rotation,0,0,-.45);L(B.uaL.rotation,0,0,.9);L(B.uaR.rotation,0,0,1.0);Z(B.faL.rotation,.3);Z(B.faR.rotation,.35);head(-.3);break;
   case'handsup':L(B.uaL.rotation,.45,0,2.35);L(B.uaR.rotation,-.45,0,2.35);Z(B.faL.rotation,1.05);Z(B.faR.rotation,1.05);L(B.chest.rotation,0,0,0);break;
+  case'fists':{   // fighting stance, fists up; who.swing (1 to 0) throws a punch with one arm (who.side)
+   B.root.position.y+=(6.15-B.root.position.y)*w;legs(.28,-.55,.27);L(B.spine.rotation,0,0,-.12);L(B.chest.rotation,0,.3,0);head(-.1);
+   L(B.uaR.rotation,-.2,0,.75);Z(B.faR.rotation,1.95);L(B.uaL.rotation,.2,0,.85);Z(B.faL.rotation,2);
+   const q=1-(who.swing||0);if(who.swing>0){let e=q<.35?q/.35:Math.max(0,1-(q-.35)/.65);e=e*e*(3-2*e);const R=who.side===1,ua=R?B.uaR:B.uaL,fa=R?B.faR:B.faL;
+    ua.rotation.z+=(1.5-ua.rotation.z)*e*w;ua.rotation.x*=1-e;fa.rotation.z+=(.1-fa.rotation.z)*e*w;B.chest.rotation.y+=(R?.45:-.45)*e*w;B.spine.rotation.z-=.12*e*w}
+   break}
+  case'carry':L(B.uaL.rotation,0,0,.45);L(B.uaR.rotation,0,0,.45);Z(B.faL.rotation,.7);Z(B.faR.rotation,.7);L(B.spine.rotation,0,0,.05);break;
   case'hail':L(B.uaR.rotation,0,0,2.75);Z(B.faR.rotation,.35+.3*Math.sin(t*9));Z(B.haR.rotation,0);break}}
 
 /* ==== src/render/person-v2.js ==== */
@@ -2697,9 +2892,9 @@ function crowdHair(pb,a,sk,hc){const hs=a.hs||'short';
  if(hs==='brim'){const h=a.hat;shell(.62,.04,hc,MAT.hair);pb.add(cylG(.6,.7,.55,HEADC.x,top,0,14),h,V1('head'),MAT.cloth);pb.add(cylG(1.35,1.35,.05,HEADC.x,top-.27,0,20),h,V1('head'),MAT.cloth)}
  if(a.band)pb.add(loftUV([[HEADC.y+.3,.66,.82,.02],[HEADC.y+.45,.65,.81,.02]],18,HEADC.x,0,false,false),a.band,V1('head'),MAT.cloth)}
 
-const crowdCache=new Map();
+const crowdCache=new Map();let crowdKeyN=0;
 function buildCrowd(a,sk,bulk,hs){
- const key=ARCH.indexOf(a)+'|'+COPS.indexOf(a)+'|'+sk;let geo=crowdCache.get(key);
+ const key=(a.__k||(a.__k=++crowdKeyN))+'|'+sk;let geo=crowdCache.get(key);   // one cached body per outfit object and skin
  if(!geo){geo=crowdGeo(a,sk);crowdCache.set(key,geo)}
  const B=mkSkel2(a.f?SHZ_F2:SHZ2,a.f?.76:HIPZ2),mesh=new THREE.SkinnedMesh(geo,CROWD_MATS);
  mesh.add(B.root);mesh.castShadow=true;mesh.updateMatrixWorld(true);mesh.bind(new THREE.Skeleton(BONES2.map(n=>B[n])));
@@ -2849,6 +3044,7 @@ function syncCars(dt,n){
   u.roll=(u.roll||0)+(rollTo-(u.roll||0))*Math.min(1,dt*6);u.pitch=(u.pitch||0)+(pitchTo-(u.pitch||0))*Math.min(1,dt*5);
   m.rotation.x=u.roll;m.rotation.z=u.pitch;
   if(c.dents&&c.dents.length!==u.dentN)dentCar(u,c);
+  if((c.gv||0)!==(u.gv||0))paintDamage(u,c);
   if(c.wreck&&!u.wrecked){u.wrecked=true;u.body.material=wreckMat;u.hl.visible=false;u.tl.visible=false;u.cone.visible=false}
   if(!c.wreck){const br=c.v<8||(c===P.car&&(keys.s||keys.ArrowDown||keys[' ']));u.tl.material=br?tailOn:tailOff;if(u.s1){u.s1.visible=ph;u.s2.visible=!ph}}
   else if(u.s1){u.s1.visible=false;u.s2.visible=false}
@@ -2874,13 +3070,47 @@ function dentCar(u,c){
   if(front&&d.d>1.2){if(d.f>0)u.nose=(u.nose||0)+d.d;else u.tail=(u.tail||0)+d.d}}
  u.dentN=c.dents.length;pos.needsUpdate=true;u.body.geometry.computeVertexNormals();
  if(u.nose>2.5){u.hl.visible=false;u.cone.visible=false}if(u.tail>2.5)u.tl.visible=false}
+// Broken glass and missing panels (sim/cars.js crashFX): repaint the body's vertex colours. A cracked window goes
+// milky white (crazed safety glass), a smashed one dark (the hole), a torn-off door or hood shows the dark inside.
+const GL_CRACK=[new THREE.Color('#7f8b94'),new THREE.Color('#d8dfe4')],GL_HOLE=new THREE.Color('#050607'),GL_EDGE=new THREE.Color('#9aa6ae'),
+ INSIDE=new THREE.Color('#1a1b1d'),ENGINE=new THREE.Color('#2b2c2e'),_gc=new THREE.Color();
+function paintDamage(u,c){
+ if(!u.ownGeo){u.body.geometry=u.body.geometry.clone();u.ownGeo=true;u.dentN=u.dentN||0}
+ const g=u.body.geometry,pos=g.attributes.position,col=g.attributes.color,nor=g.attributes.normal,cp=carParts(c);
+ // which vertices are glass, and which window each belongs to (by the way it faces): worked out once per car
+ if(!u.glassIdx){u.glassIdx=[];u.col0=col.array.slice();
+  for(let i=0;i<pos.count;i++){if(Math.abs(col.getX(i)-cp.glass.r)>.02||Math.abs(col.getY(i)-cp.glass.g)>.02||Math.abs(col.getZ(i)-cp.glass.b)>.02)continue;
+   const nx=nor.getX(i),nz=nor.getZ(i);u.glassIdx.push([i,Math.abs(nx)>Math.abs(nz)?(nx>0?'front':'back'):(nz>0?'sideP':'sideN')])}}
+ const G=c.glass||{},L=c.lost||[];
+ for(const[i,z]of u.glassIdx){const lv=G[z]||0;if(!lv)continue;const h=hash3(pos.getX(i),pos.getY(i),pos.getZ(i));
+  if(lv===1)_gc.copy(GL_CRACK[0]).lerp(GL_CRACK[1],h);else _gc.copy(h>.82?GL_EDGE:GL_HOLE);col.setXYZ(i,_gc.r,_gc.g,_gc.b)}
+ const belt=cp.belt||5,wr=cp.wr||3;
+ for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),nz=nor.getZ(i),ny=nor.getY(i);
+  for(const side of ['doorP','doorN'])if(L.includes(side)){const sg=side==='doorP'?1:-1;
+   if(nz*sg>.5&&Math.abs(x)<5.2&&y>wr*1.05&&y<belt+.2&&z*sg>0)col.setXYZ(i,INSIDE.r,INSIDE.g,INSIDE.b)}
+  if(L.includes('hood')&&ny>.55&&x>cp.fx*.35&&x<cp.fx-.6&&y<belt+.8)col.setXYZ(i,ENGINE.r,ENGINE.g,ENGINE.b)
+  for(const[part,sx]of [['bumperF',1],['bumperB',-1]])if(L.includes(part)&&x*sx>Math.abs(sx>0?cp.fx:cp.bkx)-1.1&&y<wr*1.7)pos.setX(i,x-sx*.9)}
+ col.needsUpdate=true;pos.needsUpdate=true;u.gv=c.gv||0;
+ if(L.includes('bumperF')||L.includes('hood')&&(G.front||0)>1){u.hl.visible=false;u.cone.visible=false}}
+// Panels torn off in a crash, flying and then lying on the road.
+const bitMesh=new Map(),bitGeo={};
+function bitGeometry(part,paint){const k=part+'|'+paint;if(bitGeo[k])return bitGeo[k];
+ const door=part[0]==='d';
+ return bitGeo[k]=door?merge([colBox(9.4,.35,2.9,0,0,-.9,paint),colBox(8.4,.3,2.2,.2,0,1.6,'#0c0e12'),colBox(.3,.38,2.4,-4.4,0,1.5,paint)])
+  :part==='hood'?merge([colBox(8.6,.3,9.6,0,0,0,paint)])
+  :merge([colBox(1.3,1.7,12.6,0,0,0,'#1f2023')])}
+function syncCarBits(){
+ for(const b of carBits){let m=bitMesh.get(b);
+  if(!m){m=new THREE.Mesh(bitGeometry(b.part,carParts(b.car).paint),carMat);m.castShadow=true;m.rotation.order='YXZ';scene.add(m);bitMesh.set(b,m)}
+  m.position.set(b.x,groundY(b.x,b.y)+b.z,b.y);m.rotation.set(b.rx,-b.a,b.rz)}
+ for(const[b,m]of bitMesh)if(!carBits.includes(b)){scene.remove(m);bitMesh.delete(b)}}
 function syncPeds(dt){
  const seen=new Set();
- for(const p of peds){seen.add(p.id);let m=pedMesh.get(p.id);if(!m){const l=pedLook(p.id);m=buildCrowd(l.a,l.sk,l.b,l.h);scene.add(m);pedMesh.set(p.id,m)}
+ for(const p of peds){seen.add(p.id);let m=pedMesh.get(p.id);if(!m){const l=p.gang?gangLook(p):pedLook(p.id);m=buildCrowd(l.a,l.sk,l.b,l.h);if(p.armed)addGun(m);scene.add(m);pedMesh.set(p.id,m)}
   const dc=Math.hypot(p.x-camera.position.x,p.y-camera.position.z);m.visible=dc<PERF.pedFar;
   if(!m.visible){m.userData.lx=null;continue}
   m.rotation.y=-p.a;const u=m.userData;u.lodT=(u.lodT||0)+dt;
-  if(dc<150||u.lodT>.1){animPerson(m,p.x,p.y,u.lodT,p.state,false,p);u.lodT=0}else{m.position.x=p.x;m.position.z=p.y}}
+  if(dc<150||u.lodT>.1){animPerson(m,p.x,p.y,u.lodT,p.state,!!p.aim,p);u.lodT=0}else{m.position.x=p.x;m.position.z=p.y}}
  for(const [id,m] of pedMesh)if(!seen.has(id)){scene.remove(m);dropCrowd(m);pedMesh.delete(id)}
  const sf=new Set();
  for(const o of copsOnFoot){sf.add(o);let m=footMesh.get(o);if(!m){m=buildCrowd(COPS[footMesh.size%COPS.length],SKIN[(footMesh.size*3+1)%SKIN.length],1);scene.add(m);footMesh.set(o,m)}
@@ -2900,22 +3130,42 @@ const rookLook=new THREE.Vector3();
 function animRook(dt){const u=plyr.userData;
  const at=here();let v=0;if(u.lx!==null&&dt>0)v=Math.hypot(at.x-u.lx,at.y-u.lz)/dt;u.lx=at.x;u.lz=at.y;if(v>160)v=0;   // ignore respawn and car-exit jumps
  u.vs=(u.vs||0)+(v-(u.vs||0))*Math.min(1,dt*8);
- const mode=P.hp<=0?'fall':u.vs>30?'run':u.vs>2?'walk':'idle';
+ const mode=P.hp<=0?'fall':P.hurtT>0?'flinch':u.vs>30?'run':u.vs>2?'walk':'idle';   // flinch: hit by a gang member (sim/gangs.js)
  plyr.position.set(at.x,groundY(at.x,at.y),at.y);plyr.rotation.y=-P.a;plyr.updateMatrixWorld();
  rookLook.set(aimX,groundY(aimX,aimZ)+10,aimZ);
  const held=(mouse.down||keys.j)&&!P.car,fists=GUNS[P.gun].melee;
  animPerson2(plyr,dt,mode,rookLook,u.vs,held&&!fists);
  if(held&&!fists&&P.kick>0){const B=u.B,k=P.kick*P.kick*Math.min(1,GUNS[P.gun].kick/4);B.uaR.rotation.z+=.35*k;B.faR.rotation.z+=.3*k;B.chest.rotation.z+=.08*k}
- if(fists&&!P.car&&P.hp>0&&(held||P.fire>-1.2))rookFists(u.B)}
-// Fists up while fighting (and for a second after the last punch); a punch shoots one arm straight out
-// and turns the shoulders into it, left and right in turn.
-function rookFists(B){
- B.uaR.rotation.set(-.2,0,.8);B.faR.rotation.set(0,0,1.95);B.haR.rotation.set(0,0,.3);
- B.uaL.rotation.set(.2,0,.9);B.faL.rotation.set(0,0,2);B.haL.rotation.set(0,0,.3);
+ rookFight(u.B,u,dt,fists&&!P.car&&P.hp>0&&(held||P.fire>-1.2))}
+// Fighting with fists: a boxer's stance (knees bent, lead shoulder forward, hands up by the chin) while fighting and
+// for a moment after, and each punch of the combo (sim/weapons.js P.punchKind) with the whole body behind it:
+// the cross and the uppercut turn the hips and shoulders and step into it, the hook swings round with the elbow up.
+// Phases of a punch (q from 0 to 1 over its 0.3 s): a small load-up, a fast strike, a moment out, the way back.
+const smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
+function rookFight(B,u,dt,on){
+ u.fw=(u.fw||0)+((on?1:0)-(u.fw||0))*Math.min(1,dt*10);const w=u.fw;if(w<.01)return;
+ const R=(b,x,y,z)=>{b.rotation.x+=(x-b.rotation.x)*w;b.rotation.y+=(y-b.rotation.y)*w;b.rotation.z+=(z-b.rotation.z)*w};
+ const still=1-sat((u.vs||0)/14);
+ // the stance: legs only while standing; the guard always
+ if(still>0){const k=w*still;B.root.position.y-=.45*k;B.thL.rotation.z+=.32*k;B.shL.rotation.z-=.42*k;B.ftL.rotation.z+=.1*k;
+  B.thR.rotation.z-=.05*k;B.shR.rotation.z-=.5*k;B.ftR.rotation.z+=.45*k}
+ B.chest.rotation.y+=.32*w;B.spine.rotation.z-=.1*w;B.head.rotation.y-=.28*w;B.neck.rotation.y-=.1*w;
+ R(B.uaL,.25,0,.95);R(B.faL,0,0,2.05);R(B.haL,0,0,.3);R(B.uaR,-.25,0,.78);R(B.faR,0,0,2.2);R(B.haR,0,0,.3);
+ B.head.rotation.z-=.08*w;
  if(P.punchT<=0)return;
- const k=Math.sin(Math.PI*(1-P.punchT/.3)),R=P.punchSide===1,ua=R?B.uaR:B.uaL,fa=R?B.faR:B.faL;
- ua.rotation.z+=(1.5-ua.rotation.z)*k;ua.rotation.x*=1-k;fa.rotation.z+=(.08-fa.rotation.z)*k;
- B.chest.rotation.y+=(R?.38:-.38)*k}
+ const q=1-P.punchT/.3,load=q<.18?smooth(q/.18):q<.3?1-smooth((q-.18)/.12):0,
+  e=q<.18?0:q<.36?smooth((q-.18)/.18):q<.5?1:1-smooth((q-.5)/.5),kind=P.punchKind||'jab';
+ if(kind==='jab'){B.uaL.rotation.z+=(1.55-B.uaL.rotation.z)*e;B.uaL.rotation.x*=1-e;B.faL.rotation.z+=(.06-B.faL.rotation.z)*e;
+  B.chest.rotation.y+=.15*e-.1*load;B.uaL.rotation.z-=.25*load}
+ else if(kind==='cross'){B.uaR.rotation.z+=(1.58-B.uaR.rotation.z)*e;B.uaR.rotation.x*=1-e;B.faR.rotation.z+=(.05-B.faR.rotation.z)*e;
+  B.chest.rotation.y-=.85*e-.15*load;B.root.rotation.y-=.35*e;B.spine.rotation.z-=.15*e;B.root.position.x+=.7*e;B.thR.rotation.z-=.15*e;B.ftR.rotation.z+=.35*e}
+ else if(kind==='hook'){const sw=q<.2?-.25*load:q<.5?-.25+1.1*smooth((q-.2)/.3):.85*(1-smooth((q-.5)/.5));
+  B.uaL.rotation.x+=(-1.15-B.uaL.rotation.x)*e;B.uaL.rotation.z+=(1.05-B.uaL.rotation.z)*e;B.faL.rotation.z+=(1.45-B.faL.rotation.z)*e;
+  B.chest.rotation.y+=.35*load-.75*sw;B.root.rotation.y-=.3*sw}
+ else{   // the uppercut: dip, then drive up through the legs with the fist rising under the chin
+  const dip=load,rise=e;B.root.position.y-=.6*dip-.2*rise;B.thL.rotation.z+=.2*dip;B.shL.rotation.z-=.35*dip;
+  B.uaR.rotation.z+=((.35+1.05*rise)-B.uaR.rotation.z)*Math.max(dip,rise);B.uaR.rotation.x*=1-rise;B.faR.rotation.z+=((2.3-.85*rise)-B.faR.rotation.z)*Math.max(dip,rise);
+  B.chest.rotation.y-=.6*rise;B.spine.rotation.z+=.18*rise-.2*dip;B.root.position.x+=.5*rise;B.head.rotation.z+=.15*rise}}
 
 /* ---------- particles, bolts, stains, rain ---------- */
 const NP=400,pGeo=new THREE.BufferGeometry(),pPos=new Float32Array(NP*3),pCol=new Float32Array(NP*3),colCache={};
@@ -3000,7 +3250,7 @@ function syncLabels(){let k=0;const list=peds.filter(p=>p.says&&p.state!=='dead'
  for(const p of list){if(k>=labs.length)break;tv.set(p.x,17,p.y).project(camera);if(tv.z>1||Math.abs(tv.x)>1.1||Math.abs(tv.y)>1.1)continue;const d=labs[k++];d.hidden=false;d.textContent=p.says;d.style.left=((tv.x*.5+.5)*VW)+'px';d.style.top=((-tv.y*.5+.5)*VH)+'px'}
  for(;k<labs.length;k++)labs[k].hidden=true}
 function syncAll(dt){
- const n=NIGHT(S.hour);syncCars(dt,n);syncPeds(dt);syncParts();syncBolts();syncBullets();syncDebris();syncFlash();syncShop();syncDecals();syncPools();syncRain(dt);syncMarker();syncRooms(dt);syncDoors();syncTrain(n);syncJobs();if(PERF.frame%2===0)syncLabels();
+ const n=NIGHT(S.hour);syncCars(dt,n);syncCarBits();syncBodies(dt);syncPeds(dt);syncParts();syncBolts();syncBullets();syncDebris();syncFlash();syncShop();syncDecals();syncPools();syncRain(dt);syncMarker();syncRooms(dt);syncDoors();syncTrain(n);syncJobs();if(PERF.frame%2===0)syncLabels();
  {const at=here();selfL.position.set(at.x,16,at.y)}selfL.intensity=(P.car?0:n*.9)+(P.flash>0?2.6:P.gun==='stun'&&P.fire>.1?1.6:0);
  aimRing.visible=!P.car&&!S.paused;aimDot.visible=aimRing.visible&&aimH>=0&&!GUNS[P.gun].melee;if(aimDot.visible)aimDot.position.set(aimX,groundY(aimX,aimZ)+aimH,aimZ);aimRing.position.set(aimX,groundY(aimX,aimZ)+.4,aimZ);
  updateCity(dt,n)}
@@ -3135,6 +3385,66 @@ function syncJobs(){
   if(d<nd){nd=d;nearest=k}});
  pkgMesh.count=n;pkgMesh.instanceMatrix.needsUpdate=true;
  pkgGlow.visible=!!nearest;if(nearest)pkgGlow.position.set(nearest.x,groundY(nearest.x,nearest.y)+3,nearest.y)}
+
+/* ==== src/render/bodies.js ==== */
+/* ======== bodies, bones and the ambulance crew (sim/bodies.js) ========
+ A corpse keeps the mesh it died in (taken over from syncPeds/syncCops, so the pose it fell into stays). From
+ DECAY_START its colours go grey-green and then dark brown; at BONES_AT only a skeleton is left. The paramedic
+ and the officer of an ambulance call are drawn here too, with the stretcher they carry the body on. */
+const corpseMesh=new Map(),crewMesh=new Map(),stretchMesh=new Map();
+const EMS_FIT={top:'#1e2c48',sl:'short',pants:'#1a2238',shoe:'#0c0c0e',hair:'#2a1a10',hs:'short',badge:'#e8e8e8',collar:'#1e2c48',stripe:['#e8e8e8','#c8342c','#e8e8e8']};
+const DECAY=[new THREE.Color('#ffffff'),new THREE.Color('#8a8c6c'),new THREE.Color('#3d362c')];
+function colSphere(r,x,y,z,c,sx,sy,sz){const g=new THREE.SphereGeometry(r,10,8);g.scale(sx||1,sy||1,sz||1);g.translate(x,y,z);
+ const col=new THREE.Color(c),a=new Float32Array(g.attributes.position.count*3);for(let i=0;i<a.length;i+=3){a[i]=col.r;a[i+1]=col.g;a[i+2]=col.b}
+ g.setAttribute('color',new THREE.BufferAttribute(a,3));return g}
+// A skeleton lying on its back, head toward local +x.
+let boneGeo=null;
+function bonesGeometry(){if(boneGeo)return boneGeo;const B='#d9d0bb',D='#b3a88f',L=[];
+ const bone=(x0,z0,x1,z1,w)=>{const len=Math.hypot(x1-x0,z1-z0);L.push(colBox(len,w,w,(x0+x1)/2,.35,(z0+z1)/2,B,[0,-Math.atan2(z1-z0,x1-x0),0]));
+  L.push(colSphere(w*.75,x0,.35,z0,D),colSphere(w*.75,x1,.35,z1,D))};
+ L.push(colSphere(1.25,5.4,.95,0,B,1.1,.95,.95),colBox(1,.5,1.5,6.1,.3,0,D));                 // skull and jaw
+ L.push(colSphere(.32,5.95,1.2,-.45,'#2a241c'),colSphere(.32,5.95,1.2,.45,'#2a241c'));           // eye sockets
+ bone(4.2,0,-.6,0,.45);                                                                             // spine
+ for(let i=0;i<5;i++){const x=3.6-i*.55,w=1.3-i*.06;for(const s of [-1,1])L.push(colBox(.22,.22,w*1.1,x,.65,s*w*.45,B,[s*.35,0,0]))}  // ribs
+ L.push(colBox(1.4,.5,2.6,-1,.4,0,D));                                                              // pelvis
+ for(const s of [-1,1]){bone(3.8,s*1.6,1.4,s*2.3,.34);bone(1.4,s*2.3,-.9,s*2.6,.28);L.push(colBox(.9,.2,.7,-1.5,.25,s*2.7,B));   // arms, hands
+  bone(-1.4,s*.7,-4.6,s*.95,.4);bone(-4.6,s*.95,-7.6,s*1.05,.32);L.push(colBox(.6,.35,1.6,-8.1,.35,s*1.05,D,[0,0,0]))}           // legs, feet
+ return boneGeo=merge(L)}
+const boneMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85});
+const stretchGeo=merge([colBox(15,.5,4.4,0,0,0,'#e8e8e8'),colBox(15.6,.35,.35,0,-.1,2.3,'#8a8e94'),colBox(15.6,.35,.35,0,-.1,-2.3,'#8a8e94'),colBox(4,.6,3.6,5.2,.35,0,'#3a6ac8')]);
+function takeCorpseMesh(b){let m=null;
+ if(b.cop){m=footMesh.get(b.ref);if(m)footMesh.delete(b.ref)}else{m=pedMesh.get(b.id);if(m)pedMesh.delete(b.id)}
+ if(!m){const l=b.cop?{a:COPS[0],sk:SKIN[1],b:1,h:1}:b.ref.gang?gangLook(b.ref):pedLook(b.id);m=buildCrowd(l.a,l.sk,l.b,l.h);scene.add(m)}
+ return m}
+function syncBodies(dt){
+ const live=new Set();
+ for(const b of corpses){live.add(b);let e=corpseMesh.get(b);
+  if(!e){e={m:takeCorpseMesh(b),bones:null,mats:null,k:-1,y0:null};corpseMesh.set(b,e)}
+  const m=e.m,near=Math.abs(b.x-camera.position.x)+Math.abs(b.y-camera.position.z)<PERF.pedFar*1.6;
+  // let the fall play out and settle (also for a body that died out of sight, which was never animated falling)
+  if(near&&!b.carry&&(e.settle=(e.settle||0)+dt)<6)animPerson(m,b.x,b.y,dt,'dead',false,b.ref);
+  if(e.y0===null&&b.carry)e.y0=m.position.y;
+  // carried away on the stretcher
+  if(b.carry){m.position.set(b.carry.x,e.y0+4.4,b.carry.y);let s=stretchMesh.get(b);
+   if(!s){s=new THREE.Mesh(stretchGeo,carMat);s.castShadow=true;scene.add(s);stretchMesh.set(b,s)}
+   s.position.set(b.carry.x,groundY(b.carry.x,b.carry.y)+4.1,b.carry.y);s.rotation.y=-b.carry.a}
+  // rotting: the colours fade toward grey-green and then a dark brown
+  const k=clamp((b.age-DECAY_START)/(BONES_AT-DECAY_START),0,1);
+  if(k>0&&Math.abs(k-e.k)>.01){e.k=k;
+   if(!e.mats){e.mats=[];m.traverse(o=>{if(o.material&&!Array.isArray(o.material)){o.material=o.material.clone();e.mats.push(o.material)}})}
+   const c=k<.5?DECAY[0].clone().lerp(DECAY[1],k*2):DECAY[1].clone().lerp(DECAY[2],k*2-1);for(const mt of e.mats)mt.color.copy(c)}
+  if(b.age>=BONES_AT&&!b.carry){if(!e.bones){e.bones=new THREE.Mesh(bonesGeometry(),boneMat);e.bones.receiveShadow=true;scene.add(e.bones);
+    const ha=b.hitA===undefined?b.a+Math.PI:b.hitA;e.bones.position.set(b.x,groundY(b.x,b.y),b.y);e.bones.rotation.y=-(ha+Math.PI)}
+   m.visible=false;e.bones.visible=near}
+  else m.visible=near}
+ for(const[b,e]of corpseMesh)if(!live.has(b)){scene.remove(e.m);dropCrowd(e.m);if(e.mats)for(const mt of e.mats)mt.dispose();if(e.bones)scene.remove(e.bones);corpseMesh.delete(b)}
+ for(const[b,s]of stretchMesh)if(!live.has(b)||!b.carry){scene.remove(s);stretchMesh.delete(b)}
+ // the ambulance crews
+ const crewLive=new Set();
+ for(const E of emsCalls)for(const w of E.crew){crewLive.add(w);let m=crewMesh.get(w);
+  if(!m){m=w.role==='cop'?buildCrowd(COPS[0],SKIN[4],1.02,1):buildCrowd(EMS_FIT,SKIN[(emsCalls.indexOf(E)*3+2)%SKIN.length],1,1);scene.add(m);crewMesh.set(w,m)}
+  m.rotation.y=-w.a;animPerson(m,w.x,w.y,dt,'walk',false,w)}
+ for(const[w,m]of crewMesh)if(!crewLive.has(w)){scene.remove(m);dropCrowd(m);crewMesh.delete(w)}}
 
 /* ==== src/render/sky-post.js ==== */
 /* ======== the GTA look: sky with sun and clouds, sky reflections, glow, color grade ======== */
@@ -3376,7 +3686,6 @@ function updatePlayer(dt){
  if(pressed.e&&door)enterRoom(door);
  else if(pressed.e&&!P.inside){let best=null,bd=46;for(const c of cars){const d=dist(c,P);if(d<bd&&!c.wreck&&c.hp>0){bd=d;best=c}}
   if(P.car)exitCar();else if(best)enterCar(best)}
- if(pressed.f&&!P.car){for(const p of peds)if(p.state==='down'&&dist(p,P)<22){p.hp=Math.max(p.hp,20);p.state='walk';p.shot=false;p.know=0;say_(p,'Thanks, mister.');const k=bk(p.x,p.y);S.heat[k]=Math.max(0,(S.heat[k]||0)-1.2);markSave();toast('HELPED +RESPECT','#35e0c2');break}}
  if(pressed.h&&P.car&&P.car.taxi){P.duty=!P.duty;toast(P.duty?'TAXI DUTY · FARES WILL WAVE YOU DOWN':'OFF DUTY','#ffb62e');if(!P.duty&&S.job&&S.job.kind==='taxi'&&S.job.stage==='pickup')S.job=null}
  if(pressed.r)startReload();
  for(const id of GUN_IDS)if(pressed[GUNS[id].key])selectGun(id);          // 1 fists, 2 stun blaster, 3-6 guns you own
@@ -3406,14 +3715,14 @@ function stepOnce(dt){
  S.wt-=dt;if(S.wt<=0){S.weather=S.weather==='clear'?'rain':'clear';S.wt=rnd(90,180)}
  S.rain+=((S.weather==='rain'?1:0)-S.rain)*Math.min(1,dt*.4);
  updatePlayer(dt);if(S.over)return;
- updateCars(dt);carCollisions(dt);for(let i=peds.length-1;i>=0;i--)updatePed(peds[i],dt);updateIndoors(dt);updateGuests(dt);
+ updateCars(dt);carCollisions(dt);for(let i=peds.length-1;i>=0;i--)updatePed(peds[i],dt);updateIndoors(dt);updateGuests(dt);updateCarBits(dt);updateBodies(dt);updateGangs(dt);
  updateBolts(dt);updateWantedLevel(dt);copTick(dt);updateEvents(dt);updateStory();updateJobs(dt);
  let nAi=0;for(const c of cars)if(c.kind==='ai')nAi++;
  let nPk=0;for(const c of cars)if(c.street)nPk++;
  if(nAi<22&&Math.random()<dt*3)spawnCar('ai',220,700);
  if(nPk<18&&Math.random()<dt*4)spawnParked(300,850);
  if(peds.length<PERF.maxPeds&&Math.random()<dt*6)spawnPed(200,600);
- for(let i=peds.length-1;i>=0;i--){const p=peds[i];if(dist(p,P)>900||(p.state==='dead'&&(p.dd=(p.dd||0)+dt)>40))peds.splice(i,1)}
+ for(let i=peds.length-1;i>=0;i--){const p=peds[i];if(p.state==='dead'?settleBody(p,dt,false):dist(p,P)>900)peds.splice(i,1)}   // the dead become corpses (sim/bodies.js)
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;p.life-=dt}
  for(let i=parts.length-1;i>=0;i--)if(parts[i].life<=0)parts.splice(i,1);
  if(parts.length>NP)parts.splice(0,parts.length-NP);
@@ -3519,7 +3828,9 @@ function frame(ts){
  requestAnimationFrame(frame);
  if(!last)last=ts;const dt=Math.min(.05,(ts-last)/1000);last=ts;
  const t0=performance.now();renderer.info.reset();
- if(!S.paused&&!S.shop&&!S.settings){acc+=dt;let n=0;while(acc>=1/60&&n<4){stepOnce(1/60);acc-=1/60;n++}if(n===4)acc=0}
+ if(S.slow>0)S.slow-=dt;                                                   // slow motion after a big crash (sim/cars.js)
+ if(S.hitstop>0)S.hitstop-=dt;                                             // a punch landing: the game freezes for a few frames
+ else if(!S.paused&&!S.shop&&!S.settings){acc+=dt*(S.slow>0?.3:1);let n=0;while(acc>=1/60&&n<4){stepOnce(1/60);acc-=1/60;n++}if(n===4)acc=0}
  const t1=performance.now();
  updateCamera(dt);updateEnv(camT.x,camT.z,dt);syncAll(dt);
  const t2=performance.now();renderFrame();const t3=performance.now();

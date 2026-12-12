@@ -14,14 +14,14 @@ function stepOnce(dt){
  S.wt-=dt;if(S.wt<=0){S.weather=S.weather==='clear'?'rain':'clear';S.wt=rnd(90,180)}
  S.rain+=((S.weather==='rain'?1:0)-S.rain)*Math.min(1,dt*.4);
  updatePlayer(dt);if(S.over)return;
- updateCars(dt);carCollisions(dt);for(let i=peds.length-1;i>=0;i--)updatePed(peds[i],dt);updateIndoors(dt);updateGuests(dt);
+ updateCars(dt);carCollisions(dt);for(let i=peds.length-1;i>=0;i--)updatePed(peds[i],dt);updateIndoors(dt);updateGuests(dt);updateCarBits(dt);updateBodies(dt);updateGangs(dt);
  updateBolts(dt);updateWantedLevel(dt);copTick(dt);updateEvents(dt);updateStory();updateJobs(dt);
  let nAi=0;for(const c of cars)if(c.kind==='ai')nAi++;
  let nPk=0;for(const c of cars)if(c.street)nPk++;
  if(nAi<22&&Math.random()<dt*3)spawnCar('ai',220,700);
  if(nPk<18&&Math.random()<dt*4)spawnParked(300,850);
  if(peds.length<PERF.maxPeds&&Math.random()<dt*6)spawnPed(200,600);
- for(let i=peds.length-1;i>=0;i--){const p=peds[i];if(dist(p,P)>900||(p.state==='dead'&&(p.dd=(p.dd||0)+dt)>40))peds.splice(i,1)}
+ for(let i=peds.length-1;i>=0;i--){const p=peds[i];if(p.state==='dead'?settleBody(p,dt,false):dist(p,P)>900)peds.splice(i,1)}   // the dead become corpses (sim/bodies.js)
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;p.life-=dt}
  for(let i=parts.length-1;i>=0;i--)if(parts[i].life<=0)parts.splice(i,1);
  if(parts.length>NP)parts.splice(0,parts.length-NP);

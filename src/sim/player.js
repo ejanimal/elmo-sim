@@ -21,7 +21,6 @@ function updatePlayer(dt){
  if(pressed.e&&door)enterRoom(door);
  else if(pressed.e&&!P.inside){let best=null,bd=46;for(const c of cars){const d=dist(c,P);if(d<bd&&!c.wreck&&c.hp>0){bd=d;best=c}}
   if(P.car)exitCar();else if(best)enterCar(best)}
- if(pressed.f&&!P.car){for(const p of peds)if(p.state==='down'&&dist(p,P)<22){p.hp=Math.max(p.hp,20);p.state='walk';p.shot=false;p.know=0;say_(p,'Thanks, mister.');const k=bk(p.x,p.y);S.heat[k]=Math.max(0,(S.heat[k]||0)-1.2);markSave();toast('HELPED +RESPECT','#35e0c2');break}}
  if(pressed.h&&P.car&&P.car.taxi){P.duty=!P.duty;toast(P.duty?'TAXI DUTY · FARES WILL WAVE YOU DOWN':'OFF DUTY','#ffb62e');if(!P.duty&&S.job&&S.job.kind==='taxi'&&S.job.stage==='pickup')S.job=null}
  if(pressed.r)startReload();
  for(const id of GUN_IDS)if(pressed[GUNS[id].key])selectGun(id);          // 1 fists, 2 stun blaster, 3-6 guns you own

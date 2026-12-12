@@ -44,14 +44,14 @@ function copTick(dt){
  // officers on foot
  for(let i=copsOnFoot.length-1;i>=0;i--){const o=copsOnFoot[i];
   if(o.kvx||o.kvy)stumble(o,dt);
-  if(o.hp<=0){if(o.dyT>0){o.dyT-=dt;if(o.dyT<=0)bodyDown(o)}o.dead=(o.dead||0)+dt;if(o.dead>10)copsOnFoot.splice(i,1);continue}
+  if(o.hp<=0){if(o.dyT>0){o.dyT-=dt;if(o.dyT<=0)bodyDown(o)}if(settleBody(o,dt,true))copsOnFoot.splice(i,1);continue}
   if(o.crawl){o.crawlT+=dt;    // shot in the leg: out of the chase, dragging themselves toward cover
    if(dist(o,P)>900){copsOnFoot.splice(i,1);continue}   // left behind: gone once far away
    if(o.crawlT>1.8){const ta=Math.atan2(o.y-P.y,o.x-P.x);o.a+=angDiff(o.a,ta)*Math.min(1,dt*.6);o.hitA=o.a;pedMove(o,Math.cos(o.a)*3.2,Math.sin(o.a)*3.2,dt);drip(o,dt,2.2,true)}
    continue}
   if(o.stun>0){o.stun-=dt;continue}
   if(o.stagger>0){o.stagger-=dt;continue}
-  if(w===0){o.hp=0;continue}
+  if(w===0){const ax=o.x-P.x,ay=o.y-P.y,d=Math.hypot(ax,ay)||1;pedMove(o,ax/d*14,ay/d*14,dt);o.a=Math.atan2(ay,ax);o.walk+=dt*4;if(d>420)copsOnFoot.splice(i,1);continue}   // off duty: they walk away
   const t=copTarget(),dx=t.x-o.x,dy=t.y-o.y,d=Math.hypot(dx,dy)||1;o.a=Math.atan2(dy,dx);
   // officers run a little slower than you sprint, so on foot you can get away
   if(d>18){const sp=d>200?30:38;const nx=o.x+dx/d*sp*dt,ny=o.y+dy/d*sp*dt;if(!hitsWorld(nx,o.y,4))o.x=nx;if(!hitsWorld(o.x,ny,4))o.y=ny;o.walk+=dt*8}

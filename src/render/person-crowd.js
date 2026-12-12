@@ -133,9 +133,9 @@ function crowdHair(pb,a,sk,hc){const hs=a.hs||'short';
  if(hs==='brim'){const h=a.hat;shell(.62,.04,hc,MAT.hair);pb.add(cylG(.6,.7,.55,HEADC.x,top,0,14),h,V1('head'),MAT.cloth);pb.add(cylG(1.35,1.35,.05,HEADC.x,top-.27,0,20),h,V1('head'),MAT.cloth)}
  if(a.band)pb.add(loftUV([[HEADC.y+.3,.66,.82,.02],[HEADC.y+.45,.65,.81,.02]],18,HEADC.x,0,false,false),a.band,V1('head'),MAT.cloth)}
 
-const crowdCache=new Map();
+const crowdCache=new Map();let crowdKeyN=0;
 function buildCrowd(a,sk,bulk,hs){
- const key=ARCH.indexOf(a)+'|'+COPS.indexOf(a)+'|'+sk;let geo=crowdCache.get(key);
+ const key=(a.__k||(a.__k=++crowdKeyN))+'|'+sk;let geo=crowdCache.get(key);   // one cached body per outfit object and skin
  if(!geo){geo=crowdGeo(a,sk);crowdCache.set(key,geo)}
  const B=mkSkel2(a.f?SHZ_F2:SHZ2,a.f?.76:HIPZ2),mesh=new THREE.SkinnedMesh(geo,CROWD_MATS);
  mesh.add(B.root);mesh.castShadow=true;mesh.updateMatrixWorld(true);mesh.bind(new THREE.Skeleton(BONES2.map(n=>B[n])));

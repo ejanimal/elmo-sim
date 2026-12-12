@@ -39,7 +39,7 @@ function buyGun(id){const g=GUNS[id];if(!g||!g.price)return;
 function selectGun(id){if(id===P.gun||(GUNS[id].price&&!P.arms[id]))return;P.gun=id;P.reloadT=0;P.bloom=0;P.fire=Math.min(P.fire,.2);burst(500,.04,'square',.05,1.4)}   // a moment to draw, not the last gun's wait
 function startReload(){const g=GUNS[P.gun],m=P.arms[P.gun];if(!m||P.reloadT>0||m.mag>=g.mag||m.res<=0)return;P.reloadT=g.reload;burst(260,.08,'square',.05,1.6)}
 function updateGun(dt){
- P.fire-=dt;P.flash=Math.max(0,P.flash-dt);P.punchT=Math.max(0,P.punchT-dt);P.kick=Math.max(0,P.kick-dt*7);
+ P.fire-=dt;P.flash=Math.max(0,P.flash-dt);P.punchT=Math.max(0,P.punchT-dt);punchTick(dt);P.kick=Math.max(0,P.kick-dt*7);
  const g=GUNS[P.gun];P.bloom=Math.max(0,P.bloom-dt*(g.bloomMax*3+.02));
  if(P.reloadT>0){P.reloadT-=dt;if(P.reloadT<=0){const m=P.arms[P.gun],n=Math.min(g.mag-m.mag,m.res);m.mag+=n;m.res-=n;markSave();burst(700,.05,'square',.06,.7)}}}
 function shoot(held){
@@ -69,23 +69,36 @@ function shoot(held){
  if(!P.car){const r=a+Math.PI/2+rnd(-.3,.3),s=rnd(25,40);debris.push({x:mx-Math.cos(a)*4,y:my-Math.sin(a)*4,z:9.5,vx:Math.cos(r)*s,vy:Math.sin(r)*s,vz:rnd(20,32),life:3,brass:true})}
  if(m.mag===0&&m.res>0)startReload()}
 
-/* ----- fists: a punch hits the nearest standing person in front of you, within arm's reach ----- */
+/* ----- fists: a punch hits the nearest standing person in front of you, within arm's reach -----
+ Punches come in a combo: jab, cross, hook, uppercut (P.punchKind; render/sync.js animates each one). The fist
+ lands a moment after the button (PUNCH_LAND), when the arm is out: then a short freeze of the game (S.hitstop)
+ sells the impact. The punch that knocks someone out is always a big uppercut, in slow motion. */
+const PUNCH_KINDS=['jab','cross','hook','upper'],PUNCH_FORCE={jab:.6,cross:1.1,hook:1.05,upper:1.35},PUNCH_LAND=.09;
 function punch(g){
- P.fire=g.rate;P.punchT=.3;P.punchSide=P.punchSide?0:1;S.desc.outfit=P.outfit;
+ P.fire=g.rate;P.punchT=.3;S.desc.outfit=P.outfit;
  let best=null,bd=g.reach;
  for(const o of peds.concat(copsOnFoot)){if(lying(o)||o.hp<=0||o.state==='dying')continue;
   const d=Math.hypot(o.x-P.x,o.y-P.y);if(d<bd&&Math.abs(angDiff(aimA,Math.atan2(o.y-P.y,o.x-P.x)))<1){bd=d;best=o}}
- if(!best){P.a=aimA;burst(220,.07,'triangle',.04,.5);return}           // a swing at the air
- const a=Math.atan2(best.y-P.y,best.x-P.x);P.a=a;
- thump(.3);burst(120,.06,'sine',.15,.6);addShake(g.kick);
- markHit(best,a,g.force);best.stagger=.6;                                 // rocked back for a moment: room for the next punch
+ // the combo starts over after a pause
+ P.punchN=S.time-(P.lastPunch||-9)>1.1?0:(P.punchN||0)+1;P.lastPunch=S.time;
+ P.punchKind=best&&(best.punches||0)+1>=PUNCHES_TO_DROP?'upper':PUNCH_KINDS[P.punchN%4];
+ P.punchSide=P.punchKind==='jab'||P.punchKind==='hook'?0:1;
+ if(!best){P.a=aimA;burst(220,.07,'triangle',.04,.5);P.landing=null;return}           // a swing at the air
+ P.a=Math.atan2(best.y-P.y,best.x-P.x);P.landing={o:best,t:PUNCH_LAND,g}}
+function punchTick(dt){const L=P.landing;if(!L)return;L.t-=dt;if(L.t>0)return;P.landing=null;
+ const best=L.o,g=L.g;if(lying(best)||best.hp<=0||best.state==='dying'||Math.hypot(best.x-P.x,best.y-P.y)>g.reach+4)return;
+ const a=Math.atan2(best.y-P.y,best.x-P.x),f=g.force*PUNCH_FORCE[P.punchKind];
+ thump(.3+f*.15);burst(120,.06,'sine',.15,.6);burst(70,.05,'square',.08,.4);addShake(g.kick*(.6+f*.5));S.hitstop=.05+f*.03;
+ puff(best.x-Math.cos(a)*2,best.y-Math.sin(a)*2,3,'#ffffff',30,.15);
+ markHit(best,a,f);best.stagger=.6;                                       // rocked back for a moment: room for the next punch
  best.punches=(best.punches||0)+1;const out=best.punches>=PUNCHES_TO_DROP;if(out)best.punches=0;
  if(copsOnFoot.includes(best)){
   if(out){best.stun=rnd(4,6);addWanted(.5,'KNOCKED OUT AN OFFICER')}else if(best.punches===1)addWanted(.5,'ASSAULTED AN OFFICER');
   crime(1,best.x,best.y);return}
  best.hp=Math.max(1,best.hp-2);
- if(out){best.state='down';best.down=rnd(5,8);best.shot=true;say_(best,pick(['Ugh...','Oof!','...']));puff(best.x,best.y,2,'#7a0e18',15,.3)}
- else if(best.state!=='down'){best.state='flee';best.t=0;best.threat={x:P.x,y:P.y};if(best.punches===1)say_(best,pick(['Hey!','What the—','Stop it!']))}
+ if(out){S.slow=Math.max(S.slow||0,.5);puff(best.x,best.y,4,'#7a0e18',20,.3);hurtPed(best,999,P,{a,f:g.force*3.2});return}   // knocked out cold: they don't get back up
+ if(best.gang){gangHurt(best);return}
+ if(best.state!=='down'){best.state='flee';best.t=0;best.threat={x:P.x,y:P.y};if(best.punches===1)say_(best,pick(['Hey!','What the—','Stop it!']))}
  crime(.8,best.x,best.y,best)}
 
 /* ----- stun bolts: the old slow blue shots ----- */

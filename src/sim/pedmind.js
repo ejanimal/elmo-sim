@@ -7,8 +7,8 @@
    sit     take a free seat on a bench (BENCHES, laid out by render/furniture.js), maybe on the phone
    hang    lean on a wall, or join someone already hanging out and talk
  Friends walk side by side, sit together and talk in turns. People walk the sidewalks and cross at the corners,
- and they look both ways first (routeTo, roadClear). They stop to stare at a crash or a body and film it, help
- someone who was knocked down, jump out of the way of a car they see coming, put their hands up when you point
+ and they look both ways first (routeTo, roadClear). They stop to stare at a crash or a body and film it,
+ jump out of the way of a car they see coming, put their hands up when you point
  a gun at them, and turn their head to look at you when you walk past.
  Fields the renderer reads: p.pose ('sit', 'sitphone', 'text', 'talk', 'lean', 'browse', 'film', 'kneel', 'handsup', 'hail')
  (render/person-rig.js crowdPose), p.look ({x, y} to turn the head to), p.seatH (the seat height when sitting). */
@@ -191,13 +191,6 @@ function doAct(p,dt){
   else{p.a+=angDiff(p.a,Math.atan2(dy,dx))*Math.min(1,dt*4);p.pose=A.film?'film':null;
    if(!p.says&&Math.random()<dt*.15)say_(p,pick(LOOK_LINES))}
   p.look={x:A.x,y:A.y};if(A.t<=0)dropAct(p);return}
- if(A.k==='help'){              // someone knocked down: go and help them up
-  const o=pedById(A.id);if(!o||o.state!=='down'){dropAct(p);return}
-  const dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy);
-  if(d>7){pedMove(p,dx/d*p.spd*1.4,dy/d*p.spd*1.4,dt);p.a=Math.atan2(dy,dx);p.walk+=dt*p.spd*.4;return}
-  p.a=Math.atan2(dy,dx);p.pose='kneel';A.t-=dt;
-  if(A.t<=0){o.down=Math.min(o.down,.1);say_(o,pick(['Thanks...','I\'m okay. I\'m okay.']));say_(p,pick(['Take it easy.','You alright?']));dropAct(p)}
-  return}
  dropAct(p)}
 const n_=p=>p.need||(p.need={food:0,shop:0,rest:0,talk:0});
 // Walk beside the friend who leads; sit or stand with them when they stop.
@@ -280,16 +273,16 @@ function updateGuests(dt){
    const st=Math.min(sp*dt,d);g.x+=dx/d*st;g.y+=dy/d*st;g.a=Math.atan2(dy,dx)}}}
 
 // ---------- noticing what happens around them ----------
-// A crash or a body draws onlookers; someone knocked down gets a helping hand from a kind stranger.
+// A crash or a body draws onlookers, some of them filming it.
 function noticeTrouble(p,dt){
- if(p.act&&(p.act.k==='watch'||p.act.k==='help'))return;
+ if(p.act&&p.act.k==='watch')return;
  p.ntT=(p.ntT||rnd(0,1))-dt;if(p.ntT>0)return;p.ntT=1;
  if(p.brave<.4||p.act?.k==='errand'&&p.act.room)return;
  for(const o of events)if(o.kind==='crash'&&o.t>0&&Math.hypot(o.x-p.x,o.y-p.y)<o.r+120){watch(p,o.x,o.y,rnd(28,40),rnd(6,14));if(Math.random()<.5)say_(p,'Whoa!');return}
  for(const o of peds){if(o===p||dist(o,p)>170)continue;
-  if(o.state==='dead'||o.state==='crawl'){if(watchers(o.x,o.y)<4){watch(p,o.x,o.y,rnd(24,38),rnd(8,16));return}}
-  else if(o.state==='down'&&o.down>1.5&&p.brave>.6&&(S.heat[bk(p.x,p.y)]||0)<2&&!peds.some(q=>q.act?.k==='help'&&q.act.id===o.id)){
-   dropAct(p);p.act={k:'help',id:o.id,t:2.2};say_(p,pick(['Hey, you okay?','Hold on, I got you.']));return}}}
+  if(o.state==='dead'||o.state==='crawl'){if(watchers(o.x,o.y)<4){watch(p,o.x,o.y,rnd(24,38),rnd(8,16));return}}}
+ for(const b of corpses){if(b.carry||b.age>=BONES_AT||Math.abs(b.x-p.x)>170||Math.abs(b.y-p.y)>170)continue;   // a body lying there: somebody calls it in (sim/bodies.js)
+  if(!inAlley(b.x,b.y)){reportBody(b);if(watchers(b.x,b.y)<3){watch(p,b.x,b.y,rnd(24,36),rnd(8,16));return}}}}
 function watch(p,x,y,r,t){dropAct(p);p.act={k:'watch',x,y,r,t,film:Math.random()<.45}}
 function watchers(x,y){let n=0;for(const q of peds)if(q.act?.k==='watch'&&Math.abs(q.act.x-x)<5&&Math.abs(q.act.y-y)<5)n++;return n}
 // A real gun in your hand makes people uneasy; pointed at them, the hands go up. When it moves off them they

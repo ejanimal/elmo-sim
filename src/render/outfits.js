@@ -40,6 +40,15 @@ const ARCH=[
  {top:'#f2f2f2',vest:'#1c1c20',tie:'#2a3a6a',pants:'#141418',shoe:'#0c0c0e',hair:'#8a6a3a',hs:'slick',collar:'#f2f2f2',sl:'long'},
  {top:'#3c4a5c',sl:'long',pants:'#2a2a30',shoe:'#3a2a1c',hair:'#111',hs:'puff',collar:'#3c4a5c',glasses:1},
  {top:'#d6c7a8',coat:'#6a4a3a',sl:'long',slc:'#6a4a3a',pants:'#2a2a30',shoe:'#1a1412',hair:'#c8a060',hs:'long',f:1}];
+// Gang members (sim/gangs.js): dark streetwear with the gang's colour on a cap, a beanie, a jersey or a headband.
+const GANG_FITS=new Map();
+function gangLook(p){const g=p.gang.gang;let fits=GANG_FITS.get(g);
+ if(!fits){const c=g.col;fits=[{top:'#18181c',sl:'long',pants:'#2a2c34',shoe:'#f0f0f0',hair:'#111',hs:'beanie',hat:c},
+  {top:'#202024',sl:'short',pants:'#1c1c20',shoe:'#e8e8e8',hair:'#14100c',hs:'short',jersey:c},
+  {top:'#26262c',sl:'long',pants:'#3a4a68',shoe:'#18181a',hair:'#111',hs:'cap',hat:c,collar:'#26262c'},
+  {top:'#101014',slc:c,sl:'long',pants:'#18181c',shoe:'#c8c8c8',hair:'#000',hs:'bald',band:c,bulk:1.12},
+  {top:c,inner:'#141416',sl:'none',pants:'#22242a',shoe:'#e0e0e0',hair:'#0f0c0a',hs:'crop',bulk:1.08}];GANG_FITS.set(g,fits)}
+ const h=Math.imul(p.id,2654435761)>>>0;return{a:fits[h%fits.length],sk:SKIN[(h>>>8)%SKIN.length],b:1+((h>>>14)%8)/100,h:.98+((h>>>20)%8)/100}}
 function pedLook(id){const h=Math.imul(id,2654435761)>>>0;return{a:ARCH[h%ARCH.length],sk:SKIN[(h>>>8)%SKIN.length],b:.94+((h>>>14)%12)/100,h:.94+((h>>>20)%13)/100}}
 function buildPidge(){const g=new THREE.Group();
  g.add(new THREE.Mesh(merge([colBox(2.6,1.9,1.8,0,0,0,'#8e95a3'),colBox(1.3,1.3,1.3,1.5,1.2,0,'#a7aebc'),colBox(.9,.35,.5,2.4,1.1,0,'#e9a33a'),colBox(.9,.9,1.6,1.1,.55,0,'#7a5aa8'),colBox(1.6,.5,1.4,-1.8,.3,0,'#6e7585'),colBox(.2,.3,.3,2.1,1.5,.5,'#111'),colBox(.2,.3,.3,2.1,1.5,-.5,'#111')]),vcMat));

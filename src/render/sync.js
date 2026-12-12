@@ -13,6 +13,7 @@ function syncCars(dt,n){
   u.roll=(u.roll||0)+(rollTo-(u.roll||0))*Math.min(1,dt*6);u.pitch=(u.pitch||0)+(pitchTo-(u.pitch||0))*Math.min(1,dt*5);
   m.rotation.x=u.roll;m.rotation.z=u.pitch;
   if(c.dents&&c.dents.length!==u.dentN)dentCar(u,c);
+  if((c.gv||0)!==(u.gv||0))paintDamage(u,c);
   if(c.wreck&&!u.wrecked){u.wrecked=true;u.body.material=wreckMat;u.hl.visible=false;u.tl.visible=false;u.cone.visible=false}
   if(!c.wreck){const br=c.v<8||(c===P.car&&(keys.s||keys.ArrowDown||keys[' ']));u.tl.material=br?tailOn:tailOff;if(u.s1){u.s1.visible=ph;u.s2.visible=!ph}}
   else if(u.s1){u.s1.visible=false;u.s2.visible=false}
@@ -38,13 +39,47 @@ function dentCar(u,c){
   if(front&&d.d>1.2){if(d.f>0)u.nose=(u.nose||0)+d.d;else u.tail=(u.tail||0)+d.d}}
  u.dentN=c.dents.length;pos.needsUpdate=true;u.body.geometry.computeVertexNormals();
  if(u.nose>2.5){u.hl.visible=false;u.cone.visible=false}if(u.tail>2.5)u.tl.visible=false}
+// Broken glass and missing panels (sim/cars.js crashFX): repaint the body's vertex colours. A cracked window goes
+// milky white (crazed safety glass), a smashed one dark (the hole), a torn-off door or hood shows the dark inside.
+const GL_CRACK=[new THREE.Color('#7f8b94'),new THREE.Color('#d8dfe4')],GL_HOLE=new THREE.Color('#050607'),GL_EDGE=new THREE.Color('#9aa6ae'),
+ INSIDE=new THREE.Color('#1a1b1d'),ENGINE=new THREE.Color('#2b2c2e'),_gc=new THREE.Color();
+function paintDamage(u,c){
+ if(!u.ownGeo){u.body.geometry=u.body.geometry.clone();u.ownGeo=true;u.dentN=u.dentN||0}
+ const g=u.body.geometry,pos=g.attributes.position,col=g.attributes.color,nor=g.attributes.normal,cp=carParts(c);
+ // which vertices are glass, and which window each belongs to (by the way it faces): worked out once per car
+ if(!u.glassIdx){u.glassIdx=[];u.col0=col.array.slice();
+  for(let i=0;i<pos.count;i++){if(Math.abs(col.getX(i)-cp.glass.r)>.02||Math.abs(col.getY(i)-cp.glass.g)>.02||Math.abs(col.getZ(i)-cp.glass.b)>.02)continue;
+   const nx=nor.getX(i),nz=nor.getZ(i);u.glassIdx.push([i,Math.abs(nx)>Math.abs(nz)?(nx>0?'front':'back'):(nz>0?'sideP':'sideN')])}}
+ const G=c.glass||{},L=c.lost||[];
+ for(const[i,z]of u.glassIdx){const lv=G[z]||0;if(!lv)continue;const h=hash3(pos.getX(i),pos.getY(i),pos.getZ(i));
+  if(lv===1)_gc.copy(GL_CRACK[0]).lerp(GL_CRACK[1],h);else _gc.copy(h>.82?GL_EDGE:GL_HOLE);col.setXYZ(i,_gc.r,_gc.g,_gc.b)}
+ const belt=cp.belt||5,wr=cp.wr||3;
+ for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),nz=nor.getZ(i),ny=nor.getY(i);
+  for(const side of ['doorP','doorN'])if(L.includes(side)){const sg=side==='doorP'?1:-1;
+   if(nz*sg>.5&&Math.abs(x)<5.2&&y>wr*1.05&&y<belt+.2&&z*sg>0)col.setXYZ(i,INSIDE.r,INSIDE.g,INSIDE.b)}
+  if(L.includes('hood')&&ny>.55&&x>cp.fx*.35&&x<cp.fx-.6&&y<belt+.8)col.setXYZ(i,ENGINE.r,ENGINE.g,ENGINE.b)
+  for(const[part,sx]of [['bumperF',1],['bumperB',-1]])if(L.includes(part)&&x*sx>Math.abs(sx>0?cp.fx:cp.bkx)-1.1&&y<wr*1.7)pos.setX(i,x-sx*.9)}
+ col.needsUpdate=true;pos.needsUpdate=true;u.gv=c.gv||0;
+ if(L.includes('bumperF')||L.includes('hood')&&(G.front||0)>1){u.hl.visible=false;u.cone.visible=false}}
+// Panels torn off in a crash, flying and then lying on the road.
+const bitMesh=new Map(),bitGeo={};
+function bitGeometry(part,paint){const k=part+'|'+paint;if(bitGeo[k])return bitGeo[k];
+ const door=part[0]==='d';
+ return bitGeo[k]=door?merge([colBox(9.4,.35,2.9,0,0,-.9,paint),colBox(8.4,.3,2.2,.2,0,1.6,'#0c0e12'),colBox(.3,.38,2.4,-4.4,0,1.5,paint)])
+  :part==='hood'?merge([colBox(8.6,.3,9.6,0,0,0,paint)])
+  :merge([colBox(1.3,1.7,12.6,0,0,0,'#1f2023')])}
+function syncCarBits(){
+ for(const b of carBits){let m=bitMesh.get(b);
+  if(!m){m=new THREE.Mesh(bitGeometry(b.part,carParts(b.car).paint),carMat);m.castShadow=true;m.rotation.order='YXZ';scene.add(m);bitMesh.set(b,m)}
+  m.position.set(b.x,groundY(b.x,b.y)+b.z,b.y);m.rotation.set(b.rx,-b.a,b.rz)}
+ for(const[b,m]of bitMesh)if(!carBits.includes(b)){scene.remove(m);bitMesh.delete(b)}}
 function syncPeds(dt){
  const seen=new Set();
- for(const p of peds){seen.add(p.id);let m=pedMesh.get(p.id);if(!m){const l=pedLook(p.id);m=buildCrowd(l.a,l.sk,l.b,l.h);scene.add(m);pedMesh.set(p.id,m)}
+ for(const p of peds){seen.add(p.id);let m=pedMesh.get(p.id);if(!m){const l=p.gang?gangLook(p):pedLook(p.id);m=buildCrowd(l.a,l.sk,l.b,l.h);if(p.armed)addGun(m);scene.add(m);pedMesh.set(p.id,m)}
   const dc=Math.hypot(p.x-camera.position.x,p.y-camera.position.z);m.visible=dc<PERF.pedFar;
   if(!m.visible){m.userData.lx=null;continue}
   m.rotation.y=-p.a;const u=m.userData;u.lodT=(u.lodT||0)+dt;
-  if(dc<150||u.lodT>.1){animPerson(m,p.x,p.y,u.lodT,p.state,false,p);u.lodT=0}else{m.position.x=p.x;m.position.z=p.y}}
+  if(dc<150||u.lodT>.1){animPerson(m,p.x,p.y,u.lodT,p.state,!!p.aim,p);u.lodT=0}else{m.position.x=p.x;m.position.z=p.y}}
  for(const [id,m] of pedMesh)if(!seen.has(id)){scene.remove(m);dropCrowd(m);pedMesh.delete(id)}
  const sf=new Set();
  for(const o of copsOnFoot){sf.add(o);let m=footMesh.get(o);if(!m){m=buildCrowd(COPS[footMesh.size%COPS.length],SKIN[(footMesh.size*3+1)%SKIN.length],1);scene.add(m);footMesh.set(o,m)}
@@ -64,22 +99,42 @@ const rookLook=new THREE.Vector3();
 function animRook(dt){const u=plyr.userData;
  const at=here();let v=0;if(u.lx!==null&&dt>0)v=Math.hypot(at.x-u.lx,at.y-u.lz)/dt;u.lx=at.x;u.lz=at.y;if(v>160)v=0;   // ignore respawn and car-exit jumps
  u.vs=(u.vs||0)+(v-(u.vs||0))*Math.min(1,dt*8);
- const mode=P.hp<=0?'fall':u.vs>30?'run':u.vs>2?'walk':'idle';
+ const mode=P.hp<=0?'fall':P.hurtT>0?'flinch':u.vs>30?'run':u.vs>2?'walk':'idle';   // flinch: hit by a gang member (sim/gangs.js)
  plyr.position.set(at.x,groundY(at.x,at.y),at.y);plyr.rotation.y=-P.a;plyr.updateMatrixWorld();
  rookLook.set(aimX,groundY(aimX,aimZ)+10,aimZ);
  const held=(mouse.down||keys.j)&&!P.car,fists=GUNS[P.gun].melee;
  animPerson2(plyr,dt,mode,rookLook,u.vs,held&&!fists);
  if(held&&!fists&&P.kick>0){const B=u.B,k=P.kick*P.kick*Math.min(1,GUNS[P.gun].kick/4);B.uaR.rotation.z+=.35*k;B.faR.rotation.z+=.3*k;B.chest.rotation.z+=.08*k}
- if(fists&&!P.car&&P.hp>0&&(held||P.fire>-1.2))rookFists(u.B)}
-// Fists up while fighting (and for a second after the last punch); a punch shoots one arm straight out
-// and turns the shoulders into it, left and right in turn.
-function rookFists(B){
- B.uaR.rotation.set(-.2,0,.8);B.faR.rotation.set(0,0,1.95);B.haR.rotation.set(0,0,.3);
- B.uaL.rotation.set(.2,0,.9);B.faL.rotation.set(0,0,2);B.haL.rotation.set(0,0,.3);
+ rookFight(u.B,u,dt,fists&&!P.car&&P.hp>0&&(held||P.fire>-1.2))}
+// Fighting with fists: a boxer's stance (knees bent, lead shoulder forward, hands up by the chin) while fighting and
+// for a moment after, and each punch of the combo (sim/weapons.js P.punchKind) with the whole body behind it:
+// the cross and the uppercut turn the hips and shoulders and step into it, the hook swings round with the elbow up.
+// Phases of a punch (q from 0 to 1 over its 0.3 s): a small load-up, a fast strike, a moment out, the way back.
+const smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
+function rookFight(B,u,dt,on){
+ u.fw=(u.fw||0)+((on?1:0)-(u.fw||0))*Math.min(1,dt*10);const w=u.fw;if(w<.01)return;
+ const R=(b,x,y,z)=>{b.rotation.x+=(x-b.rotation.x)*w;b.rotation.y+=(y-b.rotation.y)*w;b.rotation.z+=(z-b.rotation.z)*w};
+ const still=1-sat((u.vs||0)/14);
+ // the stance: legs only while standing; the guard always
+ if(still>0){const k=w*still;B.root.position.y-=.45*k;B.thL.rotation.z+=.32*k;B.shL.rotation.z-=.42*k;B.ftL.rotation.z+=.1*k;
+  B.thR.rotation.z-=.05*k;B.shR.rotation.z-=.5*k;B.ftR.rotation.z+=.45*k}
+ B.chest.rotation.y+=.32*w;B.spine.rotation.z-=.1*w;B.head.rotation.y-=.28*w;B.neck.rotation.y-=.1*w;
+ R(B.uaL,.25,0,.95);R(B.faL,0,0,2.05);R(B.haL,0,0,.3);R(B.uaR,-.25,0,.78);R(B.faR,0,0,2.2);R(B.haR,0,0,.3);
+ B.head.rotation.z-=.08*w;
  if(P.punchT<=0)return;
- const k=Math.sin(Math.PI*(1-P.punchT/.3)),R=P.punchSide===1,ua=R?B.uaR:B.uaL,fa=R?B.faR:B.faL;
- ua.rotation.z+=(1.5-ua.rotation.z)*k;ua.rotation.x*=1-k;fa.rotation.z+=(.08-fa.rotation.z)*k;
- B.chest.rotation.y+=(R?.38:-.38)*k}
+ const q=1-P.punchT/.3,load=q<.18?smooth(q/.18):q<.3?1-smooth((q-.18)/.12):0,
+  e=q<.18?0:q<.36?smooth((q-.18)/.18):q<.5?1:1-smooth((q-.5)/.5),kind=P.punchKind||'jab';
+ if(kind==='jab'){B.uaL.rotation.z+=(1.55-B.uaL.rotation.z)*e;B.uaL.rotation.x*=1-e;B.faL.rotation.z+=(.06-B.faL.rotation.z)*e;
+  B.chest.rotation.y+=.15*e-.1*load;B.uaL.rotation.z-=.25*load}
+ else if(kind==='cross'){B.uaR.rotation.z+=(1.58-B.uaR.rotation.z)*e;B.uaR.rotation.x*=1-e;B.faR.rotation.z+=(.05-B.faR.rotation.z)*e;
+  B.chest.rotation.y-=.85*e-.15*load;B.root.rotation.y-=.35*e;B.spine.rotation.z-=.15*e;B.root.position.x+=.7*e;B.thR.rotation.z-=.15*e;B.ftR.rotation.z+=.35*e}
+ else if(kind==='hook'){const sw=q<.2?-.25*load:q<.5?-.25+1.1*smooth((q-.2)/.3):.85*(1-smooth((q-.5)/.5));
+  B.uaL.rotation.x+=(-1.15-B.uaL.rotation.x)*e;B.uaL.rotation.z+=(1.05-B.uaL.rotation.z)*e;B.faL.rotation.z+=(1.45-B.faL.rotation.z)*e;
+  B.chest.rotation.y+=.35*load-.75*sw;B.root.rotation.y-=.3*sw}
+ else{   // the uppercut: dip, then drive up through the legs with the fist rising under the chin
+  const dip=load,rise=e;B.root.position.y-=.6*dip-.2*rise;B.thL.rotation.z+=.2*dip;B.shL.rotation.z-=.35*dip;
+  B.uaR.rotation.z+=((.35+1.05*rise)-B.uaR.rotation.z)*Math.max(dip,rise);B.uaR.rotation.x*=1-rise;B.faR.rotation.z+=((2.3-.85*rise)-B.faR.rotation.z)*Math.max(dip,rise);
+  B.chest.rotation.y-=.6*rise;B.spine.rotation.z+=.18*rise-.2*dip;B.root.position.x+=.5*rise;B.head.rotation.z+=.15*rise}}
 
 /* ---------- particles, bolts, stains, rain ---------- */
 const NP=400,pGeo=new THREE.BufferGeometry(),pPos=new Float32Array(NP*3),pCol=new Float32Array(NP*3),colCache={};
@@ -164,7 +219,7 @@ function syncLabels(){let k=0;const list=peds.filter(p=>p.says&&p.state!=='dead'
  for(const p of list){if(k>=labs.length)break;tv.set(p.x,17,p.y).project(camera);if(tv.z>1||Math.abs(tv.x)>1.1||Math.abs(tv.y)>1.1)continue;const d=labs[k++];d.hidden=false;d.textContent=p.says;d.style.left=((tv.x*.5+.5)*VW)+'px';d.style.top=((-tv.y*.5+.5)*VH)+'px'}
  for(;k<labs.length;k++)labs[k].hidden=true}
 function syncAll(dt){
- const n=NIGHT(S.hour);syncCars(dt,n);syncPeds(dt);syncParts();syncBolts();syncBullets();syncDebris();syncFlash();syncShop();syncDecals();syncPools();syncRain(dt);syncMarker();syncRooms(dt);syncDoors();syncTrain(n);syncJobs();if(PERF.frame%2===0)syncLabels();
+ const n=NIGHT(S.hour);syncCars(dt,n);syncCarBits();syncBodies(dt);syncPeds(dt);syncParts();syncBolts();syncBullets();syncDebris();syncFlash();syncShop();syncDecals();syncPools();syncRain(dt);syncMarker();syncRooms(dt);syncDoors();syncTrain(n);syncJobs();if(PERF.frame%2===0)syncLabels();
  {const at=here();selfL.position.set(at.x,16,at.y)}selfL.intensity=(P.car?0:n*.9)+(P.flash>0?2.6:P.gun==='stun'&&P.fire>.1?1.6:0);
  aimRing.visible=!P.car&&!S.paused;aimDot.visible=aimRing.visible&&aimH>=0&&!GUNS[P.gun].melee;if(aimDot.visible)aimDot.position.set(aimX,groundY(aimX,aimZ)+aimH,aimZ);aimRing.position.set(aimX,groundY(aimX,aimZ)+.4,aimZ);
  updateCity(dt,n)}

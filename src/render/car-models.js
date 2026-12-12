@@ -38,9 +38,9 @@ function wheel(x,z,r,wdt,rim,ww){const s=Math.sign(z),P=[cylX(r,wdt,x,r,z,'#1213
  if(ww)P.push(cylX(r*.8,wdt+.06,x,r,z+s*.01,'#e8e6de',16));return P}
 const CCACHE={};
 function carParts(c){
- const kind=c.taxi?'taxi':c.kind==='cop'?'cop':'car',h=Math.imul(c.id,2654435761)>>>0;
- const type=kind==='taxi'?(c.id%3===0?'van':'sedan'):kind==='cop'?(c.id%4===0?'suv':'sedan'):FLEET[h%FLEET.length];
- const T_=CAR_TYPES[type];let paint=kind==='taxi'?'#f2c230':kind==='cop'?'#e9edf3':PAINT[(h>>>6)%PAINT.length];
+ const kind=c.taxi?'taxi':c.kind==='cop'?'cop':c.kind==='ems'?'ems':'car',h=Math.imul(c.id,2654435761)>>>0;
+ const type=kind==='ems'?'van':kind==='taxi'?(c.id%3===0?'van':'sedan'):kind==='cop'?(c.id%4===0?'suv':'sedan'):FLEET[h%FLEET.length];
+ const T_=CAR_TYPES[type];let paint=kind==='ems'?'#f2f2ee':kind==='taxi'?'#f2c230':kind==='cop'?'#e9edf3':PAINT[(h>>>6)%PAINT.length];
  if(type==='hotrod')paint=['#1a1a1c','#5a5c5e','#7a1a14'][(h>>>9)%3];
  if(type==='classic')paint=['#b3121b','#3a8a8a','#e8d8b0','#2a3a6a','#c45a7a'][(h>>>9)%5];
  const rim=type==='classic'||type==='hotrod'?'#d8dade':RIMS[(h>>>12)%RIMS.length],key=type+'|'+kind+'|'+paint+'|'+rim;
@@ -70,6 +70,7 @@ function carParts(c){
  pieces.push(bx(.15,1.2,3.4,fx+.08,hy-1.5,0,'#ecece6'),bx(.15,1.2,3.4,bkx-.08,hy-.2,0,'#ecece6'));
  pieces.push(ensureC(new THREE.CylinderGeometry(.45,.45,1.6,8).rotateZ(Math.PI/2).translate(bkx-.2,1.6,-(mw*.55)),'#55585e'));
  if(kind==='taxi')pieces.push(bx(4,1.6,6,-2,T_.roof+.8,0,'#fff2a8'),bx(4.1,.4,6.1,-2,T_.roof+.1,0,'#1a1a1a'));
+ if(kind==='ems')for(const s of [-1,1])pieces.push(bx(xsec[xsec.length-1][0]-xsec[0][0]-2,1.3,.2,(xsec[xsec.length-1][0]+xsec[0][0])/2,T_.belt-1.4,s*(mw+.12),'#c8202c'));   // the ambulance's red stripe
  if(T_.wing)pieces.push(bx(3,.35,12.6,bkx+1.8,7.2,0,dark),bx(.6,1.8,.5,bkx+2,6.2,-4.2,dark),bx(.6,1.8,.5,bkx+2,6.2,4.2,dark));
  if(T_.intake)for(const s of [-1,1])pieces.push(bx(5,1.8,.2,-3,3.6,s*7.45,'#0c0c0d'));
  if(T_.rack&&kind!=='cop')for(const s of [-1,1])pieces.push(bx(14,.45,.45,-3,T_.roof+.4,s*mw*.6,'#1e1f22'));
@@ -82,7 +83,7 @@ function carParts(c){
  const lz=Math.min(mw*.7,4.6);
  const lights=T_.exposed?merge([bx(.3,.3,.3,13.9,7.6,-2.4,'#fff6cc'),bx(.3,.3,.3,13.9,7.6,2.4,'#fff6cc')]):merge([colBox(.45,type==='super'?.55:1,type==='lux'||type==='super'?3.2:2.6,fx-.1,hy,-lz,'#fff6cc'),colBox(.45,type==='super'?.55:1,type==='lux'||type==='super'?3.2:2.6,fx-.1,hy,lz,'#fff6cc')]);
  const tails=merge([colBox(.45,1.1,2.8,bkx+.1,hy+.4,-lz,'#ffffff'),colBox(.45,1.1,2.8,bkx+.1,hy+.4,lz,'#ffffff')]);
- return CCACHE[key]={body:merge(pieces),lights,tails,top:T_.roof}}
+ return CCACHE[key]={body:merge(pieces),lights,tails,top:T_.roof,paint,belt:T_.belt,wr:T_.wr,glass:new THREE.Color(glass),fx,bkx}}
 const carMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.3,metalness:.3}),wreckMat=new THREE.MeshStandardMaterial({color:'#17181b',roughness:.95});
 const headM=new THREE.MeshBasicMaterial({vertexColors:true}),tailOn=new THREE.MeshBasicMaterial({color:'#ff3030'}),tailOff=new THREE.MeshBasicMaterial({color:'#6b1a1a'});
 const coneM=new THREE.MeshBasicMaterial({map:glowTex,color:'#ffe9b0',transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
@@ -96,6 +97,6 @@ function buildCar(c){
  const hl=new THREE.Mesh(p.lights,headM),tl=new THREE.Mesh(p.tails,tailOff),cone=new THREE.Mesh(coneG,coneM);cone.position.set(40,.5,0);g.add(hl,tl,cone);
  const blob=new THREE.Mesh(blobCar,blobM);blob.position.y=.06;g.add(blob);
  const ud={body,hl,tl,cone,wrecked:false};
- if(c.kind==='cop'){const bg=BAR_GEO,r=new THREE.Mesh(bg,barR),bl=new THREE.Mesh(bg,barB);r.position.set(-2.5,p.top+.55,-2.2);bl.position.set(-2.5,p.top+.55,2.2);g.add(r,bl);
+ if(c.kind==='cop'||c.kind==='ems'){const bg=BAR_GEO,r=new THREE.Mesh(bg,barR),bl=new THREE.Mesh(bg,c.kind==='ems'?barR:barB);r.position.set(-2.5,p.top+.55,-2.2);bl.position.set(-2.5,p.top+.55,2.2);g.add(r,bl);
   const s1=new THREE.Sprite(spR),s2=new THREE.Sprite(spB);s1.scale.setScalar(40);s2.scale.setScalar(40);s1.position.set(-2.5,p.top+3,-2.2);s2.position.set(-2.5,p.top+3,2.2);g.add(s1,s2);ud.s1=s1;ud.s2=s2}
  g.userData=ud;return g}
