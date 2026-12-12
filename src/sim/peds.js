@@ -2,7 +2,7 @@
 const PCOL=['#d9a066','#8d5524','#f1c27d','#c68642','#e0ac69'],SHIRT=['#3a64b8','#b83a3a','#3f9a66','#7a4ac2','#d8b53a','#858b98','#2b2d33','#e07a3a'];
 const LINES=['Nice night for it.','Watch where you walk!','Is that a pigeon on your shoulder?','Taxi! TAXI!','I have a meeting in ten minutes.','Cold out here.','Hey, I know you.','Not again.','Mind the puddles.'];
 function mkPed(x,y){return{id:++pedId,x,y,a:rnd(0,6.28),hp:30,state:'walk',t:rnd(0,3),tx:x,ty:y,col:pick(PCOL),shirt:pick(SHIRT),spd:rnd(10.5,14.5),down:0,brave:Math.random(),friend:null,know:0,says:'',sayT:0,walk:0,phone:0,threat:null,job:pick(['walker','walker','walker','shopper','busker','courier'])}}
-function say_(p,t){p.says=t;p.sayT=2.4;if(!P.inside&&Math.hypot(p.x-P.x,p.y-P.y)<120)speakLine(p.cop?'Officer':'Passer-by',t,p.id,false)}   // spoken aloud only when close
+function say_(p,t){p.says=t;p.sayT=2.4}
 function spawnPed(minD,maxD){for(let i=0;i<30;i++){const [tx,ty]=pick(sidewalks);const x=tx*T+T/2,y=ty*T+T/2,d=Math.hypot(x-P.x,y-P.y);if(d<minD||d>maxD)continue;
  const p=mkPed(x,y);if(Math.random()<.5&&peds.length){const f=pick(peds);if(!f.friend&&dist(f,p)<400){p.friend=f.id;f.friend=p.id}}peds.push(p);return p}return null}
 function pedById(id){return peds.find(p=>p.id===id)}

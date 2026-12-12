@@ -31,6 +31,9 @@ const cars=[],peds=[],bolts=[],parts=[],decals=[],events=[];
 const CARCOL=['#b83a3a','#3a64b8','#d8b53a','#3f9a66','#858b98','#dfe1e6','#7a4ac2','#2b2d33'];
 let carId=0,pedId=0;
 function say(text){S.msgs.push(text);}
+// A subtitle at the bottom of the screen for someone talking to you (a clerk, a passenger); ui/hud.js draws SUB.
+const SUB={who:'',text:'',t:0};
+function subtitle(who,text){SUB.who=who;SUB.text=text;SUB.t=1.6+text.length*.06}
 function toast(t,col){const e=$('toast');e.textContent=t;e.style.color=col||'#fff';e.style.opacity=1;S.toastT=2.2}
 function puff(x,y,n,col,sp,life,grav){for(let i=0;i<n;i++){const a=Math.random()*6.283,s=rnd(.2,1)*sp;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rnd(.5,1)*life,max:life,col,r:rnd(1.5,3.5),g:grav||0})}}
 function addShake(v){S.shake=Math.max(S.shake,v)}

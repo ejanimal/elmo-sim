@@ -55,8 +55,8 @@ each other's top-level names directly.
 | `core/viewport.js` | Canvas refs, view size `VW/VH`, `resize()` |
 | `core/input.js` | `keys` (held), `pressed` (this frame, cleared by `updatePlayer`), `mouse` |
 | `core/world.js` | Map constants (20×20 blocks; `RIVER` column, `BRIDGES` rows, `BROOKLYN` first Brooklyn row, `EL_COL` elevated-train avenue, `LANDMARKS`), block layout with parks and alleys (`b.alley`: a 1-tile walkway between a block's two rows of buildings), tile grid, `solidAt`/`hitsWorld`, `zoneName`, `crossStreet` (a corner as an address), `findFree`, `storefront` (a shop door on a sidewalk), lanes |
-| `core/audio.js` | WebAudio: engine, siren, rain, `burst()`, `thump()`; voices: `speakLine(who, text, id)` speaks a line with the browser's text-to-speech (a voice per person) and sets the subtitle `SUB` |
-| `sim/state.js` | `S` (world/game state), `P` (player), entity lists, save/load, `say`/`toast`/`puff` |
+| `core/audio.js` | WebAudio: engine, siren, rain, `burst()`, `thump()` |
+| `sim/state.js` | `S` (world/game state), `P` (player), entity lists, save/load, `say`/`toast`/`subtitle`/`puff` |
 | `sim/cars.js` | Car creation, traffic AI, cars parked at the curb (`spawnParked`, `c.street`), player driving (`playerDrive`: bicycle-model steering, tyre slip, corner-checked wall hits; sets `c.yr`/`c.acc` for the body roll), collisions, enter/exit, explosions |
 | `sim/peds.js` | Pedestrian AI: walking, friends, fleeing, 911 calls, memory of your crimes; `hurtPed` (states `'dying'`, `'down'`, `'crawl'` after a leg hit, `'dead'`), punch stagger, blood drips and pools (`bodyDown`) |
 | `sim/crime.js` | `crime()` (heat + witnesses; only crimes of severity `SERIOUS` or more scare people and get reported), 911 reports (arrive after a delay), `noteTheft` (a third stolen car in a short time brings a wanted level), `addWanted()`, world events |
@@ -87,7 +87,7 @@ each other's top-level names directly.
 | `render/atmos.js` | Ground AO in shaders, blob shadows, distant skyline |
 | `render/perf.js` | FPS stats (P key), quality levels (O key), auto quality, dynamic resolution |
 | `render/camera.js` | Chase camera (`roomCamera` indoors), right-drag orbit, mouse aim (`updateAim` sets `aimA/aimX/aimZ`, and `aimH` when the mouse is over a body part) |
-| `sim/player.js` | `updatePlayer()`: walking, driving, action keys (E car / door / counter, F help, H taxi duty, R reload, 1 fists / 2 stun / 3-6 guns, B shop, T jacket, Y weather, V voices, M, O, P) |
+| `sim/player.js` | `updatePlayer()`: walking, driving, action keys (E car / door / counter, F help, H taxi duty, R reload, 1 fists / 2 stun / 3-6 guns, B shop, T jacket, Y weather, M, O, P) |
 | `sim/step.js` | `stepOnce(dt)`: one fixed 1/60 s simulation step; spawning/despawning; audio levels |
 | `ui/hud.js` | `hud()`: health, cash, stars, clock, weapon and ammo, Pidge messages, toasts |
 | `ui/shop.js` | The gun shop menu (`S.shop` open pauses the simulation in `main.js`) |

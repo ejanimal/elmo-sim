@@ -30,6 +30,5 @@ function updatePlayer(dt){
  if(pressed.t&&!P.car){P.outfit=(P.outfit+1)%OUTFITS.length;toast('NEW JACKET','#8fb4ff')}
  if(pressed.o)toggleQuality();
  if(pressed.p)togglePerf();
- if(pressed.v){VOICE.on=!VOICE.on;if(!VOICE.on&&window.speechSynthesis)speechSynthesis.cancel();toast(VOICE.on?'VOICES ON':'VOICES OFF','#8d95a8')}
  if(pressed.m){AU.muted=!AU.muted;toast(AU.muted?'SOUND OFF':'SOUND ON','#8d95a8')}
  for(const k in pressed)delete pressed[k]}

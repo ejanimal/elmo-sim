@@ -83,8 +83,8 @@ function updateTaxi(dt){const J=S.job,c=P.car;
    peds.splice(peds.indexOf(p),1);
    const pick_=()=>{for(let i=0;i<60;i++){const [tx,ty]=pick(sidewalks),x=tx*T+T/2,y=ty*T+T/2,d=Math.hypot(x-c.x,y-c.y);if(d>900&&d<2600&&!solidAt(x,y))return{x,y,d}}return null};
    const dst=pick_();if(!dst){S.job=null;return}
-   J.stage='ride';J.target={x:dst.x,y:dst.y};J.pay=Math.round(25+dst.d/18);J.timer=dst.d/80+20;J.vid=p.id;J.zone=crossStreet(dst.x,dst.y);
-   speakLine('Passenger',pick(['Take me to '+J.zone+', and step on it!',J.zone+', please. I\'m late.','Hi. '+J.zone+'. Don\'t take the scenic route.']),p.id)}
+   J.stage='ride';J.target={x:dst.x,y:dst.y};J.pay=Math.round(25+dst.d/18);J.timer=dst.d/80+20;J.zone=crossStreet(dst.x,dst.y);
+   subtitle('Passenger',pick(['Take me to '+J.zone+', and step on it!',J.zone+', please. I\'m late.','Hi. '+J.zone+'. Don\'t take the scenic route.']))}
   return}
  // riding: get there before the meter runs out; a passenger bails if the police start chasing you
  J.timer-=dt;J.text='TAXI: '+J.zone+' · $'+J.pay+' · '+Math.max(0,Math.ceil(J.timer))+'s';
@@ -93,7 +93,7 @@ function updateTaxi(dt){const J=S.job,c=P.car;
  if(Math.hypot(c.x-J.target.x,c.y-J.target.y)<40&&c.v<30){const tip=Math.round(J.timer*1.5);dropFare(pick(['Thanks, keep the change.','Not bad, driver.','Made it! Thanks!']),J.pay+tip)}}
 function dropFare(line,pay){const J=S.job,c=P.car||P,q=mkPed(c.x+Math.cos((c.a||0)+Math.PI/2)*16,c.y+Math.sin((c.a||0)+Math.PI/2)*16);
  if(!solidAt(q.x,q.y))peds.push(q);
- speakLine('Passenger',line,J.vid);
+ subtitle('Passenger',line);
  if(pay){S.cash+=pay;markSave();toast('FARE  +$'+pay,'#ffb62e')}
  S.job=null;S.fareWait=4}
 

@@ -36,7 +36,7 @@ function roomBlocked(R,x,y,r){
  for(const b of R.solid)if(x>R.ox+b[0]-r&&x<R.ox+b[2]+r&&y>R.oy+b[1]-r&&y<R.oy+b[3]+r)return true;
  return Math.hypot(x-R.clerk.x,y-R.clerk.y)<r+3}
 function doorNear(){if(P.car||P.inside)return null;let best=null,bd=20;for(const R of ROOMS){const d=Math.hypot(P.x-R.door.x,P.y-R.door.y);if(d<bd){bd=d;best=R}}return best}
-function clerkSay(R,t){const c=R.clerk;c.says=t;c.sayT=3;speakLine(R.kind==='diner'?'Waitress':R.kind==='lobby'?'Doorman':'Clerk',t,c.look)}
+function clerkSay(R,t){const c=R.clerk;c.says=t;c.sayT=3;subtitle(R.kind==='diner'?'Waitress':R.kind==='lobby'?'Doorman':'Clerk',t)}
 
 function enterRoom(R){P.inside=R;P.ix=R.exit.x;P.iy=R.exit.y-6;P.a=-Math.PI/2;S.robNag=0;
  keys.j=false;mouse.down=false;

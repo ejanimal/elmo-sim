@@ -22,25 +22,3 @@ function bang(g){if(!AU.on||AU.muted)return;const a=AU.ctx,t=a.currentTime,big=g
  s.connect(f);f.connect(v);v.connect(AU.master);v.connect(AU.conv);s.start(t,Math.random());s.stop(t+.6);
  burst(90+40*(1-big),.12+big*.15,'sine',.25,.25)}
 
-/* ---------- voices: spoken lines with subtitles ----------
- There are no recorded voice files in the game (it is one HTML file). People speak through the browser's own
- text-to-speech (speechSynthesis), each with a voice, pitch and speed picked from their id so the same person always
- sounds the same. Every spoken line is also shown as a subtitle (SUB, drawn by ui/hud.js). V turns voices off. */
-const SUB={who:'',text:'',t:0};
-const VOICE={on:true,last:0,list:null};
-const FEM_RX=/female|samantha|victoria|zira|karen|moira|tessa|fiona|susan|hazel|serena|allison|ava|kate|libby|sonia|jenny|aria/i;
-const MALE_RX=/\bmale|daniel|alex|fred|david|mark|george|rishi|guy|ryan|thomas|oliver|tom|aaron|arthur/i;
-function voiceList(){const ss=window.speechSynthesis;if(!ss)return[];
- if(!VOICE.list||!VOICE.list.length)VOICE.list=ss.getVoices().filter(v=>/^en/i.test(v.lang));return VOICE.list}
-// who: the name shown in the subtitle; vid: the speaker's id (-1 is Pidge); prio: cut off whatever is playing
-function speakLine(who,text,vid,prio=true){
- SUB.who=who;SUB.text=text;SUB.t=1.6+text.length*.06;
- const ss=window.speechSynthesis,now=performance.now();if(!ss||!VOICE.on||AU.muted||!AU.on)return;
- if(!prio&&(ss.speaking||now-VOICE.last<2500))return;
- try{if(prio)ss.cancel();
-  const u=new SpeechSynthesisUtterance(text),h=Math.imul(vid+7,2654435761)>>>0,list=voiceList();
-  let fem=false;if(vid>=0&&typeof pedLook==='function'){const a=pedLook(vid).a;fem=!!a.skirt||a.hs==='long'||a.hs==='bun'||a.hs==='puff'}
-  if(vid===-1){u.pitch=1.9;u.rate=1.25}                       // Pidge: a small, fast bird voice
-  else{u.pitch=fem?1.15+(h%30)/100:.7+(h%35)/100;u.rate=.92+((h>>>8)%22)/100}
-  const pool=list.filter(v=>(fem?FEM_RX:MALE_RX).test(v.name));const pk=(pool.length?pool:list);if(pk.length)u.voice=pk[(h>>>4)%pk.length];
-  u.volume=.9;ss.speak(u);VOICE.last=now}catch(e){}}

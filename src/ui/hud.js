@@ -7,7 +7,7 @@ function hud(dt){
  const zn=zoneName(P.x,P.y);if($('zn').textContent!==zn)$('zn').textContent=zn;
  const hh=Math.floor(S.hour),mm=Math.floor((S.hour%1)*60);
  $('clk').textContent=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+' · '+(S.rain>.5?'RAIN':'CLEAR');
- if(S.msgs.length&&S.msgT<=0){const m=S.msgs.shift(),line=m.replace(/^Pidge:\s*/,'');$('tt').textContent=line;S.msgT=5;$('talk').style.opacity=1;speakLine('Pidge',line,-1);SUB.t=0}   // Pidge has her own box; no subtitle
+ if(S.msgs.length&&S.msgT<=0){const m=S.msgs.shift(),line=m.replace(/^Pidge:\s*/,'');$('tt').textContent=line;S.msgT=5;$('talk').style.opacity=1;SUB.t=0}   // Pidge has her own box; no subtitle
  // subtitles for whoever is talking
  SUB.t-=dt;const sub=$('sub');if(SUB.t>0){const txt=SUB.who+': '+SUB.text;if(sub.textContent!==txt){sub.innerHTML='<b></b> ';sub.firstChild.textContent=SUB.who.toUpperCase();sub.appendChild(document.createTextNode(SUB.text))}sub.style.opacity=1}else sub.style.opacity=0;
  // the job line: a running taxi fare or race replaces the story's
