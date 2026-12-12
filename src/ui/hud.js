@@ -1,4 +1,5 @@
 /* ======== HUD: health, cash, stars, clock, Pidge messages, toasts ======== */
+const hudSeen={toast:0,over:0};   // what the HUD last showed, so it only touches the page when something changed
 function hud(dt){
  $('hpn').textContent=Math.max(0,Math.round(P.hp));$('hp').firstElementChild.style.width=clamp(P.hp,0,100)+'%';
  const c=P.car;$('vlab').style.display=c?'flex':'none';$('vh').style.display=c?'block':'none';if(c){$('vhn').textContent=Math.max(0,Math.round(c.hp));$('vh').firstElementChild.style.width=clamp(c.hp,0,100)+'%'}
@@ -13,7 +14,11 @@ function hud(dt){
  // the job line: a running taxi fare or race replaces the story's
  {const jt=S.job?S.job.text:STEPS[Math.min(story.step,STEPS.length-1)].t;if($('ot').textContent!==jt)$('ot').textContent=jt}
  S.msgT-=dt;if(S.msgT<=-6&&!S.msgs.length)$('talk').style.opacity=0;
+ if(S.toastN!==hudSeen.toast){hudSeen.toast=S.toastN;const e=$('toast');e.textContent=S.toastText;e.style.color=S.toastCol;e.style.opacity=1}
  if(S.toastT>0){S.toastT-=dt;if(S.toastT<=0)$('toast').style.opacity=0}
+ if($('status').textContent!==S.status)$('status').textContent=S.status;
+ if(S.over!==hudSeen.over){hudSeen.over=S.over;const o=$('over');                  // WASTED / BUSTED
+  if(S.over){const dead=S.overKind==='DEAD';o.textContent=dead?'WASTED':'BUSTED';o.style.color=dead?'#e0243b':'#8fb4ff'}o.style.opacity=S.over?1:0}
  shopUI();settingsUI()}
 // The weapon bar: name and rounds (loaded / spare); the bar fills as you reload, or shows the magazine.
 function weaponHud(){const g=GUNS[P.gun],m=P.arms[P.gun],bar=$('hv').firstElementChild;let w,txt;

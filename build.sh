@@ -4,6 +4,9 @@
 #   ./build.sh          write game.html
 #   ./build.sh --check  build to a temp file, syntax-check the JS with node,
 #                       and fail if the committed game.html is out of date
+#   ./build.sh --test OUT.html
+#                       a build for the browser tests (tools/e2e.js): the same game plus
+#                       window.__game, a way in to every top-level name. Never shipped.
 #
 # Every .js file is pasted, in the order below, into ONE <script> inside one
 # function scope. Files share variables directly (no imports), so ORDER MATTERS:
@@ -70,6 +73,10 @@ js() {
     printf '\n/* ==== src/%s ==== */\n' "$f"
     cat "src/$f"
   done
+  if [[ "${TEST_BUILD:-}" == 1 ]]; then
+    # read or write any top-level name by name, from inside the game's scope (tests only)
+    printf '\nwindow.__game=new Proxy({},{get:(_,k)=>eval(k),set:(_,k,v)=>{window.__v=v;eval(k+"=window.__v");return true}});\n'
+  fi
   printf '})();\n'
 }
 
@@ -85,7 +92,11 @@ for f in $(cd src && find . -name '*.js' | sed 's|^\./||' | sort); do
   printf '%s\n' "${FILES[@]}" | grep -qx "$f" || { echo "build.sh: src/$f is not listed in FILES" >&2; exit 1; }
 done
 
-if [[ "${1:-}" == "--check" ]]; then
+if [[ "${1:-}" == "--test" ]]; then
+  out="${2:?usage: ./build.sh --test OUT.html}"
+  TEST_BUILD=1 page > "$out"
+  echo "built test build $out"
+elif [[ "${1:-}" == "--check" ]]; then
   tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
   js > "$tmp/game.js"
   node --check "$tmp/game.js"

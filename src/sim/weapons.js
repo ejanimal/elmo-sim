@@ -19,7 +19,7 @@ const GUNS={
 // Where a bullet lands on a body, and how many full hits there it takes to kill. A leg hit also drops them:
 // they can't stand, so they fall and crawl away.
 const ZONES={head:{hits:1,blood:1.5},chest:{hits:3,blood:1},arm:{hits:4,blood:.7},leg:{hits:5,blood:.8,cripple:true}};
-const PUNCHES_TO_DROP=6;   // punches that knock someone off their feet
+const PUNCHES_TO_DROP=6;   // punches that knock someone out for good (the last is an uppercut)
 const GUN_IDS=Object.keys(GUNS);
 const bullets=[],debris=[];   // debris: blood drops and spent brass, flying under gravity (height z)
 const pools=[];               // blood pools under bodies: {x, y, r (now), grow (final r), age, rot}
@@ -80,7 +80,7 @@ function punch(g){
  for(const o of peds.concat(copsOnFoot)){if(lying(o)||o.hp<=0||o.state==='dying')continue;
   const d=Math.hypot(o.x-P.x,o.y-P.y);if(d<bd&&Math.abs(angDiff(aimA,Math.atan2(o.y-P.y,o.x-P.x)))<1){bd=d;best=o}}
  // the combo starts over after a pause
- P.punchN=S.time-(P.lastPunch||-9)>1.1?0:(P.punchN||0)+1;P.lastPunch=S.time;
+ P.punchN=S.time-P.lastPunch>1.1?0:(P.punchN||0)+1;P.lastPunch=S.time;
  P.punchKind=best&&(best.punches||0)+1>=PUNCHES_TO_DROP?'upper':PUNCH_KINDS[P.punchN%4];
  P.punchSide=P.punchKind==='jab'||P.punchKind==='hook'?0:1;
  if(!best){P.a=aimA;burst(220,.07,'triangle',.04,.5);P.landing=null;return}           // a swing at the air
@@ -98,7 +98,7 @@ function punchTick(dt){const L=P.landing;if(!L)return;L.t-=dt;if(L.t>0)return;P.
  best.hp=Math.max(1,best.hp-2);
  if(out){S.slow=Math.max(S.slow||0,.5);puff(best.x,best.y,4,'#7a0e18',20,.3);hurtPed(best,999,P,{a,f:g.force*3.2});return}   // knocked out cold: they don't get back up
  if(best.gang){gangHurt(best);return}
- if(best.state!=='down'){best.state='flee';best.t=0;best.threat={x:P.x,y:P.y};if(best.punches===1)say_(best,pick(['Hey!','What the—','Stop it!']))}
+ best.state='flee';best.t=0;best.threat={x:P.x,y:P.y};if(best.punches===1)pedSay(best,pick(['Hey!','What the—','Stop it!']))
  crime(.8,best.x,best.y,best)}
 
 /* ----- stun bolts: the old slow blue shots ----- */
@@ -120,8 +120,8 @@ function updateBolts(dt){
 // A standing body: a cylinder BODY_R wide; legs below the hips (LEG_Z), head above HEAD_Z, arms at the sides.
 // A body on the ground: a strip 12 long from the feet the way it fell, 3 high, head at the far end.
 const BODY_R=3.4,HEAD_Z=10.9,LEG_Z=6.2,BODY_TOP=13.2,ARM_SIDE=1.55;
-// Lying down: dead, knocked down or crawling (for officers: dead, stunned or crawling)
-function lying(o){return o.state?(o.state==='dead'||o.state==='down'||o.state==='crawl'):(o.crawl||o.stun>0||(o.hp<=0&&!(o.dyT>0)))}
+// Lying down: dead or crawling (for officers: dead, stunned or crawling)
+function lying(o){return o.state?(o.state==='dead'||o.state==='crawl'):(o.crawl||o.stun>0||(o.hp<=0&&!(o.dyT>0)))}
 // Which part of the body a bullet at (b.x, b.y, b.z) is in, or null for a miss
 function bodyHit(o,b){
  const dx=b.x-o.x,dy=b.y-o.y;

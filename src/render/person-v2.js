@@ -46,13 +46,13 @@ class PB2{
 function loftUV(rings,seg,cx,cz,capT,capB){
  rings=rings.slice().sort((a,b)=>a[0]-b[0]);const pos=[],uv=[],idx=[],R=rings.length;
  for(const [y,w,d,xo] of rings)for(let j=0;j<=seg;j++){const t=j/seg*Math.PI*2;pos.push(cx+(xo||0)+d*Math.cos(t),y,cz+w*Math.sin(t));uv.push(j/seg,y*.18)}
- const S=seg+1;
- for(let k=0;k<R-1;k++)for(let j=0;j<seg;j++){const a=k*S+j,b=a+1,c=a+S,d=b+S;idx.push(a,c,b,b,c,d)}
+ const ringN=seg+1;
+ for(let k=0;k<R-1;k++)for(let j=0;j<seg;j++){const a=k*ringN+j,b=a+1,c=a+ringN,d=b+ringN;idx.push(a,c,b,b,c,d)}
  if(capB){const r=rings[0],ci=pos.length/3;pos.push(cx+(r[3]||0),r[0],cz);uv.push(.5,0);for(let j=0;j<seg;j++)idx.push(ci,j,j+1)}
- if(capT){const r=rings[R-1],ci=pos.length/3,o=(R-1)*S;pos.push(cx+(r[3]||0),r[0],cz);uv.push(.5,1);for(let j=0;j<seg;j++)idx.push(ci,o+j+1,o+j)}
+ if(capT){const r=rings[R-1],ci=pos.length/3,o=(R-1)*ringN;pos.push(cx+(r[3]||0),r[0],cz);uv.push(.5,1);for(let j=0;j<seg;j++)idx.push(ci,o+j+1,o+j)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
  // the seam column shares positions but not vertices: average its normals so it doesn't show
- const n=g.attributes.normal;for(let k=0;k<R;k++){const a=k*S,b=a+seg;const x=(n.getX(a)+n.getX(b))/2,y=(n.getY(a)+n.getY(b))/2,z=(n.getZ(a)+n.getZ(b))/2;n.setXYZ(a,x,y,z);n.setXYZ(b,x,y,z)}
+ const n=g.attributes.normal;for(let k=0;k<R;k++){const a=k*ringN,b=a+seg;const x=(n.getX(a)+n.getX(b))/2,y=(n.getY(a)+n.getY(b))/2,z=(n.getZ(a)+n.getZ(b))/2;n.setXYZ(a,x,y,z);n.setXYZ(b,x,y,z)}
  return g}
 // a ribbon lying on a surface: pts = [[x,y,z],...], width along 'side' vector per point
 function ribbon(pts,hw,side){const pos=[],uv=[],idx=[];
@@ -264,82 +264,82 @@ function disposePerson2(g){const m=g.userData.mesh;m.geometry.dispose();
 /* ---------- animation ---------- */
 const ZERO3=[0,0,0];
 function newPose(){return{rootY:0,rootZ:0,rootX:0,b:{}}}
-const setB=(P,n,x,y,z)=>{P.b[n]=[x,y,z]};
-const addB=(P,n,x,y,z)=>{const v=P.b[n]||(P.b[n]=[0,0,0]);v[0]+=x;v[1]+=y;v[2]+=z};
+const setB=(pose,n,x,y,z)=>{pose.b[n]=[x,y,z]};
+const addB=(pose,n,x,y,z)=>{const v=pose.b[n]||(pose.b[n]=[0,0,0]);v[0]+=x;v[1]+=y;v[2]+=z};
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 // standing: weight shifts slowly from leg to leg, arms hang with soft elbows and curled fingers
-function poseIdle(u){const P=newPose(),t=u.t,s=Math.sin(t*.45),s2=Math.sin(t*.45+.6);
- P.rootZ=.13*s;P.rootY=-.04-.03*Math.abs(s);
- setB(P,'root',.035*s,.05*s2,0);
- setB(P,'thL',-.035*s,0,.02);setB(P,'thR',-.035*s,0,.02);
- setB(P,'shL',0,0,-.05-.09*sat(s));setB(P,'shR',0,0,-.05-.09*sat(-s));
- setB(P,'ftL',0,0,.03+.06*sat(s));setB(P,'ftR',0,0,.03+.06*sat(-s));
- setB(P,'spine',-.02*s,0,.0);setB(P,'chest',-.015*s,-.04*s2,0);
- setB(P,'uaL',.07,.05,.02);setB(P,'uaR',-.07,-.05,.02);
- setB(P,'faL',0,-.25,.24);setB(P,'faR',0,.25,.27);
- setB(P,'haL',.1,0,.06);setB(P,'haR',-.1,0,.06);
- setB(P,'fgL1',-.35,0,0);setB(P,'fgL2',-.45,0,0);setB(P,'fgR1',.35,0,0);setB(P,'fgR2',.45,0,0);
- setB(P,'tbL',0,0,-.1);setB(P,'tbR',0,0,-.1);
+function poseIdle(u){const pose=newPose(),t=u.t,s=Math.sin(t*.45),s2=Math.sin(t*.45+.6);
+ pose.rootZ=.13*s;pose.rootY=-.04-.03*Math.abs(s);
+ setB(pose,'root',.035*s,.05*s2,0);
+ setB(pose,'thL',-.035*s,0,.02);setB(pose,'thR',-.035*s,0,.02);
+ setB(pose,'shL',0,0,-.05-.09*sat(s));setB(pose,'shR',0,0,-.05-.09*sat(-s));
+ setB(pose,'ftL',0,0,.03+.06*sat(s));setB(pose,'ftR',0,0,.03+.06*sat(-s));
+ setB(pose,'spine',-.02*s,0,.0);setB(pose,'chest',-.015*s,-.04*s2,0);
+ setB(pose,'uaL',.07,.05,.02);setB(pose,'uaR',-.07,-.05,.02);
+ setB(pose,'faL',0,-.25,.24);setB(pose,'faR',0,.25,.27);
+ setB(pose,'haL',.1,0,.06);setB(pose,'haR',-.1,0,.06);
+ setB(pose,'fgL1',-.35,0,0);setB(pose,'fgL2',-.45,0,0);setB(pose,'fgR1',.35,0,0);setB(pose,'fgR2',.45,0,0);
+ setB(pose,'tbL',0,0,-.1);setB(pose,'tbR',0,0,-.1);
  // fidget: every so often glance at the watch on the left wrist
  if(u.fidget>=0){const k=ease(u.fidget/.4)*(1-ease((u.fidget-1.6)/.4));
-  addB(P,'uaL',-.25*k,.3*k,.55*k);addB(P,'faL',0,-.5*k,1.55*k);addB(P,'haL',0,0,-.3*k);u.lookOverride=k>.2?{local:[1.6,9.2,-.25],k}:null}
- return P}
-function poseWalk(u,run){const P=newPose(),p=u.ph,a=1,r=run?1:0;
+  addB(pose,'uaL',-.25*k,.3*k,.55*k);addB(pose,'faL',0,-.5*k,1.55*k);addB(pose,'haL',0,0,-.3*k);u.lookOverride=k>.2?{local:[1.6,9.2,-.25],k}:null}
+ return pose}
+function poseWalk(u,run){const pose=newPose(),p=u.ph,a=1,r=run?1:0;
  const L=legPose(p,a,r),R=legPose(p+Math.PI,a,r),s=Math.sin(p),c=Math.cos(p);
- setB(P,'thL',0,0,L[0]);setB(P,'shL',0,0,L[1]);setB(P,'ftL',0,0,L[2]);
- setB(P,'thR',0,0,R[0]);setB(P,'shR',0,0,R[1]);setB(P,'ftR',0,0,R[2]);
- P.rootY=(.09+.14*r)*Math.cos(2*p)-(.04+.22*r);P.rootZ=.09*(1-r)*s;
- setB(P,'root',.04*s*(1-r),-(.11+.05*r)*s,-.05*c);
- setB(P,'spine',0,0,-(.04+.17*r));setB(P,'chest',-.03*s,(.19+.1*r)*s,.05*c*.3);
+ setB(pose,'thL',0,0,L[0]);setB(pose,'shL',0,0,L[1]);setB(pose,'ftL',0,0,L[2]);
+ setB(pose,'thR',0,0,R[0]);setB(pose,'shR',0,0,R[1]);setB(pose,'ftR',0,0,R[2]);
+ pose.rootY=(.09+.14*r)*Math.cos(2*p)-(.04+.22*r);pose.rootZ=.09*(1-r)*s;
+ setB(pose,'root',.04*s*(1-r),-(.11+.05*r)*s,-.05*c);
+ setB(pose,'spine',0,0,-(.04+.17*r));setB(pose,'chest',-.03*s,(.19+.1*r)*s,.05*c*.3);
  const sw=(.32+.34*r)*s;
- setB(P,'uaL',.08+.06*r,.05,-sw+.03);setB(P,'uaR',-.08-.06*r,-.05,sw+.03);
- setB(P,'faL',0,-.2,.22+.3*Math.max(0,-s)+1.15*r);setB(P,'faR',0,.2,.22+.3*Math.max(0,s)+1.15*r);
- setB(P,'fgL1',-.4-.5*r,0,0);setB(P,'fgL2',-.5-.6*r,0,0);setB(P,'fgR1',.4+.5*r,0,0);setB(P,'fgR2',.5+.6*r,0,0);
+ setB(pose,'uaL',.08+.06*r,.05,-sw+.03);setB(pose,'uaR',-.08-.06*r,-.05,sw+.03);
+ setB(pose,'faL',0,-.2,.22+.3*Math.max(0,-s)+1.15*r);setB(pose,'faR',0,.2,.22+.3*Math.max(0,s)+1.15*r);
+ setB(pose,'fgL1',-.4-.5*r,0,0);setB(pose,'fgL2',-.5-.6*r,0,0);setB(pose,'fgR1',.4+.5*r,0,0);setB(pose,'fgR2',.5+.6*r,0,0);
  // the head counter-rotates so the eyes stay on the path
- setB(P,'neck',0,(.11+.05*r)*s*.5-(.19+.1*r)*s*.5,0);setB(P,'head',0,0,(.04+.1*r)*.5);
- return P}
+ setB(pose,'neck',0,(.11+.05*r)*s*.5-(.19+.1*r)*s*.5,0);setB(pose,'head',0,0,(.04+.1*r)*.5);
+ return pose}
 // talking: beat gestures on stressed syllables, nods, a slight lean toward the listener
-function poseTalk(u){const P=poseIdle(u),t=u.t;const beat=Math.max(0,Math.sin(t*4.2))**3,b2=Math.max(0,Math.sin(t*2.1+1.3))**2;
- addB(P,'uaR',-.15,-.35,.35+.12*beat);addB(P,'faR',0,.35,1.05+.25*beat);addB(P,'haR',-.25,.3,-.25+.2*beat);
- addB(P,'fgR1',-.25,0,0);addB(P,'fgR2',-.3,0,0);
- addB(P,'uaL',.05,.2,.2*b2);addB(P,'faL',0,-.2,.6*b2);
- addB(P,'spine',0,0,-.04);addB(P,'head',.04*Math.sin(t*1.3),0,.06*beat-.02);
- return P}
+function poseTalk(u){const pose=poseIdle(u),t=u.t;const beat=Math.max(0,Math.sin(t*4.2))**3,b2=Math.max(0,Math.sin(t*2.1+1.3))**2;
+ addB(pose,'uaR',-.15,-.35,.35+.12*beat);addB(pose,'faR',0,.35,1.05+.25*beat);addB(pose,'haR',-.25,.3,-.25+.2*beat);
+ addB(pose,'fgR1',-.25,0,0);addB(pose,'fgR2',-.3,0,0);
+ addB(pose,'uaL',.05,.2,.2*b2);addB(pose,'faL',0,-.2,.6*b2);
+ addB(pose,'spine',0,0,-.04);addB(pose,'head',.04*Math.sin(t*1.3),0,.06*beat-.02);
+ return pose}
 // on the phone: hand to the ear, head tilts into it, free hand on the hip
-function posePhone(u){const P=poseIdle(u),t=u.t;
- setB(P,'uaR',-.42,-.62,.62);setB(P,'faR',0,0,2.58);setB(P,'haR',.25,-.25,-.12);
- setB(P,'fgR1',.6,0,0);setB(P,'fgR2',.7,0,0);setB(P,'tbR',0,0,.3);
- setB(P,'uaL',.5,.2,-.25);setB(P,'faL',0,-1.1,.9);setB(P,'haL',.2,0,0);
- addB(P,'head',.14,-.12,.05*Math.sin(t*.9));addB(P,'neck',.06,0,0);
- return P}
+function posePhone(u){const pose=poseIdle(u),t=u.t;
+ setB(pose,'uaR',-.42,-.62,.62);setB(pose,'faR',0,0,2.58);setB(pose,'haR',.25,-.25,-.12);
+ setB(pose,'fgR1',.6,0,0);setB(pose,'fgR2',.7,0,0);setB(pose,'tbR',0,0,.3);
+ setB(pose,'uaL',.5,.2,-.25);setB(pose,'faL',0,-1.1,.9);setB(pose,'haL',.2,0,0);
+ addB(pose,'head',.14,-.12,.05*Math.sin(t*.9));addB(pose,'neck',.06,0,0);
+ return pose}
 // startled: knees give, arms come up to guard the face, head ducks and turns away
-function poseFlinch(u){const P=newPose(),k=ease(u.modeT/.12),tr=.02*Math.sin(u.t*38);
- P.rootY=-1.1*k;P.rootX=-.25*k;
- setB(P,'thL',0,0,.75*k);setB(P,'thR',0,0,.6*k);setB(P,'shL',0,0,-1.25*k);setB(P,'shR',0,0,-1.05*k);setB(P,'ftL',0,0,.5*k);setB(P,'ftR',0,0,.45*k);
- setB(P,'spine',0,0,-.38*k);setB(P,'chest',0,.2*k,-.25*k+tr);
- setB(P,'uaL',.35*k,.4*k,2.0*k);setB(P,'uaR',-.35*k,-.4*k,2.15*k);
- setB(P,'faL',0,-.4*k,2.0*k);setB(P,'faR',0,.4*k,1.9*k);
- setB(P,'fgL1',-1.2*k,0,0);setB(P,'fgL2',-1.3*k,0,0);setB(P,'fgR1',1.2*k,0,0);setB(P,'fgR2',1.3*k,0,0);
- setB(P,'neck',0,.25*k,-.2*k);setB(P,'head',.1*k,.35*k,-.25*k+tr);
- u.squint=k;return P}
+function poseFlinch(u){const pose=newPose(),k=ease(u.modeT/.12),tr=.02*Math.sin(u.t*38);
+ pose.rootY=-1.1*k;pose.rootX=-.25*k;
+ setB(pose,'thL',0,0,.75*k);setB(pose,'thR',0,0,.6*k);setB(pose,'shL',0,0,-1.25*k);setB(pose,'shR',0,0,-1.05*k);setB(pose,'ftL',0,0,.5*k);setB(pose,'ftR',0,0,.45*k);
+ setB(pose,'spine',0,0,-.38*k);setB(pose,'chest',0,.2*k,-.25*k+tr);
+ setB(pose,'uaL',.35*k,.4*k,2.0*k);setB(pose,'uaR',-.35*k,-.4*k,2.15*k);
+ setB(pose,'faL',0,-.4*k,2.0*k);setB(pose,'faR',0,.4*k,1.9*k);
+ setB(pose,'fgL1',-1.2*k,0,0);setB(pose,'fgL2',-1.3*k,0,0);setB(pose,'fgR1',1.2*k,0,0);setB(pose,'fgR2',1.3*k,0,0);
+ setB(pose,'neck',0,.25*k,-.2*k);setB(pose,'head',.1*k,.35*k,-.25*k+tr);
+ u.squint=k;return pose}
 // waving hello: arm out and up, forearm swinging from the elbow
-function poseWave(u){const P=poseIdle(u),t=u.t,w=Math.sin(t*9);
- setB(P,'uaR',-1.3+.12*w,-1.57,.25);setB(P,'faR',0,0,1.45+.3*w);setB(P,'haR',0,0,-.15);
- setB(P,'fgR1',.05,0,0);setB(P,'fgR2',.05,0,0);setB(P,'tbR',0,0,.25);
- addB(P,'head',.08,0,.06);addB(P,'chest',-.05,0,0);return P}
+function poseWave(u){const pose=poseIdle(u),t=u.t,w=Math.sin(t*9);
+ setB(pose,'uaR',-1.3+.12*w,-1.57,.25);setB(pose,'faR',0,0,1.45+.3*w);setB(pose,'haR',0,0,-.15);
+ setB(pose,'fgR1',.05,0,0);setB(pose,'fgR2',.05,0,0);setB(pose,'tbR',0,0,.25);
+ addB(pose,'head',.08,0,.06);addB(pose,'chest',-.05,0,0);return pose}
 // falling: knees buckle first, then the body pitches forward onto the hands and lies down
-function poseFall(u){const P=newPose(),T=u.modeT,a=ease(T/.3),b=ease((T-.22)/.55),c=ease((T-.75)/.35);
- P.rootY=-1.9*a-3.6*b;P.rootX=.8*b+1.2*c;
- setB(P,'root',0,.3*b,-1.45*b);
- setB(P,'thL',0,0,(.85*a)*(1-b)+.15*b);setB(P,'thR',0,0,(.6*a)*(1-b)+.05*b);
- setB(P,'shL',0,0,-1.5*a*(1-b)-.35*b);setB(P,'shR',0,0,-1.2*a*(1-b)-.2*b);
- setB(P,'ftL',0,0,.6*a*(1-b)-.5*b);setB(P,'ftR',0,0,.5*a*(1-b)-.5*b);
- setB(P,'spine',0,0,-.3*a*(1-b));setB(P,'chest',0,0,-.2*a*(1-b));
- setB(P,'uaL',.4*b,.3*b,1.0*a+1.1*b);setB(P,'uaR',-.5*b,-.2*b,1.2*a+.6*b);
- setB(P,'faL',0,0,.6*a+.5*b);setB(P,'faR',0,0,.5*a+1.2*b);
- setB(P,'fgL1',-.5,0,0);setB(P,'fgR1',.5,0,0);
- setB(P,'neck',0,.5*c,.3*b);setB(P,'head',0,.7*c,.35*b);
- u.squint=.6*c;return P}
+function poseFall(u){const pose=newPose(),T=u.modeT,a=ease(T/.3),b=ease((T-.22)/.55),c=ease((T-.75)/.35);
+ pose.rootY=-1.9*a-3.6*b;pose.rootX=.8*b+1.2*c;
+ setB(pose,'root',0,.3*b,-1.45*b);
+ setB(pose,'thL',0,0,(.85*a)*(1-b)+.15*b);setB(pose,'thR',0,0,(.6*a)*(1-b)+.05*b);
+ setB(pose,'shL',0,0,-1.5*a*(1-b)-.35*b);setB(pose,'shR',0,0,-1.2*a*(1-b)-.2*b);
+ setB(pose,'ftL',0,0,.6*a*(1-b)-.5*b);setB(pose,'ftR',0,0,.5*a*(1-b)-.5*b);
+ setB(pose,'spine',0,0,-.3*a*(1-b));setB(pose,'chest',0,0,-.2*a*(1-b));
+ setB(pose,'uaL',.4*b,.3*b,1.0*a+1.1*b);setB(pose,'uaR',-.5*b,-.2*b,1.2*a+.6*b);
+ setB(pose,'faL',0,0,.6*a+.5*b);setB(pose,'faR',0,0,.5*a+1.2*b);
+ setB(pose,'fgL1',-.5,0,0);setB(pose,'fgR1',.5,0,0);
+ setB(pose,'neck',0,.5*c,.3*b);setB(pose,'head',0,.7*c,.35*b);
+ u.squint=.6*c;return pose}
 const POSES={idle:poseIdle,walk:u=>poseWalk(u,false),run:u=>poseWalk(u,true),talk:poseTalk,phone:posePhone,flinch:poseFlinch,wave:poseWave,fall:poseFall};
 
 // lookWorld: a THREE.Vector3 the person should look at (or null)
@@ -355,9 +355,9 @@ function animPerson2(g,dt,mode,lookWorld,speed,aim){
  u.squint=0;
  // blend every active pose
  const acc={},R={rootY:0,rootZ:0,rootX:0};let wsum=0;
- for(const m of Object.keys(POSES)){const w=u.w[m];if(w<.01)continue;const P=POSES[m](u);wsum+=w;
-  R.rootY+=P.rootY*w;R.rootZ+=P.rootZ*w;R.rootX+=P.rootX*w;
-  for(const n in P.b){const v=P.b[n],a=acc[n]||(acc[n]=[0,0,0]);a[0]+=v[0]*w;a[1]+=v[1]*w;a[2]+=v[2]*w}}
+ for(const m of Object.keys(POSES)){const w=u.w[m];if(w<.01)continue;const pose=POSES[m](u);wsum+=w;
+  R.rootY+=pose.rootY*w;R.rootZ+=pose.rootZ*w;R.rootX+=pose.rootX*w;
+  for(const n in pose.b){const v=pose.b[n],a=acc[n]||(acc[n]=[0,0,0]);a[0]+=v[0]*w;a[1]+=v[1]*w;a[2]+=v[2]*w}}
  for(const n of BONES2){const b=B[n];if(n==='eyeL'||n==='eyeR'||n==='lidL'||n==='lidR')continue;const a=acc[n]||ZERO3;b.rotation.set(a[0]/wsum,a[1]/wsum,a[2]/wsum)}
  B.root.position.set(R.rootX/wsum,6.55+R.rootY/wsum,R.rootZ/wsum);
  // breathing: about 15 breaths a minute, faster after running

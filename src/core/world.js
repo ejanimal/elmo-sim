@@ -13,7 +13,7 @@ const LANDMARKS=[[6,4,'esb'],[6,6,'chrysler'],[2,10,'wtc'],[7,3,'woolworth'],[5,
 const DX=[1,0,-1,0],DY=[0,1,0,-1];
 
 /* ---------- world ---------- */
-const R=rng(20261206);
+const cityRng=rng(20261206);   // shapes the city: the same every visit
 const tile=new Uint8Array(W*H); // 0 road 1 sidewalk 2 building 3 park 4 water
 const blocks=[];
 const PAL=[['#7b3c35','#5a2a26'],['#34506a','#223648'],['#8a867e','#625f59'],['#223040','#151e2a'],['#2f6a6a','#1d4646'],['#6d4a7a','#47304f'],['#a9a395','#77735f']];
@@ -27,14 +27,14 @@ for(let bj=0;bj<BW;bj++)for(let bi=0;bi<BW;bi++){
  else if(bi===15&&bj===2)kind='park';                   // Astoria Park
  else if(bi===16&&(bj===12||bj===13))kind='park';       // Forest Park
  else if(bi===5&&bj===5)kind='ts';
- else if(R()<.06)kind='plaza';
+ else if(cityRng()<.06)kind='plaza';
  const mid=1-Math.hypot(bi-5,bj-5)/9;
- const p=PAL[Math.floor(R()*PAL.length)];
+ const p=PAL[Math.floor(cityRng()*PAL.length)];
  // An alley cuts through the middle of many ordinary blocks (not midtown's towers or the landmarks), like real
  // New York blocks: a narrow walkway between the two rows of buildings.
  const midtown=Math.hypot(bi-5.5,bj-5)<2.6,landmark=LANDMARKS.some(l=>l[0]===bi&&l[1]===bj);
- const alley=kind==='bld'&&!midtown&&!landmark&&R()<.45;
- blocks.push({bi,bj,kind,alley,h:34+R()*70+Math.max(0,mid)*95,c:p[0],d:p[1],sign:R()<.8?pick(['#ff3b6b','#35e0c2','#ffb62e','#6a8bff','#d95bff']):null,hasAc:R()<.7});
+ const alley=kind==='bld'&&!midtown&&!landmark&&cityRng()<.45;
+ blocks.push({bi,bj,kind,alley,h:34+cityRng()*70+Math.max(0,mid)*95,c:p[0],d:p[1],sign:cityRng()<.8?pick(['#ff3b6b','#35e0c2','#ffb62e','#6a8bff','#d95bff']):null,hasAc:cityRng()<.7});
 }
 const blockAt=(tx,ty)=>blocks[Math.floor(ty/BS)*BW+Math.floor(tx/BS)];
 for(let ty=0;ty<H;ty++)for(let tx=0;tx<W;tx++){

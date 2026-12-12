@@ -72,7 +72,7 @@ function raceStartNear(){if(!P.car||S.job||S.time-(S.raceCool||-99)<8)return nul
 /* ----- taxi fares: drive a taxi and people flag you down; take them where they are going before time runs out ----- */
 function newFare(){const c=P.car;let best=null;
  for(const p of peds){if(p.state!=='walk'||p.friend||p.fare)continue;const d=Math.hypot(p.x-c.x,p.y-c.y);if(d>140&&d<420&&(!best||Math.random()<.3))best=p}
- if(!best)return;best.fare=true;say_(best,pick(['Taxi! TAXI!','Hey, cab!','Over here!']));
+ if(!best)return;best.fare=true;pedSay(best,pick(['Taxi! TAXI!','Hey, cab!','Over here!']));
  S.job={kind:'taxi',stage:'pickup',ped:best,target:best,text:'TAXI: pick up the fare waving at the yellow ring'}}
 function updateTaxi(dt){const J=S.job,c=P.car;
  if(!c||!c.taxi){if(J.stage==='ride')dropFare('Hey! You can\'t just leave me here!',0);S.job=null;return}

@@ -156,7 +156,7 @@ function pedThink(p,dt,near){
  else{if(!p.act)chooseAct(p);doAct(p,dt)}
  // a glance at you when you walk past
  if(!p.look&&near<40&&!P.car)p.look={x:P.x,y:P.y};
- if(Math.random()<dt*.03&&near<140&&!p.says&&!p.pose)say_(p,pick(LINES))}
+ if(Math.random()<dt*.03&&near<140&&!p.says&&!p.pose)pedSay(p,pick(LINES))}
 function doAct(p,dt){
  const A=p.act,rain=S.weather==='rain',mul=rain?1.25:p.job==='courier'?1.25:1;
  if(A.k==='stroll'){
@@ -189,7 +189,7 @@ function doAct(p,dt){
   const dx=A.x-p.x,dy=A.y-p.y,d=Math.hypot(dx,dy);A.t-=dt;
   if(d>A.r){pedMove(p,dx/d*p.spd*1.3,dy/d*p.spd*1.3,dt);p.a=Math.atan2(dy,dx);p.walk+=dt*p.spd*.4}
   else{p.a+=angDiff(p.a,Math.atan2(dy,dx))*Math.min(1,dt*4);p.pose=A.film?'film':null;
-   if(!p.says&&Math.random()<dt*.15)say_(p,pick(LOOK_LINES))}
+   if(!p.says&&Math.random()<dt*.15)pedSay(p,pick(LOOK_LINES))}
   p.look={x:A.x,y:A.y};if(A.t<=0)dropAct(p);return}
  dropAct(p)}
 const n_=p=>p.need||(p.need={food:0,shop:0,rest:0,talk:0});
@@ -212,7 +212,7 @@ function followFriend(p,f,dt){
 function talk(a,b){if(!b)return;if(a.id>b.id){const t=a;a=b;b=t}
  const cv=a.cv||(a.cv={c:-1,i:0,next:S.time+rnd(1,4)});if(S.time<cv.next)return;
  if(cv.c<0||cv.i>=2){if(cv.i>=2&&Math.random()<.5){cv.next=S.time+rnd(6,14);cv.c=-1;cv.i=0;return}cv.c=ri(0,CONVOS.length-1);cv.i=0}
- if(dist(a,P)<220)say_(cv.i===0?a:b,CONVOS[cv.c][cv.i]);cv.i++;cv.next=S.time+2.6}
+ if(dist(a,P)<220)pedSay(cv.i===0?a:b,CONVOS[cv.c][cv.i]);cv.i++;cv.next=S.time+2.6}
 
 // ---------- going into a shop and coming back out ----------
 function goInside(p,door,R){
@@ -260,7 +260,7 @@ function updateGuests(dt){
   const robbed=R.robbedAt>0&&S.time-R.robbedAt<1,scared=inHere&&events.some(o=>o.kind==='shot'&&o.t>0&&Math.hypot(o.x-R.door.x,o.y-R.door.y)<40);
   for(let i=R.guests.length-1;i>=0;i--){const g=R.guests[i],s=roomSeats(R)[g.gs];g.pose=null;g.look=null;
    if(g.sayT>0){g.sayT-=dt;if(g.sayT<=0)g.says=''}
-   if((robbed||scared)&&!g.panic){g.panic=true;g.gphase='out';g.gpath=[...s.via.slice().reverse().map(o=>({x:R.ox+o.x,y:R.oy+o.y})),{x:R.exit.x,y:R.exit.y}];say_(g,pick(['Oh god!','Get out, get out!','Don\'t shoot!']))}
+   if((robbed||scared)&&!g.panic){g.panic=true;g.gphase='out';g.gpath=[...s.via.slice().reverse().map(o=>({x:R.ox+o.x,y:R.oy+o.y})),{x:R.exit.x,y:R.exit.y}];pedSay(g,pick(['Oh god!','Get out, get out!','Don\'t shoot!']))}
    if(g.gphase==='stay'){g.stay-=dt;g.x=R.ox+s.x;g.y=R.oy+s.y;g.a=s.a;g.seatH=s.h;
     if(R.clerk.handsUp){g.pose='handsup';g.a=Math.atan2(P.iy-g.y,P.ix-g.x)}else{g.pose=s.pose;if(inHere&&Math.hypot(P.ix-g.x,P.iy-g.y)<45)g.look={x:P.ix,y:P.iy}}
     if(g.stay<=0){g.gphase='out';g.gpath=[...s.via.slice().reverse().map(o=>({x:R.ox+o.x,y:R.oy+o.y})),{x:R.exit.x,y:R.exit.y}]}
@@ -278,7 +278,7 @@ function noticeTrouble(p,dt){
  if(p.act&&p.act.k==='watch')return;
  p.ntT=(p.ntT||rnd(0,1))-dt;if(p.ntT>0)return;p.ntT=1;
  if(p.brave<.4||p.act?.k==='errand'&&p.act.room)return;
- for(const o of events)if(o.kind==='crash'&&o.t>0&&Math.hypot(o.x-p.x,o.y-p.y)<o.r+120){watch(p,o.x,o.y,rnd(28,40),rnd(6,14));if(Math.random()<.5)say_(p,'Whoa!');return}
+ for(const o of events)if(o.kind==='crash'&&o.t>0&&Math.hypot(o.x-p.x,o.y-p.y)<o.r+120){watch(p,o.x,o.y,rnd(28,40),rnd(6,14));if(Math.random()<.5)pedSay(p,'Whoa!');return}
  for(const o of peds){if(o===p||dist(o,p)>170)continue;
   if(o.state==='dead'||o.state==='crawl'){if(watchers(o.x,o.y)<4){watch(p,o.x,o.y,rnd(24,38),rnd(8,16));return}}}
  for(const b of corpses){if(b.carry||b.age>=BONES_AT||Math.abs(b.x-p.x)>170||Math.abs(b.y-p.y)>170)continue;   // a body lying there: somebody calls it in (sim/bodies.js)
@@ -290,12 +290,12 @@ function watchers(x,y){let n=0;for(const q of peds)if(q.act?.k==='watch'&&Math.a
 function reactGun(p,near,dt){
  if(P.car||P.inside||!GUNS[P.gun].price||near>90){if(p.handsUp){p.handsUp=0;p.state=p.brave<.5?'flee':'wary';p.t=p.state==='flee'?0:3;p.threat={x:P.x,y:P.y};p.call=false;dropAct(p);return true}return false}
  const toMe=Math.atan2(P.y-p.y,P.x-p.x),aimed=Math.abs(angDiff(aimA,toMe+Math.PI))<.3&&near<80;
- if(aimed){if(!p.handsUp)say_(p,pick(['Whoa, whoa! Easy!','Don\'t shoot!','Okay! Okay!','I don\'t want any trouble!']));p.handsUp=1.2;
+ if(aimed){if(!p.handsUp)pedSay(p,pick(['Whoa, whoa! Easy!','Don\'t shoot!','Okay! Okay!','I don\'t want any trouble!']));p.handsUp=1.2;
   dropAct(p);p.a+=angDiff(p.a,toMe)*.3;p.pose='handsup';p.look={x:P.x,y:P.y};return true}
  if(p.handsUp>0){p.handsUp-=dt;p.pose='handsup';p.look={x:P.x,y:P.y};
-  if(p.handsUp<=0){p.handsUp=0;p.state=p.brave<.5?'flee':'wary';p.t=p.state==='flee'?0:3;p.threat={x:P.x,y:P.y};p.call=false;if(p.state==='wary')say_(p,'Easy... easy...')}
+  if(p.handsUp<=0){p.handsUp=0;p.state=p.brave<.5?'flee':'wary';p.t=p.state==='flee'?0:3;p.threat={x:P.x,y:P.y};p.call=false;if(p.state==='wary')pedSay(p,'Easy... easy...')}
   return true}
- if(near<55&&!p.sawGun){p.sawGun=true;say_(p,pick(['Is that a gun?','Whoa. Put that away, man.','Not looking for trouble.']));dropAct(p);p.state='wary';p.t=2.5;return true}
+ if(near<55&&!p.sawGun){p.sawGun=true;pedSay(p,pick(['Is that a gun?','Whoa. Put that away, man.','Not looking for trouble.']));dropAct(p);p.state='wary';p.t=2.5;return true}
  return false}
 // A car coming straight at you: jump out of the way, if you see it in time (not if you are looking at your phone).
 function dodgeCars(p,dt){
@@ -305,5 +305,5 @@ function dodgeCars(p,dt){
   const mx=rx-vx*tca,my=ry-vy*tca,miss=Math.hypot(mx,my);if(miss>11)continue;
   p.dgT=1.2;if(p.pose==='text'||p.pose==='sitphone'||Math.random()<.3)return false;     // didn't see it
   const v=Math.sqrt(v2),sx=-vy/v,sy=vx/v,side=mx*sx+my*sy>=0?1:-1;
-  p.kvx=sx*side*48;p.kvy=sy*side*48;p.a=Math.atan2(-vy,-vx);dropAct(p);say_(p,pick(['Hey!','Watch it!','Are you crazy?!']));return true}
+  p.kvx=sx*side*48;p.kvy=sy*side*48;p.a=Math.atan2(-vy,-vx);dropAct(p);pedSay(p,pick(['Hey!','Watch it!','Are you crazy?!']));return true}
  return false}

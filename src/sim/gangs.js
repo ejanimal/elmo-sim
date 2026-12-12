@@ -15,7 +15,6 @@ const GANG_WARN=['You lost, courier?','Wrong alley, man.','Turn around. Now.','T
 const GANG_FIGHT=['Get him!','You asked for it!','Wrong move!','Run his pockets!'];
 function turfDist(t,x,y){const cx=clamp(x,t.x0,t.x1);return Math.hypot(x-cx,y-t.y)}
 function updateGangs(dt){
- if(P.hurtT>0)P.hurtT-=dt;
  for(const t of turfs){
   t.crew=t.crew.filter(p=>peds.includes(p)&&p.state!=='dead'&&p.state!=='dying');
   t.rollT-=dt;if(t.rollT<=0){t.rollT=rnd(150,300);if(!t.crew.length&&t.mode==='idle')t.here=Math.random()<.55}
@@ -25,9 +24,9 @@ function updateGangs(dt){
   if(t.spawned&&!t.crew.length){t.here=false;t.spawned=false;t.mode='idle';continue}   // all dead or run off: the alley is empty for a while
   // close to them, or in their alley: a warning; then a fight
   const near=t.crew.reduce((m,p)=>Math.min(m,dist(p,P)),1e9);
-  if(t.mode==='idle'&&on&&t.crew.length&&(near<55||d<20&&near<150)){t.mode='warn';t.warnT=4.5;const l=t.crew[0];say_(l,pick(GANG_WARN))}
+  if(t.mode==='idle'&&on&&t.crew.length&&(near<55||d<20&&near<150)){t.mode='warn';t.warnT=4.5;const l=t.crew[0];pedSay(l,pick(GANG_WARN))}
   if(t.mode==='warn'){t.warnT-=dt;
-   if(!on||near>170){t.mode='idle';if(t.crew[0])say_(t.crew[0],pick(['Yeah, keep walking.','Smart.','That\'s what I thought.']))}
+   if(!on||near>170){t.mode='idle';if(t.crew[0])pedSay(t.crew[0],pick(['Yeah, keep walking.','Smart.','That\'s what I thought.']))}
    else if(t.warnT<=0)startFight(t)}
   if(t.mode==='fight'&&(near>420||P.hp<=0||S.over)){t.mode='idle';t.guns=false}
   if(t.mode==='fight'&&events.some(o=>o.kind==='shot'&&o.t>0&&turfDist(t,o.x,o.y)<250))t.guns=true}}
@@ -35,10 +34,10 @@ function spawnCrew(t){t.spawned=true;const n=ri(3,5),cx=rnd(t.x0+60,t.x1-60);
  for(let i=0;i<n;i++){const x=clamp(cx+(i-(n-1)/2)*11+rnd(-2,2),t.x0+10,t.x1-10),y=t.y+rnd(-5,5);
   const p=mkPed(x,y);p.gang=t;p.hp=50;p.brave=rnd(.55,1);p.job='gang';p.friend=null;p.home={x,y};p.armed=i===0&&Math.random()<.5;
   p.idle=pick(['talk','lean','text','talk']);p.atkT=rnd(.3,1.2);p.swing=0;peds.push(p);t.crew.push(p)}}
-function startFight(t){if(t.mode==='fight')return;t.mode='fight';if(t.crew.length)say_(pick(t.crew),pick(GANG_FIGHT))}
+function startFight(t){if(t.mode==='fight')return;t.mode='fight';if(t.crew.length)pedSay(pick(t.crew),pick(GANG_FIGHT))}
 // A gang member was hit (sim/peds.js hurtPed, sim/weapons.js punch): no fleeing, no 911, the crew fights back.
 function gangHurt(p){if(p.state==='flee'||p.state==='wary')p.state='walk';p.call=false;startFight(p.gang);
- if(p.hp<15&&p.brave<.75&&p.state==='walk'){p.state='flee';p.t=0;p.threat={x:P.x,y:P.y};p.call=false;say_(p,pick(['I\'m out!','Forget this!']))}}
+ if(p.hp<15&&p.brave<.75&&p.state==='walk'){p.state='flee';p.t=0;p.threat={x:P.x,y:P.y};p.call=false;pedSay(p,pick(['I\'m out!','Forget this!']))}}
 // You get hit: health, a jolt of the camera, and Rook flinches (render/sync.js).
 function hurtPlayer(d,from){if(P.hp<=0)return;P.hp-=d;P.hurtT=.35;addShake(5);thump(.3);burst(140,.07,'sine',.12,.6);
  if(from)puff(P.x,P.y,3,'#a01828',30,.3)}

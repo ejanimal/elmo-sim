@@ -2,7 +2,7 @@
    Press P to see the numbers. The game picks a quality level by itself (AUTO),
    or press O to choose AUTO / HIGH / MEDIUM / LOW yourself. */
 const PERF={show:false,frame:0,ms:{sim:0,sync:0,render:0,total:0},fps:60,ftAvg:16.7,
- mode:'auto',level:2,pr:1,prCap:1.5,evalT:0,raiseT:0,pedFar:340,carFar:1300,maxPeds:60};
+ mode:'auto',level:2,pr:1,prCap:1.5,evalT:0,raiseT:0,pedFar:340,carFar:1300};
 const QNAMES=['LOW','MEDIUM','HIGH'];
 function pAvg(k,v){PERF.ms[k]=PERF.ms[k]*.92+v*.08}
 // What each quality level turns on or off.
@@ -17,7 +17,7 @@ function applyLevel(lv,quiet){
  if(bloom)bloom.enabled=lv===2;
  for(const m of TREE_MESHES)m.castShadow=lv===2;
  if(lv===0)scene.environment=null;else envT=99;
- PERF.pedFar=lv===2?340:lv===1?260:200;PERF.carFar=lv===2?1300:lv===1?900:650;PERF.maxPeds=lv===2?60:lv===1?45:30;
+ PERF.pedFar=lv===2?340:lv===1?260:200;PERF.carFar=lv===2?1300:lv===1?900:650;LIMITS.peds=lv===2?60:lv===1?45:30;
  if(!quiet)toast('GRAPHICS: '+(PERF.mode==='auto'?'AUTO · ':'')+QNAMES[lv],'#8d95a8')}
 // mode: 'auto' (the game picks and keeps adjusting), or 'high' / 'medium' / 'low' held fixed. O and the T settings menu use this.
 function setQuality(mode,quiet){PERF.mode=mode;applyLevel(mode==='auto'?PERF.level:mode==='high'?2:mode==='medium'?1:0,quiet)}

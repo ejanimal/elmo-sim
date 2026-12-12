@@ -1,14 +1,15 @@
 /* ======== the player: walking, driving, and the action keys ======== */
 function updatePlayer(dt){
+ if(P.hurtT>0)P.hurtT-=dt;                 // the flinch after a hit (render/sync.js)
  if(P.hp<=0){gameOver('DEAD');return}
- updateGun(dt);updateAim();S.hint='';
+ updateGun(dt);S.hint='';
  if(P.inside)updateInside(dt);
  else if(P.car){const c=P.car;
   if(c.wreck){exitCar(true);return}
   playerDrive(c,dt);P.x=c.x;P.y=c.y;P.a=c.a;
   if(c.burn>0){c.burn-=dt;if(c.burn<=0)explode(c)}
  }else{
-  const sp=keys.Shift?48:16,fx=Math.cos(camYaw),fz=Math.sin(camYaw);let ix=0,iz=0;
+  const sp=keys.Shift?48:16,fx=Math.cos(P.view),fz=Math.sin(P.view);let ix=0,iz=0;
   if(keys.w||keys.ArrowUp){ix+=fx;iz+=fz}if(keys.s||keys.ArrowDown){ix-=fx;iz-=fz}
   if(keys.d||keys.ArrowRight){ix-=fz;iz+=fx}if(keys.a||keys.ArrowLeft){ix+=fz;iz-=fx}
   const l=Math.hypot(ix,iz)||1;ix=ix/l*sp;iz=iz/l*sp;
@@ -28,7 +29,5 @@ function updatePlayer(dt){
  if(pressed.y){S.weather=S.weather==='clear'?'rain':'clear';S.wt=rnd(90,160)}
  if(pressed.t){S.settings=true;keys.j=false;mouse.down=false}               // the settings menu (ui/settings.js); the game waits
  if(pressed.g&&!P.car){P.outfit=(P.outfit+1)%OUTFITS.length;toast('NEW JACKET','#8fb4ff')}
- if(pressed.o)toggleQuality();
- if(pressed.p)togglePerf();
  if(pressed.m){AU.muted=!AU.muted;toast(AU.muted?'SOUND OFF':'SOUND ON','#8d95a8')}
  for(const k in pressed)delete pressed[k]}

@@ -65,8 +65,8 @@ function towerBlock(ch,x0,z0,L,dist){
  const podH=STORE+3*FH+3,st=[7,8,9,4,5][BR()*5|0];
  building(ch,x0,z0,x0+L,z0+L,podH,[4,5,6][BR()*3|0],{n:1,s:1,e:1,w:1},{shops:true,shopV:BR()*8|0,mix:true});
  const two=BR()<.35,towers=two?[[x0+24,z0+16,x0+L-24,z0+L/2-12],[x0+24,z0+L/2+12,x0+L-24,z0+L-16]]:[[x0+28,z0+28,x0+L-28,z0+L-28]];
- for(let [ax,az,ex,ez] of towers){let H=(dist==='mid'?380:300)+BR()*(dist==='mid'?340:220);if(two)H*=.75;let y=podH;const tiers=1+(BR()*3|0);
-  for(let t=0;t<tiers;t++){const top=t===tiers-1?H:y+(H-y)*(.55+BR()*.2);building(ch,ax,az,ex,ez,top,st,{n:1,s:1,e:1,w:1},{base:y});y=top;const ins=14+BR()*14;ax+=ins;az+=ins;ex-=ins;ez-=ins;if(ex-ax<50)break}
+ for(let [ax,az,ex,ez] of towers){let towerH=(dist==='mid'?380:300)+BR()*(dist==='mid'?340:220);if(two)towerH*=.75;let y=podH;const tiers=1+(BR()*3|0);
+  for(let t=0;t<tiers;t++){const top=t===tiers-1?towerH:y+(towerH-y)*(.55+BR()*.2);building(ch,ax,az,ex,ez,top,st,{n:1,s:1,e:1,w:1},{base:y});y=top;const ins=14+BR()*14;ax+=ins;az+=ins;ex-=ins;ez-=ins;if(ex-ax<50)break}
   if(BR()<.5)addSpire((ax+ex)/2,y+2,(az+ez)/2,40+BR()*60,2.4)}}
 function addSpire(x,y,z,h,r,mat){addM(new THREE.CylinderGeometry(r*.4,r,h,8),mat||spireM,x,y+h/2,z);addM(new THREE.SphereGeometry(r*.9,6,6),beacM,x,y+h+r*.6,z,false)}
 function tieredSpecial(ch,x0,z0,L,st,podH,tiers){building(ch,x0,z0,x0+L,z0+L,podH,st,{n:1,s:1,e:1,w:1},{shops:true,shopV:BR()*8|0,mix:true});
@@ -74,11 +74,11 @@ function tieredSpecial(ch,x0,z0,L,st,podH,tiers){building(ch,x0,z0,x0+L,z0+L,pod
 function landmark(ch,k,x0,z0,L){const cx=x0+L/2,cz=z0+L/2;
  if(k==='esb'){let y=tieredSpecial(ch,x0,z0,L,4,STORE+5*FH+3,[[30,470],[52,600],[70,680]]);addM(new THREE.BoxGeometry(60,40,60),crownM,cx,y+20,cz);addM(new THREE.BoxGeometry(36,30,36),crownM,cx,y+55,cz);addSpire(cx,y+70,cz,120,6)}
  else if(k==='chrysler'){let y=tieredSpecial(ch,x0,z0,L,4,STORE+5*FH+3,[[40,520],[62,600]]);for(let i=0;i<6;i++){const w=78-i*11;addM(new THREE.BoxGeometry(w,20,w),spireM,cx,y+10,cz);y+=20}addSpire(cx,y,cz,100,4)}
- else if(k==='wtc'){const H=860,g=new THREE.CylinderGeometry(52,112,H,4,1);g.rotateY(Math.PI/4);const uv=g.attributes.uv;for(let i=0;i<10;i++)uv.setXY(i,uv.getX(i)*Math.round(4*158/TILE_U),uv.getY(i)*H/TILE_V);
-  const m=new THREE.Mesh(g,[FMAT[7],roofMat2,roofMat2]);m.position.set(cx,H/2,cz);m.castShadow=m.receiveShadow=true;scene.add(m);addSpire(cx,H,cz,170,5)}
+ else if(k==='wtc'){const towerH=860,g=new THREE.CylinderGeometry(52,112,towerH,4,1);g.rotateY(Math.PI/4);const uv=g.attributes.uv;for(let i=0;i<10;i++)uv.setXY(i,uv.getX(i)*Math.round(4*158/TILE_U),uv.getY(i)*towerH/TILE_V);
+  const m=new THREE.Mesh(g,[FMAT[7],roofMat2,roofMat2]);m.position.set(cx,towerH/2,cz);m.castShadow=m.receiveShadow=true;scene.add(m);addSpire(cx,towerH,cz,170,5)}
  else if(k==='woolworth'){let y=tieredSpecial(ch,x0,z0,L,4,STORE+8*FH+3,[[72,520]]);addM(new THREE.ConeGeometry(80,90,4).rotateY(Math.PI/4),copperM,cx,y+45,cz);addSpire(cx,y+90,cz,30,2)}
- else if(k==='round'){building(ch,x0,z0,x0+L,z0+L,STORE+2*FH+3,5,{n:1,s:1,e:1,w:1},{shops:true,shopV:BR()*8|0,mix:true});const H=480,g=new THREE.CylinderGeometry(100,100,H,36),uv=g.attributes.uv;
-  for(let i=0;i<74;i++)uv.setXY(i,uv.getX(i)*Math.round(2*Math.PI*100/TILE_U),uv.getY(i)*H/TILE_V);const m=new THREE.Mesh(g,[FMAT[8],roofMat2,roofMat2]);m.position.set(cx,H/2,cz);m.castShadow=m.receiveShadow=true;scene.add(m);addSpire(cx,H,cz,50,3)}}
+ else if(k==='round'){building(ch,x0,z0,x0+L,z0+L,STORE+2*FH+3,5,{n:1,s:1,e:1,w:1},{shops:true,shopV:BR()*8|0,mix:true});const towerH=480,g=new THREE.CylinderGeometry(100,100,towerH,36),uv=g.attributes.uv;
+  for(let i=0;i<74;i++)uv.setXY(i,uv.getX(i)*Math.round(2*Math.PI*100/TILE_U),uv.getY(i)*towerH/TILE_V);const m=new THREE.Mesh(g,[FMAT[8],roofMat2,roofMat2]);m.position.set(cx,towerH/2,cz);m.castShadow=m.receiveShadow=true;scene.add(m);addSpire(cx,towerH,cz,50,3)}}
 let TSQ=null;
 function tsBlock(ch,x0,z0,L){TSQ={x0,z0,L};building(ch,x0,z0,x0+L,z0+L,STORE+5*FH+3,8,{n:1,s:1,e:1,w:1},{shops:true,shopV:3,mix:true});
  building(ch,x0+30,z0+30,x0+L/2-6,z0+L-30,440,8,{n:1,s:1,e:1,w:1},{base:STORE+5*FH+3});building(ch,x0+L/2+6,z0+40,x0+L-30,z0+L-40,330,7,{n:1,s:1,e:1,w:1},{base:STORE+5*FH+3})}

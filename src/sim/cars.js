@@ -84,7 +84,6 @@ function playerDrive(c,dt){
  const ny=c.y+c.vy*dt;if(stuck||!carHitsWorld(c.x,ny,c.a))c.y=ny;else wallHit(c,0,-Math.sign(c.vy),c.x,ny);
  c.fs=c.vx*Math.cos(c.a)+c.vy*Math.sin(c.a);c.v=Math.hypot(c.vx,c.vy);
 }
-// Is any corner (or the middle of the nose or tail) of a car at (x, y) facing a inside a building or the river?
 const CAR_HL=14.5,CAR_HW=6.8;                    // half the length and width of a car body
 // Is any corner (or a point along the sides) of a car at (x, y) facing a inside a building or the river?
 const CAR_PTS=[[CAR_HL,CAR_HW],[CAR_HL,-CAR_HW],[-CAR_HL,CAR_HW],[-CAR_HL,-CAR_HW],[CAR_HL,0],[-CAR_HL,0],[0,CAR_HW],[0,-CAR_HW]];
@@ -105,7 +104,7 @@ function wallHit(c,nx,ny,tx,ty){const p=carWallPoint(tx,ty,c.a)||[c.x,c.y],m=car
 function hurtCar(c,d,byPlayer){if(c.wreck)return;c.hp-=d;if(c.hp<=0&&!c.burn){c.burn=3.4;c.hit=999;if(byPlayer)crime(2,c.x,c.y)}}
 function explode(c){c.wreck=true;c.wreckT=70;c.burn=0;c.v=0;c.vx=c.vy=0;puff(c.x,c.y,40,'#ffb347',260,.9);puff(c.x,c.y,26,'#333',120,1.6,-20);addShake(14);thump(.9);burst(90,.6,'sawtooth',.4,.3);
  decals.push({x:c.x,y:c.y,r:30,t:60});
- for(const p of peds)if(p.state!=='dead'&&dist(p,c)<80){p.hp-=60;markHit(p,Math.atan2(p.y-c.y,p.x-c.x),1.4);p.hp=0;p.state='dead';bodyDown(p)}
+ for(const p of peds)if(p.state!=='dead'&&dist(p,c)<80){markHit(p,Math.atan2(p.y-c.y,p.x-c.x),1.4);p.hp=0;p.state='dead';bodyDown(p)}
  for(const o of cars)if(o!==c&&dist(o,c)<70){hurtCar(o,35,P.car===c);const k=Math.atan2(o.y-c.y,o.x-c.x),f=(70-dist(o,c))*3.2,[vx,vy]=carVel(o);   // the blast throws nearby cars
   if(o===P.car){o.vx+=Math.cos(k)*f;o.vy+=Math.sin(k)*f;o.spin=(o.spin||0)+rnd(-2,2)}else knock(o,vx+Math.cos(k)*f,vy+Math.sin(k)*f,rnd(-3,3))}
  if(dist(P,c)<75&&!P.car&&!P.inside)P.hp-=45;
@@ -136,7 +135,7 @@ function carOverlap(a,b){let best=1e9,nx=0,ny=0;
  return{nx,ny,depth:best,px,py}}
 // what a car does after it's been knocked: a body sliding on skidding tyres
 function knock(c,vx,vy,spin){if(c===P.car||c.kind==='racer')return;
- if(c.crash<=0||!c.crash){c.crash=0}c.crash=Math.max(c.crash,.6+Math.min(2.4,Math.hypot(vx,vy)/90));c.vx=vx;c.vy=vy;c.spin=spin}
+ c.crash=Math.max(c.crash>0?c.crash:0,.6+Math.min(2.4,Math.hypot(vx,vy)/90));c.vx=vx;c.vy=vy;c.spin=spin}
 function slideCar(c,dt){const sp=Math.hypot(c.vx,c.vy);
  if(sp>0){const k=Math.max(0,sp-150*dt)/sp;c.vx*=k;c.vy*=k}c.spin*=Math.exp(-2.6*dt);
  const nx=c.x+c.vx*dt;if(!carHitsWorld(nx,c.y,c.a))c.x=nx;else c.vx*=-.25;
@@ -225,7 +224,7 @@ function enterCar(c){
  if(P.car||c.wreck||c.hp<=0)return;
  if(c.kind==='ai'||c.kind==='cop'){ // carjack
   if(c.kind==='cop'){crime(3,c.x,c.y);addWanted(1.4,'STOLE A COP CAR')}
-  else{if(!c.parked){const q=mkPed(c.x+DY[c.dir]*14,c.y-DX[c.dir]*14);q.state='flee';q.threat={x:c.x,y:c.y};q.t=0;q.brave=.2;peds.push(q);say_(q,'My car!');crime(1,c.x,c.y,q)}
+  else{if(!c.parked){const q=mkPed(c.x+DY[c.dir]*14,c.y-DX[c.dir]*14);q.state='flee';q.threat={x:c.x,y:c.y};q.t=0;q.brave=.2;peds.push(q);pedSay(q,'My car!');crime(1,c.x,c.y,q)}
    noteTheft(c.x,c.y)}   // one stolen car is nothing to the police; many are (sim/crime.js)
   c.kind=c.kind==='cop'?'cop':'mine';c.mode='';c.hit=0;c.vx=DX[c.dir]*c.v;c.vy=DY[c.dir]*c.v;c.a=Math.atan2(c.vy||DY[c.dir],c.vx||DX[c.dir])}
  if(c.street&&!c.opened){c.opened=true;noteTheft(c.x,c.y);burst(880,.5,'square',.05,.3)}   // breaking into a parked car (its alarm chirps)

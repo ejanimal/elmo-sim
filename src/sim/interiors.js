@@ -39,7 +39,7 @@ function roomBlocked(R,x,y,r){
 function doorNear(){if(P.car||P.inside)return null;let best=null,bd=20;for(const R of ROOMS){const d=Math.hypot(P.x-R.door.x,P.y-R.door.y);if(d<bd){bd=d;best=R}}return best}
 function clerkSay(R,t){const c=R.clerk;c.says=t;c.sayT=3;subtitle(R.kind==='diner'?'Waitress':R.kind==='lobby'?'Doorman':'Clerk',t)}
 
-function enterRoom(R){P.inside=R;P.ix=R.exit.x;P.iy=R.exit.y-6;P.a=-Math.PI/2;S.robNag=0;
+function enterRoom(R){P.inside=R;P.ix=R.exit.x;P.iy=R.exit.y-6;P.a=-Math.PI/2;
  keys.j=false;mouse.down=false;
  seedGuests(R);clerkSay(R,R.clerk.line)}
 function leaveRoom(){const R=P.inside;if(!R)return;P.inside=null;
@@ -47,7 +47,7 @@ function leaveRoom(){const R=P.inside;if(!R)return;P.inside=null;
 
 // One step while inside: walk around the room, use the counter, rob the till.
 function updateInside(dt){const R=P.inside;
- const sp=keys.Shift?34:16,fx=Math.cos(camYaw),fz=Math.sin(camYaw);let ix=0,iz=0;
+ const sp=keys.Shift?34:16,fx=Math.cos(P.view),fz=Math.sin(P.view);let ix=0,iz=0;
  if(keys.w||keys.ArrowUp){ix+=fx;iz+=fz}if(keys.s||keys.ArrowDown){ix-=fx;iz-=fz}
  if(keys.d||keys.ArrowRight){ix-=fz;iz+=fx}if(keys.a||keys.ArrowLeft){ix+=fz;iz-=fx}
  const l=Math.hypot(ix,iz)||1;ix=ix/l*sp;iz=iz/l*sp;

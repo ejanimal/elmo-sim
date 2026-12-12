@@ -13,10 +13,10 @@ function updateWantedLevel(dt){
  for(const o of copsOnFoot)if(o.hp>0&&copSees(o))seen=true;
  if(seen){S.unseen=0;S.seenNow=true}else{S.seenNow=false;S.unseen+=dt}
  // changing car or jacket while unseen makes the police lose the description
- if(S.unseen>6&&(P.car?S.desc.veh!==P.car.id:S.desc.outfit!==P.outfit)){S.desc={veh:-1,outfit:-1};$('status').textContent='DESCRIPTION LOST'}
- if(S.unseen>14){S.wanted=Math.max(0,S.wanted-dt*.5);if(S.wanted<=0){S.wanted=0;toast('LOST THEM','#35e0c2');$('status').textContent='';say('Pidge: Clean getaway. Do not push it.')}}
- else if(S.seenNow)$('status').textContent='SPOTTED';
- else $('status').textContent='SEARCHING '+Math.max(0,Math.ceil(14-S.unseen))+'s';
+ if(S.unseen>6&&(P.car?S.desc.veh!==P.car.id:S.desc.outfit!==P.outfit)){S.desc={veh:-1,outfit:-1};S.status='DESCRIPTION LOST'}
+ if(S.unseen>14){S.wanted=Math.max(0,S.wanted-dt*.5);if(S.wanted<=0){S.wanted=0;toast('LOST THEM','#35e0c2');S.status='';say('Pidge: Clean getaway. Do not push it.')}}
+ else if(S.seenNow)S.status='SPOTTED';
+ else S.status='SEARCHING '+Math.max(0,Math.ceil(14-S.unseen))+'s';
 }
 function copTick(dt){
  const w=Math.floor(S.wanted);
@@ -62,9 +62,9 @@ function copTick(dt){
  // remove flagged cars
  for(let i=cars.length-1;i>=0;i--)if(cars[i].remove&&cars[i]!==P.car)cars.splice(i,1)
 }
-function gameOver(kind){if(S.over)return;S.over=1;const o=$('over');o.textContent=kind==='DEAD'?'WASTED':'BUSTED';o.style.color=kind==='DEAD'?'#e0243b':'#8fb4ff';o.style.opacity=1;
- setTimeout(()=>respawn(kind),2600)}
+// WASTED or BUSTED: the message shows (ui/hud.js) and after 2.6 s you start again at home (stepOnce counts down).
+function gameOver(kind){if(S.over)return;S.over=1;S.overKind=kind;S.overT=2.6}
 function respawn(kind){const h=findFree(2*BS+1,2*BS+3,[1]);P.x=h.x;P.y=h.y;P.inside=null;P.hp=100;P.car=null;S.wanted=0;S.unseen=0;S.bust=0;S.over=0;S.desc={veh:0,outfit:0};
- S.cash=Math.max(0,S.cash-(kind==='DEAD'?100:50));markSave();copsOnFoot.length=0;$('over').style.opacity=0;$('status').textContent='';
+ S.cash=Math.max(0,S.cash-(kind==='DEAD'?100:50));markSave();copsOnFoot.length=0;S.status='';
  for(const c of cars)if(c.kind==='cop'){c.mode='patrol';c.tgt=null}
  say('Pidge: You paid the fee. Back to work.')}

@@ -3,6 +3,9 @@
  Graphics goes through setQuality in render/perf.js, the same as the O key; sound and the
  performance numbers are the M and P toggles. Every row is a set of buttons; the lit one is the current choice. */
 let setShown=false;
+// O and P: quality and the performance numbers (they change the screen, not the game, so they are handled here,
+// before the simulation steps; main.js calls this only while the game runs, as before).
+function screenKeys(){if(pressed.o){delete pressed.o;toggleQuality()}if(pressed.p){delete pressed.p;togglePerf()}}
 const SET_ROWS=[
  {name:'GRAPHICS',note:'AUTO lowers or raises quality to keep the game smooth. HIGH: shadows, bloom, reflections, sharp. LOW: fastest.',
   opts:[['auto','AUTO'],['high','HIGH'],['medium','MEDIUM'],['low','LOW']],

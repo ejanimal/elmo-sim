@@ -112,14 +112,16 @@ padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-
 <button id="go" type="button">START NIGHT SHIFT</button>
 </div></div>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/FXAAShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<!-- Three.js r128 from the CDNs, pinned by hash (integrity): if a CDN ever served different code, the browser refuses it.
+     To change a version, recompute: curl -sL URL | openssl dgst -sha384 -binary | openssl base64 -A -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js" integrity="sha384-nhO9toQuMo5osCuA0l+YFpSqscZWxDu251Bnho2gD3kSPv1neEwHg0LyEmrA+mPj" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js" integrity="sha384-mY+ii969jnDCI2HjRHftH2NZVkIO5ZGUkcnGCg3oVJ3kVstWQXwerYWBg+nbUG4R" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/FXAAShader.js" integrity="sha384-No2tT0gxxdbq/aRJ3g6hqHsfLzAiS1uKg3Wz3r69GU/XGctg4GGZ3FKH3RN0wXGs" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js" integrity="sha384-GkidzTYmQg24v13sa3xhBBbvOLbVLO1QxfyKLdOWweQqNqS/iWwUst2T1fER2Xrg" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js" integrity="sha384-2EpLreWSFuZsk4hcSplXLhlHd/wzvDNF907bTGIXSXM0SlhJNzy4YK0DhBFvkFEs" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js" integrity="sha384-I3lsvPeDJYFrEAzn/TA0yhc/SCYKwpyfyq8lKzHYKohu43H9f7xc/Q9ZWgSVUDl3" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js" integrity="sha384-aVQ2QnWkoxhOefDB0YZB64OPVzujvccydpcC7UqMDJUK0ChwA382zOHmrWHGDRRa" crossorigin="anonymous"></script>
 <script>
 (()=>{
 'use strict';
@@ -166,7 +168,7 @@ const LANDMARKS=[[6,4,'esb'],[6,6,'chrysler'],[2,10,'wtc'],[7,3,'woolworth'],[5,
 const DX=[1,0,-1,0],DY=[0,1,0,-1];
 
 /* ---------- world ---------- */
-const R=rng(20261206);
+const cityRng=rng(20261206);   // shapes the city: the same every visit
 const tile=new Uint8Array(W*H); // 0 road 1 sidewalk 2 building 3 park 4 water
 const blocks=[];
 const PAL=[['#7b3c35','#5a2a26'],['#34506a','#223648'],['#8a867e','#625f59'],['#223040','#151e2a'],['#2f6a6a','#1d4646'],['#6d4a7a','#47304f'],['#a9a395','#77735f']];
@@ -180,14 +182,14 @@ for(let bj=0;bj<BW;bj++)for(let bi=0;bi<BW;bi++){
  else if(bi===15&&bj===2)kind='park';                   // Astoria Park
  else if(bi===16&&(bj===12||bj===13))kind='park';       // Forest Park
  else if(bi===5&&bj===5)kind='ts';
- else if(R()<.06)kind='plaza';
+ else if(cityRng()<.06)kind='plaza';
  const mid=1-Math.hypot(bi-5,bj-5)/9;
- const p=PAL[Math.floor(R()*PAL.length)];
+ const p=PAL[Math.floor(cityRng()*PAL.length)];
  // An alley cuts through the middle of many ordinary blocks (not midtown's towers or the landmarks), like real
  // New York blocks: a narrow walkway between the two rows of buildings.
  const midtown=Math.hypot(bi-5.5,bj-5)<2.6,landmark=LANDMARKS.some(l=>l[0]===bi&&l[1]===bj);
- const alley=kind==='bld'&&!midtown&&!landmark&&R()<.45;
- blocks.push({bi,bj,kind,alley,h:34+R()*70+Math.max(0,mid)*95,c:p[0],d:p[1],sign:R()<.8?pick(['#ff3b6b','#35e0c2','#ffb62e','#6a8bff','#d95bff']):null,hasAc:R()<.7});
+ const alley=kind==='bld'&&!midtown&&!landmark&&cityRng()<.45;
+ blocks.push({bi,bj,kind,alley,h:34+cityRng()*70+Math.max(0,mid)*95,c:p[0],d:p[1],sign:cityRng()<.8?pick(['#ff3b6b','#35e0c2','#ffb62e','#6a8bff','#d95bff']):null,hasAc:cityRng()<.7});
 }
 const blockAt=(tx,ty)=>blocks[Math.floor(ty/BS)*BW+Math.floor(tx/BS)];
 for(let ty=0;ty<H;ty++)for(let tx=0;tx<W;tx++){
@@ -266,25 +268,52 @@ function bang(g){if(!AU.on||AU.muted)return;const a=AU.ctx,t=a.currentTime,big=g
 // S: the world clock, weather, money, wanted level and messages. P: the player.
 // Every field the game uses is listed here, so this is the place to look up what state exists.
 const START=findFree(2*BS+1,2*BS+3,[1]);
+// What the simulation reads from the outside world each step (main.js sets them before stepping), so it never calls
+// into the renderer: P.view is the camera's heading (walking keys are relative to it), aimA/aimX/aimZ/aimH below.
+// LIMITS: how many people may be about (render/perf.js lowers it on weak machines) and particles kept.
+const LIMITS={peds:60,parts:400};
 const S={hour:16.4,weather:'clear',wt:rnd(120,200),rain:0,cash:0,time:0,paused:true,over:0,shake:0,
- wanted:0,unseen:0,seenNow:false,bust:0,stunHeat:0,desc:{veh:0,outfit:0},reports:[],block:0,
+ wanted:0,unseen:0,seenNow:false,bust:0,
+ status:'',                    // the line under the stars (SPOTTED, SEARCHING 9s...); ui/hud.js shows it
+ overKind:'',overT:0,          // over: 1 while WASTED/BUSTED shows; overKind 'DEAD' or 'BUSTED'; overT: seconds to respawn
+ toastText:'',toastCol:'#fff',toastN:0,   // the big centre message (toast()); toastN counts them so the HUD sees a new one
+stunHeat:0,desc:{veh:0,outfit:0},reports:[],block:0,
  heat:{},heatDecay:0,          // heat: how much each block remembers your crimes, keyed by bk()
  msgs:[],msgT:0,toastT:0,thefts:0,             // thefts: recent cars stolen (sim/crime.js noteTheft)
  found:[],job:null,hint:'',  // found: hidden packages picked up (indexes into PACKAGES); job: a taxi fare or street race (sim/jobs.js); hint: what E does here
 
+ slow:0,hitstop:0,             // slow: seconds of slow motion left (a big crash, a knockout); hitstop: a punch's freeze
+ robbing:0,raceCool:0,fareWait:0,   // robbing: when you last robbed a till; raceCool: when the last race ended; fareWait: next taxi fare
  shop:false,settings:false};   // shop: the gun shop menu is open, settings: the T menu is open (the game waits for both)
 const P={x:START.x,y:START.y,a:0,hp:100,car:null,fire:0,outfit:0,
+ view:0,                          // the camera's heading, set by main.js: W walks that way
  gun:'fists',arms:{},             // arms: guns bought at the gun shop, {id:{mag, res}} (rounds loaded, rounds spare)
  reloadT:0,bloom:0,flash:0,kick:0,trig:false,   // bloom: extra spread from firing fast; kick: recoil for the arm pose
- punchT:0,punchSide:0};          // punchT: a punch is being thrown (for the arm animation); punchSide: 1 right, 0 left
-let aimA=0,aimX=0,aimZ=0;       // where the mouse points on the ground (set by updateAim in render/camera.js)
+ punchT:0,punchSide:0,          // punchT: a punch is being thrown (for the arm animation); punchSide: 1 right, 0 left
+ punchN:0,lastPunch:-9,punchKind:'jab',landing:null,   // the combo (sim/weapons.js punch); landing: a fist on its way to someone
+ hurtT:0,                         // just hit: Rook flinches
+ inside:null,ix:0,iy:0,           // the room you are in and where in it (sim/interiors.js)
+ duty:false};                     // taxi duty: fares wave you down
+let aimA=0,aimX=0,aimZ=0;       // where the mouse points on the ground (updateAim in render/camera.js; main.js calls it before stepping)
 let aimH=-1;                    // height of the body part under the mouse, or -1 when the mouse is not over anyone
-// The player's shirt colors; T cycles through them.
+// The player's jacket colors; G cycles through them.
 const OUTFITS=['#4a3a30','#2f3b4a','#5a2f2f','#3f4a36'];
 
 /* ---------- saving: heat, cash, bought guns and found packages persist between visits ---------- */
 const SAVE_KEY='cc_save';
-try{const sv=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');if(sv.heat)S.heat=sv.heat;if(sv.cash)S.cash=sv.cash;if(sv.arms)P.arms=sv.arms;if(Array.isArray(sv.found))S.found=sv.found}catch(e){}
+// A save is checked field by field before it is used: a broken or hand-edited one can't put NaN cash, unknown guns
+// or junk into the game. Anything that doesn't check out is left at its new-game value.
+const SAVE_GUNS=['pistol','shotgun','smg','rifle'];   // guns you can own (sim/weapons.js GUNS)
+function readSave(text){const out={};let sv;try{sv=JSON.parse(text||'{}')}catch(e){return out}
+ if(!sv||typeof sv!=='object')return out;
+ const num=(v,lo,hi)=>typeof v==='number'&&Number.isFinite(v)&&v>=lo&&v<=hi;
+ if(sv.heat&&typeof sv.heat==='object'){const h={};for(const k in sv.heat)if(/^\d+,\d+$/.test(k)&&num(sv.heat[k],0,10))h[k]=sv.heat[k];out.heat=h}
+ if(num(sv.cash,0,1e9))out.cash=Math.floor(sv.cash);
+ if(sv.arms&&typeof sv.arms==='object'){const a={};for(const id of SAVE_GUNS){const m=sv.arms[id];if(m&&num(m.mag,0,999)&&num(m.res,0,99999))a[id]={mag:Math.floor(m.mag),res:Math.floor(m.res)}}out.arms=a}
+ if(Array.isArray(sv.found))out.found=[...new Set(sv.found.filter(i=>Number.isInteger(i)&&i>=0&&i<1000))];
+ return out}
+{let text=null;try{text=localStorage.getItem(SAVE_KEY)}catch(e){}   // storage can be blocked (private mode, file://)
+ const sv=readSave(text);if(sv.heat)S.heat=sv.heat;if(sv.cash)S.cash=sv.cash;if(sv.arms)P.arms=sv.arms;if(sv.found)S.found=sv.found}
 let saveDirty=false;
 function markSave(){saveDirty=true}   // call after changing S.heat, S.cash, P.arms or S.found; written at most every few seconds
 function flushSave(){if(!saveDirty)return;saveDirty=false;try{localStorage.setItem(SAVE_KEY,JSON.stringify({heat:S.heat,cash:S.cash,arms:P.arms,found:S.found}))}catch(e){}}
@@ -298,7 +327,7 @@ function say(text){S.msgs.push(text);}
 // A subtitle at the bottom of the screen for someone talking to you (a clerk, a passenger); ui/hud.js draws SUB.
 const SUB={who:'',text:'',t:0};
 function subtitle(who,text){SUB.who=who;SUB.text=text;SUB.t=1.6+text.length*.06}
-function toast(t,col){const e=$('toast');e.textContent=t;e.style.color=col||'#fff';e.style.opacity=1;S.toastT=2.2}
+function toast(t,col){S.toastText=t;S.toastCol=col||'#fff';S.toastT=2.2;S.toastN++}   // ui/hud.js shows it
 function puff(x,y,n,col,sp,life,grav){for(let i=0;i<n;i++){const a=Math.random()*6.283,s=rnd(.2,1)*sp;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rnd(.5,1)*life,max:life,col,r:rnd(1.5,3.5),g:grav||0})}}
 function addShake(v){S.shake=Math.max(S.shake,v)}
 
@@ -389,7 +418,6 @@ function playerDrive(c,dt){
  const ny=c.y+c.vy*dt;if(stuck||!carHitsWorld(c.x,ny,c.a))c.y=ny;else wallHit(c,0,-Math.sign(c.vy),c.x,ny);
  c.fs=c.vx*Math.cos(c.a)+c.vy*Math.sin(c.a);c.v=Math.hypot(c.vx,c.vy);
 }
-// Is any corner (or the middle of the nose or tail) of a car at (x, y) facing a inside a building or the river?
 const CAR_HL=14.5,CAR_HW=6.8;                    // half the length and width of a car body
 // Is any corner (or a point along the sides) of a car at (x, y) facing a inside a building or the river?
 const CAR_PTS=[[CAR_HL,CAR_HW],[CAR_HL,-CAR_HW],[-CAR_HL,CAR_HW],[-CAR_HL,-CAR_HW],[CAR_HL,0],[-CAR_HL,0],[0,CAR_HW],[0,-CAR_HW]];
@@ -410,7 +438,7 @@ function wallHit(c,nx,ny,tx,ty){const p=carWallPoint(tx,ty,c.a)||[c.x,c.y],m=car
 function hurtCar(c,d,byPlayer){if(c.wreck)return;c.hp-=d;if(c.hp<=0&&!c.burn){c.burn=3.4;c.hit=999;if(byPlayer)crime(2,c.x,c.y)}}
 function explode(c){c.wreck=true;c.wreckT=70;c.burn=0;c.v=0;c.vx=c.vy=0;puff(c.x,c.y,40,'#ffb347',260,.9);puff(c.x,c.y,26,'#333',120,1.6,-20);addShake(14);thump(.9);burst(90,.6,'sawtooth',.4,.3);
  decals.push({x:c.x,y:c.y,r:30,t:60});
- for(const p of peds)if(p.state!=='dead'&&dist(p,c)<80){p.hp-=60;markHit(p,Math.atan2(p.y-c.y,p.x-c.x),1.4);p.hp=0;p.state='dead';bodyDown(p)}
+ for(const p of peds)if(p.state!=='dead'&&dist(p,c)<80){markHit(p,Math.atan2(p.y-c.y,p.x-c.x),1.4);p.hp=0;p.state='dead';bodyDown(p)}
  for(const o of cars)if(o!==c&&dist(o,c)<70){hurtCar(o,35,P.car===c);const k=Math.atan2(o.y-c.y,o.x-c.x),f=(70-dist(o,c))*3.2,[vx,vy]=carVel(o);   // the blast throws nearby cars
   if(o===P.car){o.vx+=Math.cos(k)*f;o.vy+=Math.sin(k)*f;o.spin=(o.spin||0)+rnd(-2,2)}else knock(o,vx+Math.cos(k)*f,vy+Math.sin(k)*f,rnd(-3,3))}
  if(dist(P,c)<75&&!P.car&&!P.inside)P.hp-=45;
@@ -441,7 +469,7 @@ function carOverlap(a,b){let best=1e9,nx=0,ny=0;
  return{nx,ny,depth:best,px,py}}
 // what a car does after it's been knocked: a body sliding on skidding tyres
 function knock(c,vx,vy,spin){if(c===P.car||c.kind==='racer')return;
- if(c.crash<=0||!c.crash){c.crash=0}c.crash=Math.max(c.crash,.6+Math.min(2.4,Math.hypot(vx,vy)/90));c.vx=vx;c.vy=vy;c.spin=spin}
+ c.crash=Math.max(c.crash>0?c.crash:0,.6+Math.min(2.4,Math.hypot(vx,vy)/90));c.vx=vx;c.vy=vy;c.spin=spin}
 function slideCar(c,dt){const sp=Math.hypot(c.vx,c.vy);
  if(sp>0){const k=Math.max(0,sp-150*dt)/sp;c.vx*=k;c.vy*=k}c.spin*=Math.exp(-2.6*dt);
  const nx=c.x+c.vx*dt;if(!carHitsWorld(nx,c.y,c.a))c.x=nx;else c.vx*=-.25;
@@ -530,7 +558,7 @@ function enterCar(c){
  if(P.car||c.wreck||c.hp<=0)return;
  if(c.kind==='ai'||c.kind==='cop'){ // carjack
   if(c.kind==='cop'){crime(3,c.x,c.y);addWanted(1.4,'STOLE A COP CAR')}
-  else{if(!c.parked){const q=mkPed(c.x+DY[c.dir]*14,c.y-DX[c.dir]*14);q.state='flee';q.threat={x:c.x,y:c.y};q.t=0;q.brave=.2;peds.push(q);say_(q,'My car!');crime(1,c.x,c.y,q)}
+  else{if(!c.parked){const q=mkPed(c.x+DY[c.dir]*14,c.y-DX[c.dir]*14);q.state='flee';q.threat={x:c.x,y:c.y};q.t=0;q.brave=.2;peds.push(q);pedSay(q,'My car!');crime(1,c.x,c.y,q)}
    noteTheft(c.x,c.y)}   // one stolen car is nothing to the police; many are (sim/crime.js)
   c.kind=c.kind==='cop'?'cop':'mine';c.mode='';c.hit=0;c.vx=DX[c.dir]*c.v;c.vy=DY[c.dir]*c.v;c.a=Math.atan2(c.vy||DY[c.dir],c.vx||DX[c.dir])}
  if(c.street&&!c.opened){c.opened=true;noteTheft(c.x,c.y);burst(880,.5,'square',.05,.3)}   // breaking into a parked car (its alarm chirps)
@@ -548,7 +576,9 @@ function exitCar(force){const c=P.car;if(!c)return;if(!force&&c.v>130){toast('TO
 const PCOL=['#d9a066','#8d5524','#f1c27d','#c68642','#e0ac69'],SHIRT=['#3a64b8','#b83a3a','#3f9a66','#7a4ac2','#d8b53a','#858b98','#2b2d33','#e07a3a'];
 const LINES=['Nice night for it.','Watch where you walk!','Is that a pigeon on your shoulder?','Taxi! TAXI!','I have a meeting in ten minutes.','Cold out here.','Hey, I know you.','Not again.','Mind the puddles.'];
 function mkPed(x,y){return{id:++pedId,x,y,a:rnd(0,6.28),hp:30,state:'walk',t:rnd(0,3),tx:x,ty:y,col:pick(PCOL),shirt:pick(SHIRT),spd:rnd(10.5,14.5),down:0,brave:Math.random(),friend:null,know:0,says:'',sayT:0,walk:0,phone:0,threat:null,job:pick(['walker','walker','walker','shopper','busker','courier'])}}
-function say_(p,t){p.says=t;p.sayT=2.4}
+function pedSay(p,t){p.says=t;p.sayT=2.4}   // words over someone's head (say() is Pidge)
+// On their feet and able to react: not dead, dying or crawling.
+const upright=p=>p.state!=='dead'&&p.state!=='dying'&&p.state!=='crawl';
 function spawnPed(minD,maxD){if(Math.random()<.35){const d=spawnAtDoor(minD,maxD);if(d)return d}   // some step out of a shop door
  for(let i=0;i<30;i++){const [tx,ty]=pick(sidewalks);const x=tx*T+T/2,y=ty*T+T/2,d=Math.hypot(x-P.x,y-P.y);if(d<minD||d>maxD)continue;
  const p=mkPed(x,y);if(Math.random()<.5&&peds.length){const f=pick(peds);if(!f.friend&&dist(f,p)<400){p.friend=f.id;f.friend=p.id}}peds.push(p);return p}return null}
@@ -566,24 +596,23 @@ function updatePed(p,dt){
  if(p.state==='crawl'){p.crawlT+=dt;
   if(p.crawlT>1.8){const ref=p.threat||P,ta=Math.atan2(p.y-ref.y,p.x-ref.x);p.a+=angDiff(p.a,ta)*Math.min(1,dt*.6);p.hitA=p.a;
    pedMove(p,Math.cos(p.a)*3.2,Math.sin(p.a)*3.2,dt);drip(p,dt,2.2,true);
-   if(!p.says&&Math.random()<dt*.12)say_(p,pick(['Help me...','Please... no...','Somebody help!']))}
+   if(!p.says&&Math.random()<dt*.12)pedSay(p,pick(['Help me...','Please... no...','Somebody help!']))}
   return}
  if(p.stagger>0){p.stagger-=dt;return}      // rocked by a punch
- if(p.state==='down'){p.state='dead';bodyDown(p);return}   // nobody gets back up once they are down (an old state: dead now)
  // run over
  for(const c of cars){if(c.wreck||c.v<45)continue;if(Math.hypot(c.x-p.x,c.y-p.y)<12){p.hp=0;p.state='dead';p.vx=c.vx||DX[c.dir]*c.v;p.vy=c.vy||DY[c.dir]*c.v;markHit(p,Math.atan2(p.vy,p.vx),1.5);puff(p.x,p.y,6,'#a01828',60,.5);bodyDown(p);
-  if(c===P.car&&!p.gang){crime(3,p.x,p.y,p)}else if(c.kind==='ai'){c.hit=1.5}}}
- if(p.state==='down'||p.state==='dead')return;
+  if(c===P.car&&!p.gang){crime(3,p.x,p.y,p)}else if(c.kind==='ai'){c.hit=1.5}
+  break}}                                      // one death, however many cars were close
+ if(p.state==='dead')return;
  const near=dist(p,P);
  // greetings and memory
  const heat=S.heat[bk(p.x,p.y)]||0;
- if(near<70&&p.state==='walk'&&heat>=2&&p.know<1&&!p.gang){p.know=1;say_(p,pick(['That is the courier from the news.','Lock the door, he is back.','Stay away from me.']));p.state='wary';p.t=4}
+ if(near<70&&p.state==='walk'&&heat>=2&&p.know<1&&!p.gang){p.know=1;pedSay(p,pick(['That is the courier from the news.','Lock the door, he is back.','Stay away from me.']));p.state='wary';p.t=4}
  if(p.state==='wary'){p.t-=dt;const ax=p.x-P.x,ay=p.y-P.y,d=Math.hypot(ax,ay)||1;pedMove(p,ax/d*p.spd*.7,ay/d*p.spd*.7,dt);if(p.t<=0)p.state='walk'}
  else if(p.state==='flee'){p.t+=dt;const ref=p.threat||P;const ax=p.x-ref.x,ay=p.y-ref.y,d=Math.hypot(ax,ay)||1;pedMove(p,ax/d*34,ay/d*34,dt);p.a=Math.atan2(ay,ax);
   if(p.call&&!p.phone&&p.t>1.5&&p.brave>.35&&!p.called){   // only for something worth calling about (p.call)
-  p.called=true;p.phone=3;say_(p,'Calling 911!');reportCrime()}
+  p.called=true;p.phone=3;pedSay(p,'Calling 911!');reportCrime()}
   if(p.t>8||dist(p,ref)>380){p.state='walk';p.t=0}}
- else if(p.state==='help'){p.t-=dt;if(p.t<=0)p.state='walk'}
  else{ // a calm person: going about their day (sim/pedmind.js)
   if(p.gang){gangThink(p,dt,near)}else{pedThink(p,dt,near);   // gang members: sim/gangs.js
   for(const o of events)if(o.t>0&&(o.kind==='shot'||o.kind==='boom')&&Math.hypot(o.x-p.x,o.y-p.y)<o.r){p.state='flee';p.t=0;p.call=true;p.threat={x:o.x,y:o.y}}}}
@@ -592,7 +621,6 @@ function updatePed(p,dt){
  for(const q of peds){if(q===p||q.state==='dead')continue;const dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy);if(d<8&&d>.01){pedMove(p,dx/d*14,dy/d*14,dt)}}
  if(near<8&&!P.car&&p.state!=='flee'){pedMove(p,(p.x-P.x),(p.y-P.y),dt*6)}
 }
-// hit (from a shot): {a: the way the shot was travelling, f: how hard it shoves, head: hit in the head}
 // hit (from a shot): {a: the way the shot was travelling, f: how hard it shoves, zone: 'head'|'chest'|'arm'|'leg'}
 function hurtPed(p,d,src,hit){if(p.state==='dead')return;p.hp-=d;
  const first=!hit||p.hitT!==S.time;   // the pellets of one shotgun blast are one crime
@@ -600,16 +628,15 @@ function hurtPed(p,d,src,hit){if(p.state==='dead')return;p.hp-=d;
  if(hit&&p.hitF>=1.1&&p.state!=='crawl'&&p.state!=='dying')p.hp=Math.min(p.hp,0);   // knocked off their feet: they don't get back up
  if(p.hp<=0){
   if(p.state==='dying'){p.dyT=Math.min(p.dyT,.15);return}   // shot again while reeling: they go down now
-  p.sayT=0;p.says='';if(!p.gang)crime(3,p.x,p.y,p);              // a gang member's death goes unreported (sim/gangs.js)
-  if(p.state==='down'||p.state==='crawl'){p.state='dead';bodyDown(p);return}   // already on the ground
+  p.sayT=0;p.says='';if(p.gang)startFight(p.gang);else crime(3,p.x,p.y,p);   // a gang member's death goes unreported, and the crew comes for you (sim/gangs.js)
+  if(p.state==='crawl'){p.state='dead';bodyDown(p);return}   // already on the ground
   p.state='dying';
   p.dyT=hit?(hit.zone==='head'?rnd(.05,.2):rnd(.45,1.1)*(1.3-Math.min(1,p.hitF*.5))):.05;
   return}
  if(p.state==='dying')return;
  if(hit&&hit.zone==='leg'&&p.state!=='crawl'){       // the leg gives way: they fall forward, away from the shot, and crawl
-  p.state='crawl';p.crawlT=0;p.a=hit.a;p.hitA=hit.a;p.threat=src||{x:P.x,y:P.y};say_(p,pick(['My leg!','Aaagh!','I can\'t walk!']))}
- else if(p.state==='crawl'){}
- else if(p.state!=='down'){p.state='flee';p.t=0;p.call=true;p.threat=src||{x:P.x,y:P.y};if(hit)say_(p,pick(['Aagh!','I\'m hit!','Ow!']))}
+  p.state='crawl';p.crawlT=0;p.a=hit.a;p.hitA=hit.a;p.threat=src||{x:P.x,y:P.y};pedSay(p,pick(['My leg!','Aaagh!','I can\'t walk!']))}
+ else if(p.state!=='crawl'){p.state='flee';p.t=0;p.call=true;p.threat=src||{x:P.x,y:P.y};if(hit)pedSay(p,pick(['Aagh!','I\'m hit!','Ow!']))}
  if(p.gang){gangHurt(p);return}
  if(first&&(src===P||!src))crime(1.5,p.x,p.y,p)}
 // A shove from a shot carries a person a step or two (their own feet catch up in the animation).
@@ -780,7 +807,7 @@ function pedThink(p,dt,near){
  else{if(!p.act)chooseAct(p);doAct(p,dt)}
  // a glance at you when you walk past
  if(!p.look&&near<40&&!P.car)p.look={x:P.x,y:P.y};
- if(Math.random()<dt*.03&&near<140&&!p.says&&!p.pose)say_(p,pick(LINES))}
+ if(Math.random()<dt*.03&&near<140&&!p.says&&!p.pose)pedSay(p,pick(LINES))}
 function doAct(p,dt){
  const A=p.act,rain=S.weather==='rain',mul=rain?1.25:p.job==='courier'?1.25:1;
  if(A.k==='stroll'){
@@ -813,7 +840,7 @@ function doAct(p,dt){
   const dx=A.x-p.x,dy=A.y-p.y,d=Math.hypot(dx,dy);A.t-=dt;
   if(d>A.r){pedMove(p,dx/d*p.spd*1.3,dy/d*p.spd*1.3,dt);p.a=Math.atan2(dy,dx);p.walk+=dt*p.spd*.4}
   else{p.a+=angDiff(p.a,Math.atan2(dy,dx))*Math.min(1,dt*4);p.pose=A.film?'film':null;
-   if(!p.says&&Math.random()<dt*.15)say_(p,pick(LOOK_LINES))}
+   if(!p.says&&Math.random()<dt*.15)pedSay(p,pick(LOOK_LINES))}
   p.look={x:A.x,y:A.y};if(A.t<=0)dropAct(p);return}
  dropAct(p)}
 const n_=p=>p.need||(p.need={food:0,shop:0,rest:0,talk:0});
@@ -836,7 +863,7 @@ function followFriend(p,f,dt){
 function talk(a,b){if(!b)return;if(a.id>b.id){const t=a;a=b;b=t}
  const cv=a.cv||(a.cv={c:-1,i:0,next:S.time+rnd(1,4)});if(S.time<cv.next)return;
  if(cv.c<0||cv.i>=2){if(cv.i>=2&&Math.random()<.5){cv.next=S.time+rnd(6,14);cv.c=-1;cv.i=0;return}cv.c=ri(0,CONVOS.length-1);cv.i=0}
- if(dist(a,P)<220)say_(cv.i===0?a:b,CONVOS[cv.c][cv.i]);cv.i++;cv.next=S.time+2.6}
+ if(dist(a,P)<220)pedSay(cv.i===0?a:b,CONVOS[cv.c][cv.i]);cv.i++;cv.next=S.time+2.6}
 
 // ---------- going into a shop and coming back out ----------
 function goInside(p,door,R){
@@ -884,7 +911,7 @@ function updateGuests(dt){
   const robbed=R.robbedAt>0&&S.time-R.robbedAt<1,scared=inHere&&events.some(o=>o.kind==='shot'&&o.t>0&&Math.hypot(o.x-R.door.x,o.y-R.door.y)<40);
   for(let i=R.guests.length-1;i>=0;i--){const g=R.guests[i],s=roomSeats(R)[g.gs];g.pose=null;g.look=null;
    if(g.sayT>0){g.sayT-=dt;if(g.sayT<=0)g.says=''}
-   if((robbed||scared)&&!g.panic){g.panic=true;g.gphase='out';g.gpath=[...s.via.slice().reverse().map(o=>({x:R.ox+o.x,y:R.oy+o.y})),{x:R.exit.x,y:R.exit.y}];say_(g,pick(['Oh god!','Get out, get out!','Don\'t shoot!']))}
+   if((robbed||scared)&&!g.panic){g.panic=true;g.gphase='out';g.gpath=[...s.via.slice().reverse().map(o=>({x:R.ox+o.x,y:R.oy+o.y})),{x:R.exit.x,y:R.exit.y}];pedSay(g,pick(['Oh god!','Get out, get out!','Don\'t shoot!']))}
    if(g.gphase==='stay'){g.stay-=dt;g.x=R.ox+s.x;g.y=R.oy+s.y;g.a=s.a;g.seatH=s.h;
     if(R.clerk.handsUp){g.pose='handsup';g.a=Math.atan2(P.iy-g.y,P.ix-g.x)}else{g.pose=s.pose;if(inHere&&Math.hypot(P.ix-g.x,P.iy-g.y)<45)g.look={x:P.ix,y:P.iy}}
     if(g.stay<=0){g.gphase='out';g.gpath=[...s.via.slice().reverse().map(o=>({x:R.ox+o.x,y:R.oy+o.y})),{x:R.exit.x,y:R.exit.y}]}
@@ -902,7 +929,7 @@ function noticeTrouble(p,dt){
  if(p.act&&p.act.k==='watch')return;
  p.ntT=(p.ntT||rnd(0,1))-dt;if(p.ntT>0)return;p.ntT=1;
  if(p.brave<.4||p.act?.k==='errand'&&p.act.room)return;
- for(const o of events)if(o.kind==='crash'&&o.t>0&&Math.hypot(o.x-p.x,o.y-p.y)<o.r+120){watch(p,o.x,o.y,rnd(28,40),rnd(6,14));if(Math.random()<.5)say_(p,'Whoa!');return}
+ for(const o of events)if(o.kind==='crash'&&o.t>0&&Math.hypot(o.x-p.x,o.y-p.y)<o.r+120){watch(p,o.x,o.y,rnd(28,40),rnd(6,14));if(Math.random()<.5)pedSay(p,'Whoa!');return}
  for(const o of peds){if(o===p||dist(o,p)>170)continue;
   if(o.state==='dead'||o.state==='crawl'){if(watchers(o.x,o.y)<4){watch(p,o.x,o.y,rnd(24,38),rnd(8,16));return}}}
  for(const b of corpses){if(b.carry||b.age>=BONES_AT||Math.abs(b.x-p.x)>170||Math.abs(b.y-p.y)>170)continue;   // a body lying there: somebody calls it in (sim/bodies.js)
@@ -914,12 +941,12 @@ function watchers(x,y){let n=0;for(const q of peds)if(q.act?.k==='watch'&&Math.a
 function reactGun(p,near,dt){
  if(P.car||P.inside||!GUNS[P.gun].price||near>90){if(p.handsUp){p.handsUp=0;p.state=p.brave<.5?'flee':'wary';p.t=p.state==='flee'?0:3;p.threat={x:P.x,y:P.y};p.call=false;dropAct(p);return true}return false}
  const toMe=Math.atan2(P.y-p.y,P.x-p.x),aimed=Math.abs(angDiff(aimA,toMe+Math.PI))<.3&&near<80;
- if(aimed){if(!p.handsUp)say_(p,pick(['Whoa, whoa! Easy!','Don\'t shoot!','Okay! Okay!','I don\'t want any trouble!']));p.handsUp=1.2;
+ if(aimed){if(!p.handsUp)pedSay(p,pick(['Whoa, whoa! Easy!','Don\'t shoot!','Okay! Okay!','I don\'t want any trouble!']));p.handsUp=1.2;
   dropAct(p);p.a+=angDiff(p.a,toMe)*.3;p.pose='handsup';p.look={x:P.x,y:P.y};return true}
  if(p.handsUp>0){p.handsUp-=dt;p.pose='handsup';p.look={x:P.x,y:P.y};
-  if(p.handsUp<=0){p.handsUp=0;p.state=p.brave<.5?'flee':'wary';p.t=p.state==='flee'?0:3;p.threat={x:P.x,y:P.y};p.call=false;if(p.state==='wary')say_(p,'Easy... easy...')}
+  if(p.handsUp<=0){p.handsUp=0;p.state=p.brave<.5?'flee':'wary';p.t=p.state==='flee'?0:3;p.threat={x:P.x,y:P.y};p.call=false;if(p.state==='wary')pedSay(p,'Easy... easy...')}
   return true}
- if(near<55&&!p.sawGun){p.sawGun=true;say_(p,pick(['Is that a gun?','Whoa. Put that away, man.','Not looking for trouble.']));dropAct(p);p.state='wary';p.t=2.5;return true}
+ if(near<55&&!p.sawGun){p.sawGun=true;pedSay(p,pick(['Is that a gun?','Whoa. Put that away, man.','Not looking for trouble.']));dropAct(p);p.state='wary';p.t=2.5;return true}
  return false}
 // A car coming straight at you: jump out of the way, if you see it in time (not if you are looking at your phone).
 function dodgeCars(p,dt){
@@ -929,7 +956,7 @@ function dodgeCars(p,dt){
   const mx=rx-vx*tca,my=ry-vy*tca,miss=Math.hypot(mx,my);if(miss>11)continue;
   p.dgT=1.2;if(p.pose==='text'||p.pose==='sitphone'||Math.random()<.3)return false;     // didn't see it
   const v=Math.sqrt(v2),sx=-vy/v,sy=vx/v,side=mx*sx+my*sy>=0?1:-1;
-  p.kvx=sx*side*48;p.kvy=sy*side*48;p.a=Math.atan2(-vy,-vx);dropAct(p);say_(p,pick(['Hey!','Watch it!','Are you crazy?!']));return true}
+  p.kvx=sx*side*48;p.kvy=sy*side*48;p.a=Math.atan2(-vy,-vx);dropAct(p);pedSay(p,pick(['Hey!','Watch it!','Are you crazy?!']));return true}
  return false}
 
 /* ==== src/sim/bodies.js ==== */
@@ -1012,7 +1039,6 @@ const GANG_WARN=['You lost, courier?','Wrong alley, man.','Turn around. Now.','T
 const GANG_FIGHT=['Get him!','You asked for it!','Wrong move!','Run his pockets!'];
 function turfDist(t,x,y){const cx=clamp(x,t.x0,t.x1);return Math.hypot(x-cx,y-t.y)}
 function updateGangs(dt){
- if(P.hurtT>0)P.hurtT-=dt;
  for(const t of turfs){
   t.crew=t.crew.filter(p=>peds.includes(p)&&p.state!=='dead'&&p.state!=='dying');
   t.rollT-=dt;if(t.rollT<=0){t.rollT=rnd(150,300);if(!t.crew.length&&t.mode==='idle')t.here=Math.random()<.55}
@@ -1022,9 +1048,9 @@ function updateGangs(dt){
   if(t.spawned&&!t.crew.length){t.here=false;t.spawned=false;t.mode='idle';continue}   // all dead or run off: the alley is empty for a while
   // close to them, or in their alley: a warning; then a fight
   const near=t.crew.reduce((m,p)=>Math.min(m,dist(p,P)),1e9);
-  if(t.mode==='idle'&&on&&t.crew.length&&(near<55||d<20&&near<150)){t.mode='warn';t.warnT=4.5;const l=t.crew[0];say_(l,pick(GANG_WARN))}
+  if(t.mode==='idle'&&on&&t.crew.length&&(near<55||d<20&&near<150)){t.mode='warn';t.warnT=4.5;const l=t.crew[0];pedSay(l,pick(GANG_WARN))}
   if(t.mode==='warn'){t.warnT-=dt;
-   if(!on||near>170){t.mode='idle';if(t.crew[0])say_(t.crew[0],pick(['Yeah, keep walking.','Smart.','That\'s what I thought.']))}
+   if(!on||near>170){t.mode='idle';if(t.crew[0])pedSay(t.crew[0],pick(['Yeah, keep walking.','Smart.','That\'s what I thought.']))}
    else if(t.warnT<=0)startFight(t)}
   if(t.mode==='fight'&&(near>420||P.hp<=0||S.over)){t.mode='idle';t.guns=false}
   if(t.mode==='fight'&&events.some(o=>o.kind==='shot'&&o.t>0&&turfDist(t,o.x,o.y)<250))t.guns=true}}
@@ -1032,10 +1058,10 @@ function spawnCrew(t){t.spawned=true;const n=ri(3,5),cx=rnd(t.x0+60,t.x1-60);
  for(let i=0;i<n;i++){const x=clamp(cx+(i-(n-1)/2)*11+rnd(-2,2),t.x0+10,t.x1-10),y=t.y+rnd(-5,5);
   const p=mkPed(x,y);p.gang=t;p.hp=50;p.brave=rnd(.55,1);p.job='gang';p.friend=null;p.home={x,y};p.armed=i===0&&Math.random()<.5;
   p.idle=pick(['talk','lean','text','talk']);p.atkT=rnd(.3,1.2);p.swing=0;peds.push(p);t.crew.push(p)}}
-function startFight(t){if(t.mode==='fight')return;t.mode='fight';if(t.crew.length)say_(pick(t.crew),pick(GANG_FIGHT))}
+function startFight(t){if(t.mode==='fight')return;t.mode='fight';if(t.crew.length)pedSay(pick(t.crew),pick(GANG_FIGHT))}
 // A gang member was hit (sim/peds.js hurtPed, sim/weapons.js punch): no fleeing, no 911, the crew fights back.
 function gangHurt(p){if(p.state==='flee'||p.state==='wary')p.state='walk';p.call=false;startFight(p.gang);
- if(p.hp<15&&p.brave<.75&&p.state==='walk'){p.state='flee';p.t=0;p.threat={x:P.x,y:P.y};p.call=false;say_(p,pick(['I\'m out!','Forget this!']))}}
+ if(p.hp<15&&p.brave<.75&&p.state==='walk'){p.state='flee';p.t=0;p.threat={x:P.x,y:P.y};p.call=false;pedSay(p,pick(['I\'m out!','Forget this!']))}}
 // You get hit: health, a jolt of the camera, and Rook flinches (render/sync.js).
 function hurtPlayer(d,from){if(P.hp<=0)return;P.hp-=d;P.hurtT=.35;addShake(5);thump(.3);burst(140,.07,'sine',.12,.6);
  if(from)puff(P.x,P.y,3,'#a01828',30,.3)}
@@ -1081,9 +1107,9 @@ function crime(sev,x,y,victim){
  const k=bk(x,y);S.heat[k]=Math.min(10,(S.heat[k]||0)+sev*(serious?.6:.25));
  markSave();
  // social web: friends of the victim remember
- if(serious&&victim&&victim.friend){const f=pedById(victim.friend);if(f&&f.state!=='dead'&&f.state!=='dying'&&f.state!=='down'&&f.state!=='crawl'){f.state='flee';f.t=0;f.threat={x:P.x,y:P.y};say_(f,'Hey! That was my friend!')}}
+ if(serious&&victim&&victim.friend){const f=pedById(victim.friend);if(f&&upright(f)){f.state='flee';f.t=0;f.threat={x:P.x,y:P.y};pedSay(f,'Hey! That was my friend!')}}
  // witnesses
- for(const p of peds)if(p!==victim&&!p.gang&&p.state!=='dead'&&p.state!=='dying'&&p.state!=='down'&&p.state!=='crawl'&&Math.hypot(p.x-x,p.y-y)<(serious?150:45)&&p.state!=='flee'){p.state='flee';p.t=0;p.call=serious;p.threat={x,y};if(Math.random()<.4)say_(p,pick(['Somebody call the cops!','Did you see that?!','He is crazy!']))}
+ for(const p of peds)if(p!==victim&&!p.gang&&upright(p)&&Math.hypot(p.x-x,p.y-y)<(serious?150:45)&&p.state!=='flee'){p.state='flee';p.t=0;p.call=serious;p.threat={x,y};if(Math.random()<.4)pedSay(p,pick(['Somebody call the cops!','Did you see that?!','He is crazy!']))}
  if(sev>=1.4)S.stunHeat=Math.min(5,S.stunHeat+sev*.3);
 }
 // A 911 call: the police are dispatched and arrive a while later (t seconds), not the moment someone dials.
@@ -1093,7 +1119,7 @@ function reportCrime(){if(S.reports.length<3)S.reports.push({x:P.x,y:P.y,car:P.c
 function noteTheft(x,y){S.thefts+=1;const n=Math.floor(S.thefts+.01);
  if(n===2)say('Pidge: Two cars. People are starting to notice.');
  if(n>=3){addWanted(n>=5?1.2:1,'CAR THEFT REPORTED');if(n===3)say('Pidge: That is a pattern now. The cops are looking for a car thief.')}}
-function addWanted(n,why){const old=Math.floor(S.wanted);S.wanted=Math.min(5,S.wanted+n);S.unseen=0;if(Math.floor(S.wanted)>old){toast('WANTED '+'★'.repeat(Math.floor(S.wanted)),'#ffb62e');say('Pidge: Cops are on you. '+(S.wanted>=3?'Roadblocks coming!':'Break line of sight.'))}if(why)$('status').textContent=why}
+function addWanted(n,why){const old=Math.floor(S.wanted);S.wanted=Math.min(5,S.wanted+n);S.unseen=0;if(Math.floor(S.wanted)>old){toast('WANTED '+'★'.repeat(Math.floor(S.wanted)),'#ffb62e');say('Pidge: Cops are on you. '+(S.wanted>=3?'Roadblocks coming!':'Break line of sight.'))}if(why)S.status=why}
 function fx(kind,x,y,r,t){events.push({kind,x,y,r,t:t||1})}
 function updateEvents(dt){for(const e of events)e.t-=dt;for(let i=events.length-1;i>=0;i--)if(events[i].t<=0)events.splice(i,1)}
 
@@ -1106,7 +1132,7 @@ const STEPS=[
  {t:'Deliver to the Brooklyn dock.',say:'Pidge: Got it. Now to Brooklyn. Pedestrians remember faces, so be nice.',at:'bk'},
  {t:'Job done. Roam free or earn $200 more.',say:'Pidge: Payment in. This city has a long memory. So do I.',at:null}];
 const story={step:0,target:null,done:false};
-function setStep(n){story.step=n;const s=STEPS[Math.min(n,STEPS.length-1)];$('ot').textContent=s.t;say(s.say);
+function setStep(n){story.step=n;const s=STEPS[Math.min(n,STEPS.length-1)];say(s.say);   // ui/hud.js shows the step's text
  if(s.at==='ts')story.target=findFree(5*BS+6,5*BS+6,[0]);else if(s.at==='bk')story.target=findFree(4*BS+6,(BROOKLYN+1)*BS+6,[0]);else story.target=null}   // 'bk': Brooklyn, the block rows from BROOKLYN down
 function advance(){if(story.step===1){setStep(2)}else if(story.step===0){setStep(1)}else if(story.step===2){setStep(3);S.cash+=150;markSave();toast('PICKED UP +$150','#35e0c2')}else if(story.step===3){setStep(4);S.cash+=200;markSave();toast('DELIVERED +$200','#35e0c2');story.done=true}}
 function updateStory(){const t=story.target;if(!t)return;const o=P.car||P;if(Math.hypot(o.x-t.x,o.y-t.y)<36&&story.step>=2&&P.car){advance()}}
@@ -1133,7 +1159,7 @@ const GUNS={
 // Where a bullet lands on a body, and how many full hits there it takes to kill. A leg hit also drops them:
 // they can't stand, so they fall and crawl away.
 const ZONES={head:{hits:1,blood:1.5},chest:{hits:3,blood:1},arm:{hits:4,blood:.7},leg:{hits:5,blood:.8,cripple:true}};
-const PUNCHES_TO_DROP=6;   // punches that knock someone off their feet
+const PUNCHES_TO_DROP=6;   // punches that knock someone out for good (the last is an uppercut)
 const GUN_IDS=Object.keys(GUNS);
 const bullets=[],debris=[];   // debris: blood drops and spent brass, flying under gravity (height z)
 const pools=[];               // blood pools under bodies: {x, y, r (now), grow (final r), age, rot}
@@ -1194,7 +1220,7 @@ function punch(g){
  for(const o of peds.concat(copsOnFoot)){if(lying(o)||o.hp<=0||o.state==='dying')continue;
   const d=Math.hypot(o.x-P.x,o.y-P.y);if(d<bd&&Math.abs(angDiff(aimA,Math.atan2(o.y-P.y,o.x-P.x)))<1){bd=d;best=o}}
  // the combo starts over after a pause
- P.punchN=S.time-(P.lastPunch||-9)>1.1?0:(P.punchN||0)+1;P.lastPunch=S.time;
+ P.punchN=S.time-P.lastPunch>1.1?0:(P.punchN||0)+1;P.lastPunch=S.time;
  P.punchKind=best&&(best.punches||0)+1>=PUNCHES_TO_DROP?'upper':PUNCH_KINDS[P.punchN%4];
  P.punchSide=P.punchKind==='jab'||P.punchKind==='hook'?0:1;
  if(!best){P.a=aimA;burst(220,.07,'triangle',.04,.5);P.landing=null;return}           // a swing at the air
@@ -1212,7 +1238,7 @@ function punchTick(dt){const L=P.landing;if(!L)return;L.t-=dt;if(L.t>0)return;P.
  best.hp=Math.max(1,best.hp-2);
  if(out){S.slow=Math.max(S.slow||0,.5);puff(best.x,best.y,4,'#7a0e18',20,.3);hurtPed(best,999,P,{a,f:g.force*3.2});return}   // knocked out cold: they don't get back up
  if(best.gang){gangHurt(best);return}
- if(best.state!=='down'){best.state='flee';best.t=0;best.threat={x:P.x,y:P.y};if(best.punches===1)say_(best,pick(['Hey!','What the—','Stop it!']))}
+ best.state='flee';best.t=0;best.threat={x:P.x,y:P.y};if(best.punches===1)pedSay(best,pick(['Hey!','What the—','Stop it!']))
  crime(.8,best.x,best.y,best)}
 
 /* ----- stun bolts: the old slow blue shots ----- */
@@ -1234,8 +1260,8 @@ function updateBolts(dt){
 // A standing body: a cylinder BODY_R wide; legs below the hips (LEG_Z), head above HEAD_Z, arms at the sides.
 // A body on the ground: a strip 12 long from the feet the way it fell, 3 high, head at the far end.
 const BODY_R=3.4,HEAD_Z=10.9,LEG_Z=6.2,BODY_TOP=13.2,ARM_SIDE=1.55;
-// Lying down: dead, knocked down or crawling (for officers: dead, stunned or crawling)
-function lying(o){return o.state?(o.state==='dead'||o.state==='down'||o.state==='crawl'):(o.crawl||o.stun>0||(o.hp<=0&&!(o.dyT>0)))}
+// Lying down: dead or crawling (for officers: dead, stunned or crawling)
+function lying(o){return o.state?(o.state==='dead'||o.state==='crawl'):(o.crawl||o.stun>0||(o.hp<=0&&!(o.dyT>0)))}
 // Which part of the body a bullet at (b.x, b.y, b.z) is in, or null for a miss
 function bodyHit(o,b){
  const dx=b.x-o.x,dy=b.y-o.y;
@@ -1326,10 +1352,10 @@ function updateWantedLevel(dt){
  for(const o of copsOnFoot)if(o.hp>0&&copSees(o))seen=true;
  if(seen){S.unseen=0;S.seenNow=true}else{S.seenNow=false;S.unseen+=dt}
  // changing car or jacket while unseen makes the police lose the description
- if(S.unseen>6&&(P.car?S.desc.veh!==P.car.id:S.desc.outfit!==P.outfit)){S.desc={veh:-1,outfit:-1};$('status').textContent='DESCRIPTION LOST'}
- if(S.unseen>14){S.wanted=Math.max(0,S.wanted-dt*.5);if(S.wanted<=0){S.wanted=0;toast('LOST THEM','#35e0c2');$('status').textContent='';say('Pidge: Clean getaway. Do not push it.')}}
- else if(S.seenNow)$('status').textContent='SPOTTED';
- else $('status').textContent='SEARCHING '+Math.max(0,Math.ceil(14-S.unseen))+'s';
+ if(S.unseen>6&&(P.car?S.desc.veh!==P.car.id:S.desc.outfit!==P.outfit)){S.desc={veh:-1,outfit:-1};S.status='DESCRIPTION LOST'}
+ if(S.unseen>14){S.wanted=Math.max(0,S.wanted-dt*.5);if(S.wanted<=0){S.wanted=0;toast('LOST THEM','#35e0c2');S.status='';say('Pidge: Clean getaway. Do not push it.')}}
+ else if(S.seenNow)S.status='SPOTTED';
+ else S.status='SEARCHING '+Math.max(0,Math.ceil(14-S.unseen))+'s';
 }
 function copTick(dt){
  const w=Math.floor(S.wanted);
@@ -1375,10 +1401,10 @@ function copTick(dt){
  // remove flagged cars
  for(let i=cars.length-1;i>=0;i--)if(cars[i].remove&&cars[i]!==P.car)cars.splice(i,1)
 }
-function gameOver(kind){if(S.over)return;S.over=1;const o=$('over');o.textContent=kind==='DEAD'?'WASTED':'BUSTED';o.style.color=kind==='DEAD'?'#e0243b':'#8fb4ff';o.style.opacity=1;
- setTimeout(()=>respawn(kind),2600)}
+// WASTED or BUSTED: the message shows (ui/hud.js) and after 2.6 s you start again at home (stepOnce counts down).
+function gameOver(kind){if(S.over)return;S.over=1;S.overKind=kind;S.overT=2.6}
 function respawn(kind){const h=findFree(2*BS+1,2*BS+3,[1]);P.x=h.x;P.y=h.y;P.inside=null;P.hp=100;P.car=null;S.wanted=0;S.unseen=0;S.bust=0;S.over=0;S.desc={veh:0,outfit:0};
- S.cash=Math.max(0,S.cash-(kind==='DEAD'?100:50));markSave();copsOnFoot.length=0;$('over').style.opacity=0;$('status').textContent='';
+ S.cash=Math.max(0,S.cash-(kind==='DEAD'?100:50));markSave();copsOnFoot.length=0;S.status='';
  for(const c of cars)if(c.kind==='cop'){c.mode='patrol';c.tgt=null}
  say('Pidge: You paid the fee. Back to work.')}
 
@@ -1424,7 +1450,7 @@ function roomBlocked(R,x,y,r){
 function doorNear(){if(P.car||P.inside)return null;let best=null,bd=20;for(const R of ROOMS){const d=Math.hypot(P.x-R.door.x,P.y-R.door.y);if(d<bd){bd=d;best=R}}return best}
 function clerkSay(R,t){const c=R.clerk;c.says=t;c.sayT=3;subtitle(R.kind==='diner'?'Waitress':R.kind==='lobby'?'Doorman':'Clerk',t)}
 
-function enterRoom(R){P.inside=R;P.ix=R.exit.x;P.iy=R.exit.y-6;P.a=-Math.PI/2;S.robNag=0;
+function enterRoom(R){P.inside=R;P.ix=R.exit.x;P.iy=R.exit.y-6;P.a=-Math.PI/2;
  keys.j=false;mouse.down=false;
  seedGuests(R);clerkSay(R,R.clerk.line)}
 function leaveRoom(){const R=P.inside;if(!R)return;P.inside=null;
@@ -1432,7 +1458,7 @@ function leaveRoom(){const R=P.inside;if(!R)return;P.inside=null;
 
 // One step while inside: walk around the room, use the counter, rob the till.
 function updateInside(dt){const R=P.inside;
- const sp=keys.Shift?34:16,fx=Math.cos(camYaw),fz=Math.sin(camYaw);let ix=0,iz=0;
+ const sp=keys.Shift?34:16,fx=Math.cos(P.view),fz=Math.sin(P.view);let ix=0,iz=0;
  if(keys.w||keys.ArrowUp){ix+=fx;iz+=fz}if(keys.s||keys.ArrowDown){ix-=fx;iz-=fz}
  if(keys.d||keys.ArrowRight){ix-=fz;iz+=fx}if(keys.a||keys.ArrowLeft){ix+=fz;iz-=fx}
  const l=Math.hypot(ix,iz)||1;ix=ix/l*sp;iz=iz/l*sp;
@@ -1553,7 +1579,7 @@ function raceStartNear(){if(!P.car||S.job||S.time-(S.raceCool||-99)<8)return nul
 /* ----- taxi fares: drive a taxi and people flag you down; take them where they are going before time runs out ----- */
 function newFare(){const c=P.car;let best=null;
  for(const p of peds){if(p.state!=='walk'||p.friend||p.fare)continue;const d=Math.hypot(p.x-c.x,p.y-c.y);if(d>140&&d<420&&(!best||Math.random()<.3))best=p}
- if(!best)return;best.fare=true;say_(best,pick(['Taxi! TAXI!','Hey, cab!','Over here!']));
+ if(!best)return;best.fare=true;pedSay(best,pick(['Taxi! TAXI!','Hey, cab!','Over here!']));
  S.job={kind:'taxi',stage:'pickup',ped:best,target:best,text:'TAXI: pick up the fare waving at the yellow ring'}}
 function updateTaxi(dt){const J=S.job,c=P.car;
  if(!c||!c.taxi){if(J.stage==='ride')dropFare('Hey! You can\'t just leave me here!',0);S.job=null;return}
@@ -1864,8 +1890,8 @@ function towerBlock(ch,x0,z0,L,dist){
  const podH=STORE+3*FH+3,st=[7,8,9,4,5][BR()*5|0];
  building(ch,x0,z0,x0+L,z0+L,podH,[4,5,6][BR()*3|0],{n:1,s:1,e:1,w:1},{shops:true,shopV:BR()*8|0,mix:true});
  const two=BR()<.35,towers=two?[[x0+24,z0+16,x0+L-24,z0+L/2-12],[x0+24,z0+L/2+12,x0+L-24,z0+L-16]]:[[x0+28,z0+28,x0+L-28,z0+L-28]];
- for(let [ax,az,ex,ez] of towers){let H=(dist==='mid'?380:300)+BR()*(dist==='mid'?340:220);if(two)H*=.75;let y=podH;const tiers=1+(BR()*3|0);
-  for(let t=0;t<tiers;t++){const top=t===tiers-1?H:y+(H-y)*(.55+BR()*.2);building(ch,ax,az,ex,ez,top,st,{n:1,s:1,e:1,w:1},{base:y});y=top;const ins=14+BR()*14;ax+=ins;az+=ins;ex-=ins;ez-=ins;if(ex-ax<50)break}
+ for(let [ax,az,ex,ez] of towers){let towerH=(dist==='mid'?380:300)+BR()*(dist==='mid'?340:220);if(two)towerH*=.75;let y=podH;const tiers=1+(BR()*3|0);
+  for(let t=0;t<tiers;t++){const top=t===tiers-1?towerH:y+(towerH-y)*(.55+BR()*.2);building(ch,ax,az,ex,ez,top,st,{n:1,s:1,e:1,w:1},{base:y});y=top;const ins=14+BR()*14;ax+=ins;az+=ins;ex-=ins;ez-=ins;if(ex-ax<50)break}
   if(BR()<.5)addSpire((ax+ex)/2,y+2,(az+ez)/2,40+BR()*60,2.4)}}
 function addSpire(x,y,z,h,r,mat){addM(new THREE.CylinderGeometry(r*.4,r,h,8),mat||spireM,x,y+h/2,z);addM(new THREE.SphereGeometry(r*.9,6,6),beacM,x,y+h+r*.6,z,false)}
 function tieredSpecial(ch,x0,z0,L,st,podH,tiers){building(ch,x0,z0,x0+L,z0+L,podH,st,{n:1,s:1,e:1,w:1},{shops:true,shopV:BR()*8|0,mix:true});
@@ -1873,11 +1899,11 @@ function tieredSpecial(ch,x0,z0,L,st,podH,tiers){building(ch,x0,z0,x0+L,z0+L,pod
 function landmark(ch,k,x0,z0,L){const cx=x0+L/2,cz=z0+L/2;
  if(k==='esb'){let y=tieredSpecial(ch,x0,z0,L,4,STORE+5*FH+3,[[30,470],[52,600],[70,680]]);addM(new THREE.BoxGeometry(60,40,60),crownM,cx,y+20,cz);addM(new THREE.BoxGeometry(36,30,36),crownM,cx,y+55,cz);addSpire(cx,y+70,cz,120,6)}
  else if(k==='chrysler'){let y=tieredSpecial(ch,x0,z0,L,4,STORE+5*FH+3,[[40,520],[62,600]]);for(let i=0;i<6;i++){const w=78-i*11;addM(new THREE.BoxGeometry(w,20,w),spireM,cx,y+10,cz);y+=20}addSpire(cx,y,cz,100,4)}
- else if(k==='wtc'){const H=860,g=new THREE.CylinderGeometry(52,112,H,4,1);g.rotateY(Math.PI/4);const uv=g.attributes.uv;for(let i=0;i<10;i++)uv.setXY(i,uv.getX(i)*Math.round(4*158/TILE_U),uv.getY(i)*H/TILE_V);
-  const m=new THREE.Mesh(g,[FMAT[7],roofMat2,roofMat2]);m.position.set(cx,H/2,cz);m.castShadow=m.receiveShadow=true;scene.add(m);addSpire(cx,H,cz,170,5)}
+ else if(k==='wtc'){const towerH=860,g=new THREE.CylinderGeometry(52,112,towerH,4,1);g.rotateY(Math.PI/4);const uv=g.attributes.uv;for(let i=0;i<10;i++)uv.setXY(i,uv.getX(i)*Math.round(4*158/TILE_U),uv.getY(i)*towerH/TILE_V);
+  const m=new THREE.Mesh(g,[FMAT[7],roofMat2,roofMat2]);m.position.set(cx,towerH/2,cz);m.castShadow=m.receiveShadow=true;scene.add(m);addSpire(cx,towerH,cz,170,5)}
  else if(k==='woolworth'){let y=tieredSpecial(ch,x0,z0,L,4,STORE+8*FH+3,[[72,520]]);addM(new THREE.ConeGeometry(80,90,4).rotateY(Math.PI/4),copperM,cx,y+45,cz);addSpire(cx,y+90,cz,30,2)}
- else if(k==='round'){building(ch,x0,z0,x0+L,z0+L,STORE+2*FH+3,5,{n:1,s:1,e:1,w:1},{shops:true,shopV:BR()*8|0,mix:true});const H=480,g=new THREE.CylinderGeometry(100,100,H,36),uv=g.attributes.uv;
-  for(let i=0;i<74;i++)uv.setXY(i,uv.getX(i)*Math.round(2*Math.PI*100/TILE_U),uv.getY(i)*H/TILE_V);const m=new THREE.Mesh(g,[FMAT[8],roofMat2,roofMat2]);m.position.set(cx,H/2,cz);m.castShadow=m.receiveShadow=true;scene.add(m);addSpire(cx,H,cz,50,3)}}
+ else if(k==='round'){building(ch,x0,z0,x0+L,z0+L,STORE+2*FH+3,5,{n:1,s:1,e:1,w:1},{shops:true,shopV:BR()*8|0,mix:true});const towerH=480,g=new THREE.CylinderGeometry(100,100,towerH,36),uv=g.attributes.uv;
+  for(let i=0;i<74;i++)uv.setXY(i,uv.getX(i)*Math.round(2*Math.PI*100/TILE_U),uv.getY(i)*towerH/TILE_V);const m=new THREE.Mesh(g,[FMAT[8],roofMat2,roofMat2]);m.position.set(cx,towerH/2,cz);m.castShadow=m.receiveShadow=true;scene.add(m);addSpire(cx,towerH,cz,50,3)}}
 let TSQ=null;
 function tsBlock(ch,x0,z0,L){TSQ={x0,z0,L};building(ch,x0,z0,x0+L,z0+L,STORE+5*FH+3,8,{n:1,s:1,e:1,w:1},{shops:true,shopV:3,mix:true});
  building(ch,x0+30,z0+30,x0+L/2-6,z0+L-30,440,8,{n:1,s:1,e:1,w:1},{base:STORE+5*FH+3});building(ch,x0+L/2+6,z0+40,x0+L-30,z0+L-40,330,7,{n:1,s:1,e:1,w:1},{base:STORE+5*FH+3})}
@@ -2406,13 +2432,13 @@ class PB2{
 function loftUV(rings,seg,cx,cz,capT,capB){
  rings=rings.slice().sort((a,b)=>a[0]-b[0]);const pos=[],uv=[],idx=[],R=rings.length;
  for(const [y,w,d,xo] of rings)for(let j=0;j<=seg;j++){const t=j/seg*Math.PI*2;pos.push(cx+(xo||0)+d*Math.cos(t),y,cz+w*Math.sin(t));uv.push(j/seg,y*.18)}
- const S=seg+1;
- for(let k=0;k<R-1;k++)for(let j=0;j<seg;j++){const a=k*S+j,b=a+1,c=a+S,d=b+S;idx.push(a,c,b,b,c,d)}
+ const ringN=seg+1;
+ for(let k=0;k<R-1;k++)for(let j=0;j<seg;j++){const a=k*ringN+j,b=a+1,c=a+ringN,d=b+ringN;idx.push(a,c,b,b,c,d)}
  if(capB){const r=rings[0],ci=pos.length/3;pos.push(cx+(r[3]||0),r[0],cz);uv.push(.5,0);for(let j=0;j<seg;j++)idx.push(ci,j,j+1)}
- if(capT){const r=rings[R-1],ci=pos.length/3,o=(R-1)*S;pos.push(cx+(r[3]||0),r[0],cz);uv.push(.5,1);for(let j=0;j<seg;j++)idx.push(ci,o+j+1,o+j)}
+ if(capT){const r=rings[R-1],ci=pos.length/3,o=(R-1)*ringN;pos.push(cx+(r[3]||0),r[0],cz);uv.push(.5,1);for(let j=0;j<seg;j++)idx.push(ci,o+j+1,o+j)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
  // the seam column shares positions but not vertices: average its normals so it doesn't show
- const n=g.attributes.normal;for(let k=0;k<R;k++){const a=k*S,b=a+seg;const x=(n.getX(a)+n.getX(b))/2,y=(n.getY(a)+n.getY(b))/2,z=(n.getZ(a)+n.getZ(b))/2;n.setXYZ(a,x,y,z);n.setXYZ(b,x,y,z)}
+ const n=g.attributes.normal;for(let k=0;k<R;k++){const a=k*ringN,b=a+seg;const x=(n.getX(a)+n.getX(b))/2,y=(n.getY(a)+n.getY(b))/2,z=(n.getZ(a)+n.getZ(b))/2;n.setXYZ(a,x,y,z);n.setXYZ(b,x,y,z)}
  return g}
 // a ribbon lying on a surface: pts = [[x,y,z],...], width along 'side' vector per point
 function ribbon(pts,hw,side){const pos=[],uv=[],idx=[];
@@ -2624,82 +2650,82 @@ function disposePerson2(g){const m=g.userData.mesh;m.geometry.dispose();
 /* ---------- animation ---------- */
 const ZERO3=[0,0,0];
 function newPose(){return{rootY:0,rootZ:0,rootX:0,b:{}}}
-const setB=(P,n,x,y,z)=>{P.b[n]=[x,y,z]};
-const addB=(P,n,x,y,z)=>{const v=P.b[n]||(P.b[n]=[0,0,0]);v[0]+=x;v[1]+=y;v[2]+=z};
+const setB=(pose,n,x,y,z)=>{pose.b[n]=[x,y,z]};
+const addB=(pose,n,x,y,z)=>{const v=pose.b[n]||(pose.b[n]=[0,0,0]);v[0]+=x;v[1]+=y;v[2]+=z};
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 // standing: weight shifts slowly from leg to leg, arms hang with soft elbows and curled fingers
-function poseIdle(u){const P=newPose(),t=u.t,s=Math.sin(t*.45),s2=Math.sin(t*.45+.6);
- P.rootZ=.13*s;P.rootY=-.04-.03*Math.abs(s);
- setB(P,'root',.035*s,.05*s2,0);
- setB(P,'thL',-.035*s,0,.02);setB(P,'thR',-.035*s,0,.02);
- setB(P,'shL',0,0,-.05-.09*sat(s));setB(P,'shR',0,0,-.05-.09*sat(-s));
- setB(P,'ftL',0,0,.03+.06*sat(s));setB(P,'ftR',0,0,.03+.06*sat(-s));
- setB(P,'spine',-.02*s,0,.0);setB(P,'chest',-.015*s,-.04*s2,0);
- setB(P,'uaL',.07,.05,.02);setB(P,'uaR',-.07,-.05,.02);
- setB(P,'faL',0,-.25,.24);setB(P,'faR',0,.25,.27);
- setB(P,'haL',.1,0,.06);setB(P,'haR',-.1,0,.06);
- setB(P,'fgL1',-.35,0,0);setB(P,'fgL2',-.45,0,0);setB(P,'fgR1',.35,0,0);setB(P,'fgR2',.45,0,0);
- setB(P,'tbL',0,0,-.1);setB(P,'tbR',0,0,-.1);
+function poseIdle(u){const pose=newPose(),t=u.t,s=Math.sin(t*.45),s2=Math.sin(t*.45+.6);
+ pose.rootZ=.13*s;pose.rootY=-.04-.03*Math.abs(s);
+ setB(pose,'root',.035*s,.05*s2,0);
+ setB(pose,'thL',-.035*s,0,.02);setB(pose,'thR',-.035*s,0,.02);
+ setB(pose,'shL',0,0,-.05-.09*sat(s));setB(pose,'shR',0,0,-.05-.09*sat(-s));
+ setB(pose,'ftL',0,0,.03+.06*sat(s));setB(pose,'ftR',0,0,.03+.06*sat(-s));
+ setB(pose,'spine',-.02*s,0,.0);setB(pose,'chest',-.015*s,-.04*s2,0);
+ setB(pose,'uaL',.07,.05,.02);setB(pose,'uaR',-.07,-.05,.02);
+ setB(pose,'faL',0,-.25,.24);setB(pose,'faR',0,.25,.27);
+ setB(pose,'haL',.1,0,.06);setB(pose,'haR',-.1,0,.06);
+ setB(pose,'fgL1',-.35,0,0);setB(pose,'fgL2',-.45,0,0);setB(pose,'fgR1',.35,0,0);setB(pose,'fgR2',.45,0,0);
+ setB(pose,'tbL',0,0,-.1);setB(pose,'tbR',0,0,-.1);
  // fidget: every so often glance at the watch on the left wrist
  if(u.fidget>=0){const k=ease(u.fidget/.4)*(1-ease((u.fidget-1.6)/.4));
-  addB(P,'uaL',-.25*k,.3*k,.55*k);addB(P,'faL',0,-.5*k,1.55*k);addB(P,'haL',0,0,-.3*k);u.lookOverride=k>.2?{local:[1.6,9.2,-.25],k}:null}
- return P}
-function poseWalk(u,run){const P=newPose(),p=u.ph,a=1,r=run?1:0;
+  addB(pose,'uaL',-.25*k,.3*k,.55*k);addB(pose,'faL',0,-.5*k,1.55*k);addB(pose,'haL',0,0,-.3*k);u.lookOverride=k>.2?{local:[1.6,9.2,-.25],k}:null}
+ return pose}
+function poseWalk(u,run){const pose=newPose(),p=u.ph,a=1,r=run?1:0;
  const L=legPose(p,a,r),R=legPose(p+Math.PI,a,r),s=Math.sin(p),c=Math.cos(p);
- setB(P,'thL',0,0,L[0]);setB(P,'shL',0,0,L[1]);setB(P,'ftL',0,0,L[2]);
- setB(P,'thR',0,0,R[0]);setB(P,'shR',0,0,R[1]);setB(P,'ftR',0,0,R[2]);
- P.rootY=(.09+.14*r)*Math.cos(2*p)-(.04+.22*r);P.rootZ=.09*(1-r)*s;
- setB(P,'root',.04*s*(1-r),-(.11+.05*r)*s,-.05*c);
- setB(P,'spine',0,0,-(.04+.17*r));setB(P,'chest',-.03*s,(.19+.1*r)*s,.05*c*.3);
+ setB(pose,'thL',0,0,L[0]);setB(pose,'shL',0,0,L[1]);setB(pose,'ftL',0,0,L[2]);
+ setB(pose,'thR',0,0,R[0]);setB(pose,'shR',0,0,R[1]);setB(pose,'ftR',0,0,R[2]);
+ pose.rootY=(.09+.14*r)*Math.cos(2*p)-(.04+.22*r);pose.rootZ=.09*(1-r)*s;
+ setB(pose,'root',.04*s*(1-r),-(.11+.05*r)*s,-.05*c);
+ setB(pose,'spine',0,0,-(.04+.17*r));setB(pose,'chest',-.03*s,(.19+.1*r)*s,.05*c*.3);
  const sw=(.32+.34*r)*s;
- setB(P,'uaL',.08+.06*r,.05,-sw+.03);setB(P,'uaR',-.08-.06*r,-.05,sw+.03);
- setB(P,'faL',0,-.2,.22+.3*Math.max(0,-s)+1.15*r);setB(P,'faR',0,.2,.22+.3*Math.max(0,s)+1.15*r);
- setB(P,'fgL1',-.4-.5*r,0,0);setB(P,'fgL2',-.5-.6*r,0,0);setB(P,'fgR1',.4+.5*r,0,0);setB(P,'fgR2',.5+.6*r,0,0);
+ setB(pose,'uaL',.08+.06*r,.05,-sw+.03);setB(pose,'uaR',-.08-.06*r,-.05,sw+.03);
+ setB(pose,'faL',0,-.2,.22+.3*Math.max(0,-s)+1.15*r);setB(pose,'faR',0,.2,.22+.3*Math.max(0,s)+1.15*r);
+ setB(pose,'fgL1',-.4-.5*r,0,0);setB(pose,'fgL2',-.5-.6*r,0,0);setB(pose,'fgR1',.4+.5*r,0,0);setB(pose,'fgR2',.5+.6*r,0,0);
  // the head counter-rotates so the eyes stay on the path
- setB(P,'neck',0,(.11+.05*r)*s*.5-(.19+.1*r)*s*.5,0);setB(P,'head',0,0,(.04+.1*r)*.5);
- return P}
+ setB(pose,'neck',0,(.11+.05*r)*s*.5-(.19+.1*r)*s*.5,0);setB(pose,'head',0,0,(.04+.1*r)*.5);
+ return pose}
 // talking: beat gestures on stressed syllables, nods, a slight lean toward the listener
-function poseTalk(u){const P=poseIdle(u),t=u.t;const beat=Math.max(0,Math.sin(t*4.2))**3,b2=Math.max(0,Math.sin(t*2.1+1.3))**2;
- addB(P,'uaR',-.15,-.35,.35+.12*beat);addB(P,'faR',0,.35,1.05+.25*beat);addB(P,'haR',-.25,.3,-.25+.2*beat);
- addB(P,'fgR1',-.25,0,0);addB(P,'fgR2',-.3,0,0);
- addB(P,'uaL',.05,.2,.2*b2);addB(P,'faL',0,-.2,.6*b2);
- addB(P,'spine',0,0,-.04);addB(P,'head',.04*Math.sin(t*1.3),0,.06*beat-.02);
- return P}
+function poseTalk(u){const pose=poseIdle(u),t=u.t;const beat=Math.max(0,Math.sin(t*4.2))**3,b2=Math.max(0,Math.sin(t*2.1+1.3))**2;
+ addB(pose,'uaR',-.15,-.35,.35+.12*beat);addB(pose,'faR',0,.35,1.05+.25*beat);addB(pose,'haR',-.25,.3,-.25+.2*beat);
+ addB(pose,'fgR1',-.25,0,0);addB(pose,'fgR2',-.3,0,0);
+ addB(pose,'uaL',.05,.2,.2*b2);addB(pose,'faL',0,-.2,.6*b2);
+ addB(pose,'spine',0,0,-.04);addB(pose,'head',.04*Math.sin(t*1.3),0,.06*beat-.02);
+ return pose}
 // on the phone: hand to the ear, head tilts into it, free hand on the hip
-function posePhone(u){const P=poseIdle(u),t=u.t;
- setB(P,'uaR',-.42,-.62,.62);setB(P,'faR',0,0,2.58);setB(P,'haR',.25,-.25,-.12);
- setB(P,'fgR1',.6,0,0);setB(P,'fgR2',.7,0,0);setB(P,'tbR',0,0,.3);
- setB(P,'uaL',.5,.2,-.25);setB(P,'faL',0,-1.1,.9);setB(P,'haL',.2,0,0);
- addB(P,'head',.14,-.12,.05*Math.sin(t*.9));addB(P,'neck',.06,0,0);
- return P}
+function posePhone(u){const pose=poseIdle(u),t=u.t;
+ setB(pose,'uaR',-.42,-.62,.62);setB(pose,'faR',0,0,2.58);setB(pose,'haR',.25,-.25,-.12);
+ setB(pose,'fgR1',.6,0,0);setB(pose,'fgR2',.7,0,0);setB(pose,'tbR',0,0,.3);
+ setB(pose,'uaL',.5,.2,-.25);setB(pose,'faL',0,-1.1,.9);setB(pose,'haL',.2,0,0);
+ addB(pose,'head',.14,-.12,.05*Math.sin(t*.9));addB(pose,'neck',.06,0,0);
+ return pose}
 // startled: knees give, arms come up to guard the face, head ducks and turns away
-function poseFlinch(u){const P=newPose(),k=ease(u.modeT/.12),tr=.02*Math.sin(u.t*38);
- P.rootY=-1.1*k;P.rootX=-.25*k;
- setB(P,'thL',0,0,.75*k);setB(P,'thR',0,0,.6*k);setB(P,'shL',0,0,-1.25*k);setB(P,'shR',0,0,-1.05*k);setB(P,'ftL',0,0,.5*k);setB(P,'ftR',0,0,.45*k);
- setB(P,'spine',0,0,-.38*k);setB(P,'chest',0,.2*k,-.25*k+tr);
- setB(P,'uaL',.35*k,.4*k,2.0*k);setB(P,'uaR',-.35*k,-.4*k,2.15*k);
- setB(P,'faL',0,-.4*k,2.0*k);setB(P,'faR',0,.4*k,1.9*k);
- setB(P,'fgL1',-1.2*k,0,0);setB(P,'fgL2',-1.3*k,0,0);setB(P,'fgR1',1.2*k,0,0);setB(P,'fgR2',1.3*k,0,0);
- setB(P,'neck',0,.25*k,-.2*k);setB(P,'head',.1*k,.35*k,-.25*k+tr);
- u.squint=k;return P}
+function poseFlinch(u){const pose=newPose(),k=ease(u.modeT/.12),tr=.02*Math.sin(u.t*38);
+ pose.rootY=-1.1*k;pose.rootX=-.25*k;
+ setB(pose,'thL',0,0,.75*k);setB(pose,'thR',0,0,.6*k);setB(pose,'shL',0,0,-1.25*k);setB(pose,'shR',0,0,-1.05*k);setB(pose,'ftL',0,0,.5*k);setB(pose,'ftR',0,0,.45*k);
+ setB(pose,'spine',0,0,-.38*k);setB(pose,'chest',0,.2*k,-.25*k+tr);
+ setB(pose,'uaL',.35*k,.4*k,2.0*k);setB(pose,'uaR',-.35*k,-.4*k,2.15*k);
+ setB(pose,'faL',0,-.4*k,2.0*k);setB(pose,'faR',0,.4*k,1.9*k);
+ setB(pose,'fgL1',-1.2*k,0,0);setB(pose,'fgL2',-1.3*k,0,0);setB(pose,'fgR1',1.2*k,0,0);setB(pose,'fgR2',1.3*k,0,0);
+ setB(pose,'neck',0,.25*k,-.2*k);setB(pose,'head',.1*k,.35*k,-.25*k+tr);
+ u.squint=k;return pose}
 // waving hello: arm out and up, forearm swinging from the elbow
-function poseWave(u){const P=poseIdle(u),t=u.t,w=Math.sin(t*9);
- setB(P,'uaR',-1.3+.12*w,-1.57,.25);setB(P,'faR',0,0,1.45+.3*w);setB(P,'haR',0,0,-.15);
- setB(P,'fgR1',.05,0,0);setB(P,'fgR2',.05,0,0);setB(P,'tbR',0,0,.25);
- addB(P,'head',.08,0,.06);addB(P,'chest',-.05,0,0);return P}
+function poseWave(u){const pose=poseIdle(u),t=u.t,w=Math.sin(t*9);
+ setB(pose,'uaR',-1.3+.12*w,-1.57,.25);setB(pose,'faR',0,0,1.45+.3*w);setB(pose,'haR',0,0,-.15);
+ setB(pose,'fgR1',.05,0,0);setB(pose,'fgR2',.05,0,0);setB(pose,'tbR',0,0,.25);
+ addB(pose,'head',.08,0,.06);addB(pose,'chest',-.05,0,0);return pose}
 // falling: knees buckle first, then the body pitches forward onto the hands and lies down
-function poseFall(u){const P=newPose(),T=u.modeT,a=ease(T/.3),b=ease((T-.22)/.55),c=ease((T-.75)/.35);
- P.rootY=-1.9*a-3.6*b;P.rootX=.8*b+1.2*c;
- setB(P,'root',0,.3*b,-1.45*b);
- setB(P,'thL',0,0,(.85*a)*(1-b)+.15*b);setB(P,'thR',0,0,(.6*a)*(1-b)+.05*b);
- setB(P,'shL',0,0,-1.5*a*(1-b)-.35*b);setB(P,'shR',0,0,-1.2*a*(1-b)-.2*b);
- setB(P,'ftL',0,0,.6*a*(1-b)-.5*b);setB(P,'ftR',0,0,.5*a*(1-b)-.5*b);
- setB(P,'spine',0,0,-.3*a*(1-b));setB(P,'chest',0,0,-.2*a*(1-b));
- setB(P,'uaL',.4*b,.3*b,1.0*a+1.1*b);setB(P,'uaR',-.5*b,-.2*b,1.2*a+.6*b);
- setB(P,'faL',0,0,.6*a+.5*b);setB(P,'faR',0,0,.5*a+1.2*b);
- setB(P,'fgL1',-.5,0,0);setB(P,'fgR1',.5,0,0);
- setB(P,'neck',0,.5*c,.3*b);setB(P,'head',0,.7*c,.35*b);
- u.squint=.6*c;return P}
+function poseFall(u){const pose=newPose(),T=u.modeT,a=ease(T/.3),b=ease((T-.22)/.55),c=ease((T-.75)/.35);
+ pose.rootY=-1.9*a-3.6*b;pose.rootX=.8*b+1.2*c;
+ setB(pose,'root',0,.3*b,-1.45*b);
+ setB(pose,'thL',0,0,(.85*a)*(1-b)+.15*b);setB(pose,'thR',0,0,(.6*a)*(1-b)+.05*b);
+ setB(pose,'shL',0,0,-1.5*a*(1-b)-.35*b);setB(pose,'shR',0,0,-1.2*a*(1-b)-.2*b);
+ setB(pose,'ftL',0,0,.6*a*(1-b)-.5*b);setB(pose,'ftR',0,0,.5*a*(1-b)-.5*b);
+ setB(pose,'spine',0,0,-.3*a*(1-b));setB(pose,'chest',0,0,-.2*a*(1-b));
+ setB(pose,'uaL',.4*b,.3*b,1.0*a+1.1*b);setB(pose,'uaR',-.5*b,-.2*b,1.2*a+.6*b);
+ setB(pose,'faL',0,0,.6*a+.5*b);setB(pose,'faR',0,0,.5*a+1.2*b);
+ setB(pose,'fgL1',-.5,0,0);setB(pose,'fgR1',.5,0,0);
+ setB(pose,'neck',0,.5*c,.3*b);setB(pose,'head',0,.7*c,.35*b);
+ u.squint=.6*c;return pose}
 const POSES={idle:poseIdle,walk:u=>poseWalk(u,false),run:u=>poseWalk(u,true),talk:poseTalk,phone:posePhone,flinch:poseFlinch,wave:poseWave,fall:poseFall};
 
 // lookWorld: a THREE.Vector3 the person should look at (or null)
@@ -2715,9 +2741,9 @@ function animPerson2(g,dt,mode,lookWorld,speed,aim){
  u.squint=0;
  // blend every active pose
  const acc={},R={rootY:0,rootZ:0,rootX:0};let wsum=0;
- for(const m of Object.keys(POSES)){const w=u.w[m];if(w<.01)continue;const P=POSES[m](u);wsum+=w;
-  R.rootY+=P.rootY*w;R.rootZ+=P.rootZ*w;R.rootX+=P.rootX*w;
-  for(const n in P.b){const v=P.b[n],a=acc[n]||(acc[n]=[0,0,0]);a[0]+=v[0]*w;a[1]+=v[1]*w;a[2]+=v[2]*w}}
+ for(const m of Object.keys(POSES)){const w=u.w[m];if(w<.01)continue;const pose=POSES[m](u);wsum+=w;
+  R.rootY+=pose.rootY*w;R.rootZ+=pose.rootZ*w;R.rootX+=pose.rootX*w;
+  for(const n in pose.b){const v=pose.b[n],a=acc[n]||(acc[n]=[0,0,0]);a[0]+=v[0]*w;a[1]+=v[1]*w;a[2]+=v[2]*w}}
  for(const n of BONES2){const b=B[n];if(n==='eyeL'||n==='eyeR'||n==='lidL'||n==='lidR')continue;const a=acc[n]||ZERO3;b.rotation.set(a[0]/wsum,a[1]/wsum,a[2]/wsum)}
  B.root.position.set(R.rootX/wsum,6.55+R.rootY/wsum,R.rootZ/wsum);
  // breathing: about 15 breaths a minute, faster after running
@@ -3168,7 +3194,7 @@ function rookFight(B,u,dt,on){
   B.chest.rotation.y-=.6*rise;B.spine.rotation.z+=.18*rise-.2*dip;B.root.position.x+=.5*rise;B.head.rotation.z+=.15*rise}}
 
 /* ---------- particles, bolts, stains, rain ---------- */
-const NP=400,pGeo=new THREE.BufferGeometry(),pPos=new Float32Array(NP*3),pCol=new Float32Array(NP*3),colCache={};
+const NP=LIMITS.parts,pGeo=new THREE.BufferGeometry(),pPos=new Float32Array(NP*3),pCol=new Float32Array(NP*3),colCache={};
 pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));pGeo.setAttribute('color',new THREE.BufferAttribute(pCol,3));
 const pPts=new THREE.Points(pGeo,new THREE.PointsMaterial({size:4,map:glowTex,vertexColors:true,transparent:true,opacity:.85,depthWrite:false}));pPts.frustumCulled=false;scene.add(pPts);
 function syncParts(){const n=Math.min(NP,parts.length);
@@ -3563,7 +3589,7 @@ function initAtmos(){
    Press P to see the numbers. The game picks a quality level by itself (AUTO),
    or press O to choose AUTO / HIGH / MEDIUM / LOW yourself. */
 const PERF={show:false,frame:0,ms:{sim:0,sync:0,render:0,total:0},fps:60,ftAvg:16.7,
- mode:'auto',level:2,pr:1,prCap:1.5,evalT:0,raiseT:0,pedFar:340,carFar:1300,maxPeds:60};
+ mode:'auto',level:2,pr:1,prCap:1.5,evalT:0,raiseT:0,pedFar:340,carFar:1300};
 const QNAMES=['LOW','MEDIUM','HIGH'];
 function pAvg(k,v){PERF.ms[k]=PERF.ms[k]*.92+v*.08}
 // What each quality level turns on or off.
@@ -3578,7 +3604,7 @@ function applyLevel(lv,quiet){
  if(bloom)bloom.enabled=lv===2;
  for(const m of TREE_MESHES)m.castShadow=lv===2;
  if(lv===0)scene.environment=null;else envT=99;
- PERF.pedFar=lv===2?340:lv===1?260:200;PERF.carFar=lv===2?1300:lv===1?900:650;PERF.maxPeds=lv===2?60:lv===1?45:30;
+ PERF.pedFar=lv===2?340:lv===1?260:200;PERF.carFar=lv===2?1300:lv===1?900:650;LIMITS.peds=lv===2?60:lv===1?45:30;
  if(!quiet)toast('GRAPHICS: '+(PERF.mode==='auto'?'AUTO · ':'')+QNAMES[lv],'#8d95a8')}
 // mode: 'auto' (the game picks and keeps adjusting), or 'high' / 'medium' / 'low' held fixed. O and the T settings menu use this.
 function setQuality(mode,quiet){PERF.mode=mode;applyLevel(mode==='auto'?PERF.level:mode==='high'?2:mode==='medium'?1:0,quiet)}
@@ -3665,15 +3691,16 @@ function roomCamera(dt){const R=P.inside;
 /* ==== src/sim/player.js ==== */
 /* ======== the player: walking, driving, and the action keys ======== */
 function updatePlayer(dt){
+ if(P.hurtT>0)P.hurtT-=dt;                 // the flinch after a hit (render/sync.js)
  if(P.hp<=0){gameOver('DEAD');return}
- updateGun(dt);updateAim();S.hint='';
+ updateGun(dt);S.hint='';
  if(P.inside)updateInside(dt);
  else if(P.car){const c=P.car;
   if(c.wreck){exitCar(true);return}
   playerDrive(c,dt);P.x=c.x;P.y=c.y;P.a=c.a;
   if(c.burn>0){c.burn-=dt;if(c.burn<=0)explode(c)}
  }else{
-  const sp=keys.Shift?48:16,fx=Math.cos(camYaw),fz=Math.sin(camYaw);let ix=0,iz=0;
+  const sp=keys.Shift?48:16,fx=Math.cos(P.view),fz=Math.sin(P.view);let ix=0,iz=0;
   if(keys.w||keys.ArrowUp){ix+=fx;iz+=fz}if(keys.s||keys.ArrowDown){ix-=fx;iz-=fz}
   if(keys.d||keys.ArrowRight){ix-=fz;iz+=fx}if(keys.a||keys.ArrowLeft){ix+=fz;iz-=fx}
   const l=Math.hypot(ix,iz)||1;ix=ix/l*sp;iz=iz/l*sp;
@@ -3693,8 +3720,6 @@ function updatePlayer(dt){
  if(pressed.y){S.weather=S.weather==='clear'?'rain':'clear';S.wt=rnd(90,160)}
  if(pressed.t){S.settings=true;keys.j=false;mouse.down=false}               // the settings menu (ui/settings.js); the game waits
  if(pressed.g&&!P.car){P.outfit=(P.outfit+1)%OUTFITS.length;toast('NEW JACKET','#8fb4ff')}
- if(pressed.o)toggleQuality();
- if(pressed.p)togglePerf();
  if(pressed.m){AU.muted=!AU.muted;toast(AU.muted?'SOUND OFF':'SOUND ON','#8d95a8')}
  for(const k in pressed)delete pressed[k]}
 
@@ -3710,22 +3735,30 @@ function updateCars(dt){
   if(c.stuck>5&&c.kind==='ai'){c.dir=(c.dir+2)%4;c.stuck=0}
   if(c.kind==='ai'&&dist(c,P)>1100)cars.splice(i,1)}
  for(let i=cars.length-1;i>=0;i--){const c=cars[i];if(c.street&&c!==P.car&&dist(c,P)>1000)cars.splice(i,1)}}
+// The streets at the start: traffic, a few patrol cars, people, the yellow taxi by home and cars parked at the curb.
+function populateWorld(){
+ for(let i=0;i<20;i++)spawnCar('ai',150,800);
+ for(let i=0;i<5;i++){const c=spawnCar('cop',400,900);if(c)c.mode='patrol'}
+ for(let i=0;i<50;i++)spawnPed(60,700);
+ const pk=findFree(2*BS+1,2*BS+6,[0]),pc=mkCar(pk.x,pk.y,1,'parked');pc.col='#f2c230';pc.taxi=true;pc.parked=true;pc.a=Math.PI/2;cars.push(pc);
+ for(let i=0;i<16;i++)spawnParked(30,800)}
 function stepOnce(dt){
  S.time+=dt;S.hour=(S.hour+dt/180)%24;
  S.wt-=dt;if(S.wt<=0){S.weather=S.weather==='clear'?'rain':'clear';S.wt=rnd(90,180)}
  S.rain+=((S.weather==='rain'?1:0)-S.rain)*Math.min(1,dt*.4);
- updatePlayer(dt);if(S.over)return;
+ updatePlayer(dt);
+ if(S.over){S.overT-=dt;if(S.overT<=0)respawn(S.overKind);return}
  updateCars(dt);carCollisions(dt);for(let i=peds.length-1;i>=0;i--)updatePed(peds[i],dt);updateIndoors(dt);updateGuests(dt);updateCarBits(dt);updateBodies(dt);updateGangs(dt);
  updateBolts(dt);updateWantedLevel(dt);copTick(dt);updateEvents(dt);updateStory();updateJobs(dt);
  let nAi=0;for(const c of cars)if(c.kind==='ai')nAi++;
  let nPk=0;for(const c of cars)if(c.street)nPk++;
  if(nAi<22&&Math.random()<dt*3)spawnCar('ai',220,700);
  if(nPk<18&&Math.random()<dt*4)spawnParked(300,850);
- if(peds.length<PERF.maxPeds&&Math.random()<dt*6)spawnPed(200,600);
+ if(peds.length<LIMITS.peds&&Math.random()<dt*6)spawnPed(200,600);
  for(let i=peds.length-1;i>=0;i--){const p=peds[i];if(p.state==='dead'?settleBody(p,dt,false):dist(p,P)>900)peds.splice(i,1)}   // the dead become corpses (sim/bodies.js)
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;p.life-=dt}
  for(let i=parts.length-1;i>=0;i--)if(parts[i].life<=0)parts.splice(i,1);
- if(parts.length>NP)parts.splice(0,parts.length-NP);
+ if(parts.length>LIMITS.parts)parts.splice(0,parts.length-LIMITS.parts);
  for(let i=decals.length-1;i>=0;i--){const d=decals[i];d.t-=dt;if(d.grow&&d.r<d.grow)d.r+=(d.grow-d.r)*Math.min(1,dt*.3);if(d.t<=0)decals.splice(i,1)}   // grow: a pool still spreading
  S.shake=Math.max(0,S.shake-dt*30);
  S.heatDecay+=dt;if(S.heatDecay>8){S.heatDecay=0;for(const k in S.heat)S.heat[k]=Math.max(0,S.heat[k]-.15);markSave();flushSave()}
@@ -3737,6 +3770,7 @@ function stepOnce(dt){
 
 /* ==== src/ui/hud.js ==== */
 /* ======== HUD: health, cash, stars, clock, Pidge messages, toasts ======== */
+const hudSeen={toast:0,over:0};   // what the HUD last showed, so it only touches the page when something changed
 function hud(dt){
  $('hpn').textContent=Math.max(0,Math.round(P.hp));$('hp').firstElementChild.style.width=clamp(P.hp,0,100)+'%';
  const c=P.car;$('vlab').style.display=c?'flex':'none';$('vh').style.display=c?'block':'none';if(c){$('vhn').textContent=Math.max(0,Math.round(c.hp));$('vh').firstElementChild.style.width=clamp(c.hp,0,100)+'%'}
@@ -3751,7 +3785,11 @@ function hud(dt){
  // the job line: a running taxi fare or race replaces the story's
  {const jt=S.job?S.job.text:STEPS[Math.min(story.step,STEPS.length-1)].t;if($('ot').textContent!==jt)$('ot').textContent=jt}
  S.msgT-=dt;if(S.msgT<=-6&&!S.msgs.length)$('talk').style.opacity=0;
+ if(S.toastN!==hudSeen.toast){hudSeen.toast=S.toastN;const e=$('toast');e.textContent=S.toastText;e.style.color=S.toastCol;e.style.opacity=1}
  if(S.toastT>0){S.toastT-=dt;if(S.toastT<=0)$('toast').style.opacity=0}
+ if($('status').textContent!==S.status)$('status').textContent=S.status;
+ if(S.over!==hudSeen.over){hudSeen.over=S.over;const o=$('over');                  // WASTED / BUSTED
+  if(S.over){const dead=S.overKind==='DEAD';o.textContent=dead?'WASTED':'BUSTED';o.style.color=dead?'#e0243b':'#8fb4ff'}o.style.opacity=S.over?1:0}
  shopUI();settingsUI()}
 // The weapon bar: name and rounds (loaded / spare); the bar fills as you reload, or shows the magazine.
 function weaponHud(){const g=GUNS[P.gun],m=P.arms[P.gun],bar=$('hv').firstElementChild;let w,txt;
@@ -3775,13 +3813,15 @@ function renderShop(){
  const list=$('shoplist');list.textContent='';
  for(const id of GUN_IDS){if(!GUNS[id].price)continue;const g=GUNS[id],own=!!P.arms[id],cost=own?g.ammoPrice:g.price;
   const row=document.createElement('div');row.className='row';
-  const dmg=g.pellets>1?g.pellets+'×'+g.dmg:g.dmg,rate=(1/g.rate).toFixed(g.rate<.2?0:1);
-  row.innerHTML='<span class="k">'+g.key+'</span><div><b></b><small>DMG '+dmg+' · '+rate+' SHOTS/S · MAG '+g.mag+' · '+(g.auto?'AUTO':'SEMI')+(own?' · '+P.arms[id].res+' SPARE':'')+'</small></div>';
+  const rate=(1/g.rate).toFixed(g.rate<.2?0:1);
+  row.innerHTML='<span class="k">'+g.key+'</span><div><b></b><small>'+gunStopping(g)+' · '+rate+' SHOTS/S · MAG '+g.mag+' · '+(g.auto?'AUTO':'SEMI')+(own?' · '+P.arms[id].res+' SPARE':'')+'</small></div>';
   row.querySelector('b').textContent=g.name;
   const btn=document.createElement('button');btn.type='button';btn.className=own?'own':'';
   btn.textContent=own?'AMMO +'+g.mag*2+'  $'+cost:'BUY  $'+cost;btn.disabled=S.cash<cost;
   btn.addEventListener('click',()=>{buyGun(id);renderShop()});row.appendChild(btn);list.appendChild(row)}
  $('shopcash').textContent='$'+S.cash}
+// How hard a gun hits, as the shots to the chest that drop someone (sim/weapons.js ZONES; a shotgun counts its pellets).
+function gunStopping(g){const shots=Math.max(1,Math.ceil(ZONES.chest.hits/(g.power*g.pellets)-1e-9));return shots===1?'1 SHOT TO DROP':shots+' CHEST SHOTS TO DROP'}
 function closeShop(){S.shop=false;for(const k in pressed)delete pressed[k];mouse.down=false;keys.j=false}
 $('shopx').addEventListener('click',closeShop);
 addEventListener('keydown',e=>{if(!S.shop)return;const k=e.key.toLowerCase();
@@ -3794,6 +3834,9 @@ addEventListener('keydown',e=>{if(!S.shop)return;const k=e.key.toLowerCase();
  Graphics goes through setQuality in render/perf.js, the same as the O key; sound and the
  performance numbers are the M and P toggles. Every row is a set of buttons; the lit one is the current choice. */
 let setShown=false;
+// O and P: quality and the performance numbers (they change the screen, not the game, so they are handled here,
+// before the simulation steps; main.js calls this only while the game runs, as before).
+function screenKeys(){if(pressed.o){delete pressed.o;toggleQuality()}if(pressed.p){delete pressed.p;togglePerf()}}
 const SET_ROWS=[
  {name:'GRAPHICS',note:'AUTO lowers or raises quality to keep the game smooth. HIGH: shadows, bloom, reflections, sharp. LOW: fastest.',
   opts:[['auto','AUTO'],['high','HIGH'],['medium','MEDIUM'],['low','LOW']],
@@ -3830,7 +3873,10 @@ function frame(ts){
  const t0=performance.now();renderer.info.reset();
  if(S.slow>0)S.slow-=dt;                                                   // slow motion after a big crash (sim/cars.js)
  if(S.hitstop>0)S.hitstop-=dt;                                             // a punch landing: the game freezes for a few frames
- else if(!S.paused&&!S.shop&&!S.settings){acc+=dt*(S.slow>0?.3:1);let n=0;while(acc>=1/60&&n<4){stepOnce(1/60);acc-=1/60;n++}if(n===4)acc=0}
+ else if(!S.paused&&!S.shop&&!S.settings){
+  // what the simulation needs from the camera and the mouse, then the keys that belong to the screen, not the game
+  P.view=camYaw;updateAim();screenKeys();
+  acc+=dt*(S.slow>0?.3:1);let n=0;while(acc>=1/60&&n<4){stepOnce(1/60);acc-=1/60;n++}if(n===4)acc=0}
  const t1=performance.now();
  updateCamera(dt);updateEnv(camT.x,camT.z,dt);syncAll(dt);
  const t2=performance.now();renderFrame();const t3=performance.now();
@@ -3838,11 +3884,7 @@ function frame(ts){
  pAvg('sim',t1-t0);pAvg('sync',t2-t1);pAvg('render',t3-t2);perfTick(Math.min(100,(ts-(frame.prev||ts))||16.7));frame.prev=ts}
 function boot(){
  resize();buildWorld();initAtmos();initPost();initPerf();
- for(let i=0;i<20;i++)spawnCar('ai',150,800);
- for(let i=0;i<5;i++){const c=spawnCar('cop',400,900);if(c)c.mode='patrol'}
- for(let i=0;i<50;i++)spawnPed(60,700);
- const pk=findFree(2*BS+1,2*BS+6,[0]),pc=mkCar(pk.x,pk.y,1,'parked');pc.col='#f2c230';pc.taxi=true;pc.parked=true;pc.a=Math.PI/2;cars.push(pc);
- for(let i=0;i<16;i++)spawnParked(30,800);
+ populateWorld();
  setStep(0);camT.x=P.x;camT.z=P.y}
 addEventListener('resize',resize);
 $('go').addEventListener('click',()=>{audioInit();$('start').hidden=true;S.paused=false;last=0;camYaw=0});

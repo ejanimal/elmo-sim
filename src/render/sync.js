@@ -137,7 +137,7 @@ function rookFight(B,u,dt,on){
   B.chest.rotation.y-=.6*rise;B.spine.rotation.z+=.18*rise-.2*dip;B.root.position.x+=.5*rise;B.head.rotation.z+=.15*rise}}
 
 /* ---------- particles, bolts, stains, rain ---------- */
-const NP=400,pGeo=new THREE.BufferGeometry(),pPos=new Float32Array(NP*3),pCol=new Float32Array(NP*3),colCache={};
+const NP=LIMITS.parts,pGeo=new THREE.BufferGeometry(),pPos=new Float32Array(NP*3),pCol=new Float32Array(NP*3),colCache={};
 pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));pGeo.setAttribute('color',new THREE.BufferAttribute(pCol,3));
 const pPts=new THREE.Points(pGeo,new THREE.PointsMaterial({size:4,map:glowTex,vertexColors:true,transparent:true,opacity:.85,depthWrite:false}));pPts.frustumCulled=false;scene.add(pPts);
 function syncParts(){const n=Math.min(NP,parts.length);
