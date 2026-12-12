@@ -54,14 +54,14 @@ each other's top-level names directly.
 | `core/util.js` | `$`, random helpers (`rnd`, `ri`, `pick`, seeded `rng`), `clamp`, `dist`, `angDiff` |
 | `core/viewport.js` | Canvas refs, view size `VW/VH`, `resize()` |
 | `core/input.js` | `keys` (held), `pressed` (this frame, cleared by `updatePlayer`), `mouse` |
-| `core/world.js` | Map constants, block layout, tile grid, `solidAt`/`hitsWorld`, `zoneName`, `findFree`, lanes |
+| `core/world.js` | Map constants (16×16 blocks; `RIVER` column, `BRIDGES` rows, `LANDMARKS`), block layout with parks and alleys (`b.alley`: a 1-tile walkway between a block's two rows of buildings), tile grid, `solidAt`/`hitsWorld`, `zoneName`, `findFree`, lanes |
 | `core/audio.js` | WebAudio: engine, siren, rain, `burst()`, `thump()` |
 | `sim/state.js` | `S` (world/game state), `P` (player), entity lists, save/load, `say`/`toast`/`puff` |
 | `sim/cars.js` | Car creation, traffic AI, player driving physics, collisions, enter/exit, explosions |
-| `sim/peds.js` | Pedestrian AI: walking, friends, fleeing, 911 calls, memory of your crimes |
+| `sim/peds.js` | Pedestrian AI: walking, friends, fleeing, 911 calls, memory of your crimes; `hurtPed` (states `'dying'`, `'down'`, `'crawl'` after a leg hit, `'dead'`), punch stagger, blood drips and pools (`bodyDown`) |
 | `sim/crime.js` | `crime()` (heat + witnesses), 911 reports, `addWanted()`, world events |
 | `sim/story.js` | Mission steps and Pidge's lines |
-| `sim/weapons.js` | `GUNS` table (stun blaster, pistol, shotgun, SMG, rifle), the gun shop's place `SHOP` and `buyGun`, firing/reload/spread, bullets traced at real muzzle speed with gravity, blood drops and brass (`debris`), `markHit` (hit time/direction/force the renderer reads) |
+| `sim/weapons.js` | `GUNS` table (fists, stun blaster, pistol, shotgun, SMG, rifle), `ZONES` (hits to kill: head 1, chest 3, arm 4; a leg hit makes them crawl), `bodyHit`, `punch` (6 punches knock someone down), the gun shop's place `SHOP` and `buyGun`, firing/reload/spread, bullets traced at real muzzle speed with gravity, blood drops and brass (`debris`), `markHit` (hit time/direction/force the renderer reads) |
 | `sim/police.js` | Wanted level, being seen, cop cars and officers on foot, roadblocks, busted/wasted, respawn |
 | `ui/minimap.js` | Minimap drawing |
 | `render/scene.js` | Renderer, scene, camera, lights, `NIGHT(hour)` |
@@ -76,13 +76,13 @@ each other's top-level names directly.
 | `render/person-sculpt.js` | `personGeo()`: sculpts one person from an outfit |
 | `render/person-rig.js` | Skeleton, police/player outfits, `buildPerson()`, walk cycle `animPerson()` |
 | `render/person-v2.js` | Rook's model: real proportions, sculpted face, eyes/lids/jaw/finger bones, several materials with canvas textures; `buildPerson2()`, `animPerson2()` (pose blending, breathing, blinking, look-at, idle/walk/run/fall/aim plus talk/phone/flinch/wave poses not yet used by the sim) |
-| `render/ragdoll.js` | Hit flinch, reeling when shot dead (`'dying'`), falling as a light ragdoll (tipping under gravity, bounce, limbs on springs), lying limp, getting back up from `'down'` |
+| `render/ragdoll.js` | Hit flinch, reeling when shot dead (`'dying'`), falling as a light ragdoll (tipping under gravity, bounce, limbs on springs), lying limp, getting back up from `'down'`, crawling (`rdCrawl`) |
 | `render/sync.js` | Each frame: create/update/remove meshes to match `cars`, `peds`, particles, rain, labels |
 | `render/sky-post.js` | Sky shader, `updateEnv()` (time-of-day colors), reflections, bloom + color grade |
 | `render/atmos.js` | Ground AO in shaders, blob shadows, distant skyline |
 | `render/perf.js` | FPS stats (P key), quality levels (O key), auto quality, dynamic resolution |
-| `render/camera.js` | Chase camera, right-drag orbit, mouse aim (`updateAim` sets `aimA/aimX/aimZ`) |
-| `sim/player.js` | `updatePlayer()`: walking, driving, action keys (E car, F help, R reload, 1-5 gun, B shop, T jacket, Y weather, M, O, P) |
+| `render/camera.js` | Chase camera, right-drag orbit, mouse aim (`updateAim` sets `aimA/aimX/aimZ`, and `aimH` when the mouse is over a body part) |
+| `sim/player.js` | `updatePlayer()`: walking, driving, action keys (E car, F help, R reload, 1 fists / 2 stun / 3-6 guns, B shop, T jacket, Y weather, M, O, P) |
 | `sim/step.js` | `stepOnce(dt)`: one fixed 1/60 s simulation step; spawning/despawning; audio levels |
 | `ui/hud.js` | `hud()`: health, cash, stars, clock, weapon and ammo, Pidge messages, toasts |
 | `ui/shop.js` | The gun shop menu (`S.shop` open pauses the simulation in `main.js`) |

@@ -10,7 +10,7 @@ function drawBoards(t){for(const b of boards){const g=b.c.getContext('2d'),w=b.c
 function buildSquare(){if(!TSQ)return;const {x0,z0,L}=TSQ,o=.7;
  for(const [y,hh] of [[36,48],[90,40]])for(const k of [-1,1]){const off=k*L/4;
   mkBoard(L/2-14,hh,x0+L/2+off,y+hh/2,z0+L+o,0);mkBoard(L/2-14,hh,x0+L/2+off,y+hh/2,z0-o,Math.PI);mkBoard(L/2-14,hh,x0+L+o,y+hh/2,z0+L/2+off,Math.PI/2);mkBoard(L/2-14,hh,x0-o,y+hh/2,z0+L/2+off,-Math.PI/2)}}
-function buildBridge(bj){const rx0=8*BS*T,rx1=9*BS*T,zc=bj*BS*T+32,stone=stoneMat(),rail=new THREE.MeshStandardMaterial({color:'#5e636b',roughness:.5,metalness:.6});
+function buildBridge(bj){const rx0=RIVER*BS*T,rx1=(RIVER+1)*BS*T,zc=bj*BS*T+32,stone=stoneMat(),rail=new THREE.MeshStandardMaterial({color:'#5e636b',roughness:.5,metalness:.6});
  for(const s of [-1,1])addM(new THREE.BoxGeometry(rx1-rx0,4,1.4),rail,(rx0+rx1)/2,2,zc+s*33,false);
  const tw=[rx0+70,rx1-70];
  for(const x of tw){for(const s of [-1,1])addM(new THREE.BoxGeometry(12,150,12),stone,x,75,zc+s*44);addM(new THREE.BoxGeometry(12,10,100),stone,x,146,zc);addM(new THREE.BoxGeometry(12,8,100),stone,x,96,zc)}
@@ -25,7 +25,8 @@ function buildFurniture(){
  const dirOf=(lx,ly)=>ly===2?[0,-1]:ly===BS-1?[0,1]:lx===2?[-1,0]:[1,0];
  for(const b of blocks){if(b.kind==='water')continue;const bx=b.bi*BS,bz=b.bj*BS,park=b.kind==='park'||b.kind==='plaza';
   for(let ly=2;ly<BS;ly++)for(let lx=2;lx<BS;lx++){const ring=lx===2||lx===BS-1||ly===2||ly===BS-1,tx=bx+lx,tz=bz+ly,cx=tx*T+16,cz=tz*T+16,t=tile[tz*W+tx];
-   if(!ring){if(park&&r()<(b.kind==='park'?.4:.15))trees.push([cx+(r()-.5)*16,SH,cz+(r()-.5)*16,r()*6,1.15+r()*.5]);continue}
+   if(!ring){if(b.alley&&ly===BS/2+1&&r()<.16)bins.push([cx+(r()-.5)*8,SH,cz+(r()<.5?-10:10),r()*.4,1.7]);   // dumpsters along the alley walls
+    if(park&&r()<(b.kind==='park'?.4:.15))trees.push([cx+(r()-.5)*16,SH,cz+(r()-.5)*16,r()*6,1.15+r()*.5]);continue}
    const corner=(lx===2||lx===BS-1)&&(ly===2||ly===BS-1),[dx,dz]=dirOf(lx,ly),ex=cx+dx*11,ez=cz+dz*11;
    if(corner){if(r()<.5)hyd.push([cx+dx*9-dz*8,SH,cz+dz*9+dx*8,0]);if(r()<.6)bins.push([cx-dx*6+dz*6,SH,cz-dz*6-dx*6,0]);continue}
    const along=lx===2||lx===BS-1?ly:lx;
@@ -76,7 +77,7 @@ function updateSignals(dt){sigT+=dt;const cyc=sigT%24,ph=cyc<10?0:cyc<12?1:cyc<2
  const on=['#ff3020','#ffb020','#30ff70'],off=['#3a0c08','#3a2a08','#08301a'],c=new THREE.Color();
  sigLens.cols.forEach(([axis,k],i)=>{const green=axis===1?(ph===0):(ph===2),yellow=axis===1?(ph===1):(ph===3),red=!green&&!yellow;
   const lit=(k===0&&red)||(k===1&&yellow)||(k===2&&green);c.set(lit?on[k]:off[k]);sigLens.mesh.setColorAt(i,c)});sigLens.mesh.instanceColor.needsUpdate=true}
-function buildWorld(){buildGround();buildCity();buildSquare();buildBridge(2);buildBridge(6);buildFurniture()}
+function buildWorld(){buildGround();buildCity();buildSquare();for(const bj of BRIDGES)buildBridge(bj);buildFurniture()}
 let boardT=0,blinkT=0;
 function updateCity(dt,n){
  for(const m of winMats)m.emissiveIntensity=.03+n*1.25;

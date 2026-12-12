@@ -32,7 +32,7 @@ function copTick(dt){
   // ram
   if(c.mode==='chase'&&P.car&&dist(c,P.car)<22){hurtCar(P.car,2.2*dt*60,false);P.car.vx*=.98}
   // stop and arrest on foot
-  if(!P.car&&c.mode==='chase'&&dist(c,P)<60&&c.v<40&&!c.deployed){c.deployed=true;c.v=0;c.mode='block';for(let k=0;k<2;k++)copsOnFoot.push({x:c.x+rnd(-10,10),y:c.y+rnd(-10,10),a:0,hp:60,stun:0,sees:false,walk:0})}
+  if(!P.car&&c.mode==='chase'&&dist(c,P)<60&&c.v<40&&!c.deployed){c.deployed=true;c.v=0;c.mode='block';for(let k=0;k<2;k++)copsOnFoot.push({x:c.x+rnd(-10,10),y:c.y+rnd(-10,10),a:0,hp:60,maxHp:60,stun:0,sees:false,walk:0})}
   if(c.mode==='block'&&!copsOnFoot.some(o=>o.hp>0&&dist(o,c)<120)){c.mode='chase';c.deployed=false}
  }
  // roadblocks on the 3+ star bridge
@@ -42,14 +42,19 @@ function copTick(dt){
  for(let i=copsOnFoot.length-1;i>=0;i--){const o=copsOnFoot[i];
   if(o.kvx||o.kvy)stumble(o,dt);
   if(o.hp<=0){if(o.dyT>0){o.dyT-=dt;if(o.dyT<=0)bodyDown(o)}o.dead=(o.dead||0)+dt;if(o.dead>10)copsOnFoot.splice(i,1);continue}
+  if(o.crawl){o.crawlT+=dt;    // shot in the leg: out of the chase, dragging themselves toward cover
+   if(dist(o,P)>900){copsOnFoot.splice(i,1);continue}   // left behind: gone once far away
+   if(o.crawlT>1.8){const ta=Math.atan2(o.y-P.y,o.x-P.x);o.a+=angDiff(o.a,ta)*Math.min(1,dt*.6);o.hitA=o.a;pedMove(o,Math.cos(o.a)*3.2,Math.sin(o.a)*3.2,dt);drip(o,dt,2.2,true)}
+   continue}
   if(o.stun>0){o.stun-=dt;continue}
+  if(o.stagger>0){o.stagger-=dt;continue}
   if(w===0){o.hp=0;continue}
   const t=copTarget(),dx=t.x-o.x,dy=t.y-o.y,d=Math.hypot(dx,dy)||1;o.a=Math.atan2(dy,dx);
   if(d>26){const sp=d>200?34:46;const nx=o.x+dx/d*sp*dt,ny=o.y+dy/d*sp*dt;if(!hitsWorld(nx,o.y,4))o.x=nx;if(!hitsWorld(o.x,ny,4))o.y=ny;o.walk+=dt*8}
   else if(!P.car){S.bust+=dt;if(S.bust>1.6)return gameOver('BUSTED')}
   if(d<300&&Math.random()<dt*.25&&P.car){hurtCar(P.car,5,false);burst(300,.08,'square',.08,.5)}
  }
- if(!P.car&&!copsOnFoot.some(o=>o.hp>0&&dist(o,P)<26))S.bust=Math.max(0,S.bust-dt*2);
+ if(!P.car&&!copsOnFoot.some(o=>o.hp>0&&!o.crawl&&!(o.stun>0)&&dist(o,P)<26))S.bust=Math.max(0,S.bust-dt*2);
  // remove flagged cars
  for(let i=cars.length-1;i>=0;i--)if(cars[i].remove&&cars[i]!==P.car)cars.splice(i,1)
 }

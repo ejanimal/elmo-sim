@@ -28,14 +28,14 @@ function planeXZ(x0,x1,z0,z1,y,mat,uvs){const g=new THREE.PlaneGeometry(x1-x0,z1
  for(let i=0;i<uv.count;i++)uv.setXY(i,(uv.getX(i)*(x1-x0)+x0)/uvs,(uv.getY(i)*(z1-z0)-z0)/uvs);const m=new THREE.Mesh(g,mat);m.receiveShadow=true;scene.add(m);return m}
 function buildGround(){
  groundMat=new THREE.MeshStandardMaterial({map:asphaltTex(),roughness:.92,metalness:0});
- const rx0=8*BS*T,rx1=9*BS*T,WT=W*T,HT=H*T;
+ const rx0=RIVER*BS*T,rx1=(RIVER+1)*BS*T,WT=W*T,HT=H*T;
  planeXZ(0,rx0,0,HT,0,groundMat,96);planeXZ(rx1,WT,0,HT,0,groundMat,96);
- // the river, its stone embankments and the two bridge decks
+ // the river, its stone embankments and the bridge decks
  G3water=new THREE.MeshStandardMaterial({color:'#24425a',roughness:.08,metalness:.35});
  planeXZ(rx0,rx1,-200,HT+200,-9,G3water,96);
  const st=stoneMat();
  for(const x of [rx0,rx1]){const m=new THREE.Mesh(new THREE.BoxGeometry(6,10,HT),st);m.position.set(x,-4,HT/2);m.receiveShadow=true;scene.add(m)}
- for(const bj of [2,6]){const z0=bj*BS*T,z1=z0+64;planeXZ(rx0,rx1,z0,z1,0,groundMat,96);
+ for(const bj of BRIDGES){const z0=bj*BS*T,z1=z0+64;planeXZ(rx0,rx1,z0,z1,0,groundMat,96);
   const m=new THREE.Mesh(new THREE.BoxGeometry(rx1-rx0,6,70),st);m.position.set((rx0+rx1)/2,-3.05,(z0+z1)/2);m.castShadow=true;scene.add(m)}
  // raised sidewalks and park lawns (one draw call each)
  const sw=[],pk=[];for(let ty=0;ty<H;ty++)for(let tx=0;tx<W;tx++){const t=tile[ty*W+tx];if(t===1)sw.push(tx,ty);else if(t===3)pk.push(tx,ty)}

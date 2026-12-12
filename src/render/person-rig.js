@@ -42,6 +42,7 @@ function animPerson(g,x,z,dt,state,aim,who){
  const stride=10+sp*.16;u.ph=(u.ph+sp*dt*Math.PI*2/stride)%(Math.PI*2);
  const a=sat(sp/11),r=sat((sp-22)/16),p=u.ph,idle=1-a;
  // falling down, lying, getting back up: render/ragdoll.js poses the whole body
+ if(state==='crawl'){if(u.blob)u.blob.visible=false;if(u.gun)u.gun.visible=false;rdCrawl(g,dt,who);return}
  const down=state==='down'||state==='dead';
  if(down||(u.rd&&state!=='dying')){if(u.blob)u.blob.visible=false;if(u.gun)u.gun.visible=false;rdBody(g,dt,down,who);if(u.blob&&!u.rd)u.blob.visible=true;return}
  if(u.blob)u.blob.visible=true;g.rotation.x=0;g.rotation.z=0;g.position.y=groundY(x,z);

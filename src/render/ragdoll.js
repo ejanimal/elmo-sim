@@ -98,3 +98,19 @@ function rdBody(g,dt,fallen,who){
  g.position.y=groundY(g.position.x,g.position.z)+Math.sin(rd.th)*1.15;
  rdOrient(g,rd,who,rd.th);
  if(!fallen&&rd.th<=0){u.rd=null;g.rotation.x=0;g.rotation.z=0}}
+
+/* Shot in the leg: they go down (the fall above), then drag themselves along on their elbows, chest up a little,
+ head up, legs trailing. The simulation moves them (sim/peds.js 'crawl'); the arms cycle faster while moving. */
+function rdEase(bone,x,y,z,k){const r=bone.rotation;r.x+=(x-r.x)*k;r.y+=(y-r.y)*k;r.z+=(z-r.z)*k}
+function rdCrawl(g,dt,who){
+ const u=g.userData,B=u.B,down=(who.crawlT||0)>=1.8&&u.rd&&u.rd.th>=RD_FLAT-.03;
+ if(!down){rdBody(g,dt,true,who);return}                       // still falling
+ const rd=u.rd;rd.a=who.a;
+ u.cph=(u.cph||0)+dt*(u.sp>.5?3:.7);const ph=u.cph,sL=Math.sin(ph),sR=-sL,k=Math.min(1,dt*7);
+ rdEase(B.spine,0,0,.16,k);rdEase(B.chest,0,.12*sL,.1,k);rdEase(B.neck,0,0,.3,k);rdEase(B.head,0,0,.25,k);
+ rdEase(B.uaL,.4,0,2.05+.5*sL,k);rdEase(B.faL,0,0,.6-.45*sL,k);rdEase(B.uaR,-.4,0,2.05+.5*sR,k);rdEase(B.faR,0,0,.6-.45*sR,k);
+ rdEase(B.thL,0,0,-.05+.12*Math.max(0,sR),k);rdEase(B.shL,0,0,-.1-.55*Math.max(0,sR),k);rdEase(B.ftL,0,0,-.9,k);
+ rdEase(B.thR,0,0,.02,k);rdEase(B.shR,0,0,-.15,k);rdEase(B.ftR,0,0,-.9,k);   // the shot leg drags straight
+ B.root.position.set(0,6.55,0);B.root.rotation.set(0,0,0);
+ g.position.y=groundY(g.position.x,g.position.z)+1.25;
+ rdOrient(g,rd,who,RD_FLAT*.95)}

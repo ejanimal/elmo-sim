@@ -29,7 +29,7 @@ function syncPeds(dt){
  for(const [id,m] of pedMesh)if(!seen.has(id)){scene.remove(m);pedMesh.delete(id)}
  const sf=new Set();
  for(const o of copsOnFoot){sf.add(o);let m=footMesh.get(o);if(!m){m=buildPerson(COPS[footMesh.size%COPS.length],SKIN[(footMesh.size*3+1)%SKIN.length],1);scene.add(m);footMesh.set(o,m)}
-  m.rotation.y=-o.a;animPerson(m,o.x,o.y,dt,o.hp<=0?(o.dyT>0?'dying':'dead'):o.stun>0?'down':'walk',false,o)}
+  m.rotation.y=-o.a;animPerson(m,o.x,o.y,dt,o.hp<=0?(o.dyT>0?'dying':'dead'):o.crawl?'crawl':o.stun>0?'down':'walk',false,o)}
  for(const [o,m] of footMesh)if(!sf.has(o)){scene.remove(m);footMesh.delete(o)}
  // Rook uses the people-v2 model (render/person-v2.js); the jacket's plaid takes the outfit colour (T key)
  if(!plyr||plyrOutfit!==P.outfit){
@@ -48,8 +48,19 @@ function animRook(dt){const u=plyr.userData;
  const mode=P.hp<=0?'fall':u.vs>30?'run':u.vs>2?'walk':'idle';
  plyr.position.set(P.x,groundY(P.x,P.y),P.y);plyr.rotation.y=-P.a;plyr.updateMatrixWorld();
  rookLook.set(aimX,groundY(aimX,aimZ)+10,aimZ);
- const aim=(mouse.down||keys.j)&&!P.car;animPerson2(plyr,dt,mode,rookLook,u.vs,aim);
- if(aim&&P.kick>0){const B=u.B,k=P.kick*P.kick*Math.min(1,GUNS[P.gun].kick/4);B.uaR.rotation.z+=.35*k;B.faR.rotation.z+=.3*k;B.chest.rotation.z+=.08*k}}
+ const held=(mouse.down||keys.j)&&!P.car,fists=GUNS[P.gun].melee;
+ animPerson2(plyr,dt,mode,rookLook,u.vs,held&&!fists);
+ if(held&&!fists&&P.kick>0){const B=u.B,k=P.kick*P.kick*Math.min(1,GUNS[P.gun].kick/4);B.uaR.rotation.z+=.35*k;B.faR.rotation.z+=.3*k;B.chest.rotation.z+=.08*k}
+ if(fists&&!P.car&&P.hp>0&&(held||P.fire>-1.2))rookFists(u.B)}
+// Fists up while fighting (and for a second after the last punch); a punch shoots one arm straight out
+// and turns the shoulders into it, left and right in turn.
+function rookFists(B){
+ B.uaR.rotation.set(-.2,0,.8);B.faR.rotation.set(0,0,1.95);B.haR.rotation.set(0,0,.3);
+ B.uaL.rotation.set(.2,0,.9);B.faL.rotation.set(0,0,2);B.haL.rotation.set(0,0,.3);
+ if(P.punchT<=0)return;
+ const k=Math.sin(Math.PI*(1-P.punchT/.3)),R=P.punchSide===1,ua=R?B.uaR:B.uaL,fa=R?B.faR:B.faL;
+ ua.rotation.z+=(1.5-ua.rotation.z)*k;ua.rotation.x*=1-k;fa.rotation.z+=(.08-fa.rotation.z)*k;
+ B.chest.rotation.y+=(R?.38:-.38)*k}
 
 /* ---------- particles, bolts, stains, rain ---------- */
 const NP=400,pGeo=new THREE.BufferGeometry(),pPos=new Float32Array(NP*3),pCol=new Float32Array(NP*3),colCache={};
@@ -70,7 +81,18 @@ const splatTex=(()=>{const c=cvs(128,128),g=c.getContext('2d'),R=rng(77);g.fillS
  const t=new THREE.CanvasTexture(c);return t})();
 const decGeo=new THREE.PlaneGeometry(2.4,2.4).rotateX(-Math.PI/2);
 for(let i=0;i<150;i++){const m=new THREE.Mesh(decGeo,new THREE.MeshBasicMaterial({color:'#3a070c',alphaMap:splatTex,transparent:true,opacity:.75,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));m.position.y=.25;m.visible=false;scene.add(m);decMesh.push(m)}
-function syncDecals(){for(let i=0;i<decMesh.length;i++){const m=decMesh[i],d=decals[decals.length-1-i];if(d){m.visible=true;m.position.x=d.x;m.position.z=d.y;m.position.y=groundY(d.x,d.y)+.25;m.scale.setScalar(d.r);m.rotation.y=d.rot||0;m.material.opacity=clamp(d.t/30,0,.8)}else m.visible=false}}
+function syncDecals(){for(let i=0;i<decMesh.length;i++){const m=decMesh[i],d=decals[decals.length-1-i];if(d){m.visible=true;m.position.x=d.x;m.position.z=d.y;m.position.y=groundY(d.x,d.y)+.25;m.scale.set(d.r*(d.sx||1),1,d.r);m.rotation.y=-(d.rot||0);m.material.opacity=clamp(d.t/30,0,.8)}else m.visible=false}}
+// Pools under bodies: a smooth puddle, wet and shiny while fresh (they catch street light), darker and dull as they dry.
+const poolTex=(()=>{const c=cvs(128,128),g=c.getContext('2d'),R=rng(91);g.fillStyle='#fff';
+ for(let i=0;i<9;i++){const a=R()*6.28,d=R()*22,r=22+R()*16;g.beginPath();g.ellipse(64+Math.cos(a)*d,64+Math.sin(a)*d,r,r*(.6+R()*.4),R()*3,0,6.3);g.fill()}
+ const t=new THREE.CanvasTexture(c);return t})();
+const poolMesh=[],POOL_FRESH=new THREE.Color('#5c0611'),POOL_DRY=new THREE.Color('#240406');
+for(let i=0;i<24;i++){const m=new THREE.Mesh(decGeo,new THREE.MeshStandardMaterial({color:'#5c0611',alphaMap:poolTex,transparent:true,opacity:.92,roughness:.15,metalness:.1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3}));m.visible=false;scene.add(m);poolMesh.push(m)}
+function syncPools(){for(let i=0;i<poolMesh.length;i++){const m=poolMesh[i],q=pools[pools.length-1-i];m.visible=!!q;if(!q)continue;
+ const dry=clamp(q.age/90,0,1);m.position.set(q.x,groundY(q.x,q.y)+.27,q.y);m.scale.set(q.r*.6,1,q.r*.5);m.rotation.y=q.rot;
+ m.material.color.copy(POOL_FRESH).lerp(POOL_DRY,dry);m.material.roughness=.15+dry*.6;m.material.opacity=.92*clamp((120-q.age)/20,0,1)}}
+// A red dot on the body part the mouse is over (where the next bullet will go)
+const aimDot=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:'#ff3040',transparent:true,depthTest:false,blending:THREE.AdditiveBlending}));aimDot.scale.setScalar(2.2);aimDot.visible=false;scene.add(aimDot);
 // Bullets: a bright streak from where the bullet was at the start of the step to where it is now.
 const NBU=64,buGeo=new THREE.BufferGeometry(),buPos=new Float32Array(NBU*6);buGeo.setAttribute('position',new THREE.BufferAttribute(buPos,3));
 const buLines=new THREE.LineSegments(buGeo,new THREE.LineBasicMaterial({color:'#ffe2a0',transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));buLines.frustumCulled=false;scene.add(buLines);
@@ -123,7 +145,7 @@ function syncLabels(){let k=0;const list=peds.filter(p=>p.says&&p.state!=='dead'
  for(const p of list){if(k>=labs.length)break;tv.set(p.x,17,p.y).project(camera);if(tv.z>1||Math.abs(tv.x)>1.1||Math.abs(tv.y)>1.1)continue;const d=labs[k++];d.hidden=false;d.textContent=p.says;d.style.left=((tv.x*.5+.5)*VW)+'px';d.style.top=((-tv.y*.5+.5)*VH)+'px'}
  for(;k<labs.length;k++)labs[k].hidden=true}
 function syncAll(dt){
- const n=NIGHT(S.hour);syncCars(dt,n);syncPeds(dt);syncParts();syncBolts();syncBullets();syncDebris();syncFlash();syncShop();syncDecals();syncRain(dt);syncMarker();if(PERF.frame%2===0)syncLabels();
+ const n=NIGHT(S.hour);syncCars(dt,n);syncPeds(dt);syncParts();syncBolts();syncBullets();syncDebris();syncFlash();syncShop();syncDecals();syncPools();syncRain(dt);syncMarker();if(PERF.frame%2===0)syncLabels();
  selfL.position.set(P.x,16,P.y);selfL.intensity=(P.car?0:n*.9)+(P.flash>0?2.6:P.gun==='stun'&&P.fire>.1?1.6:0);
- aimRing.visible=!P.car&&!S.paused;aimRing.position.set(aimX,groundY(aimX,aimZ)+.4,aimZ);
+ aimRing.visible=!P.car&&!S.paused;aimDot.visible=aimRing.visible&&aimH>=0&&!GUNS[P.gun].melee;if(aimDot.visible)aimDot.position.set(aimX,groundY(aimX,aimZ)+aimH,aimZ);aimRing.position.set(aimX,groundY(aimX,aimZ)+.4,aimZ);
  updateCity(dt,n)}

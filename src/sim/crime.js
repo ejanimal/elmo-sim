@@ -4,9 +4,9 @@ function crime(sev,x,y,victim){
  const k=bk(x,y);S.heat[k]=Math.min(10,(S.heat[k]||0)+sev*.6);
  markSave();
  // social web: friends of the victim remember
- if(victim&&victim.friend){const f=pedById(victim.friend);if(f&&f.state!=='dead'&&f.state!=='dying'&&f.state!=='down'){f.state='flee';f.t=0;f.threat={x:P.x,y:P.y};say_(f,'Hey! That was my friend!')}}
+ if(victim&&victim.friend){const f=pedById(victim.friend);if(f&&f.state!=='dead'&&f.state!=='dying'&&f.state!=='down'&&f.state!=='crawl'){f.state='flee';f.t=0;f.threat={x:P.x,y:P.y};say_(f,'Hey! That was my friend!')}}
  // witnesses
- for(const p of peds)if(p!==victim&&p.state!=='dead'&&p.state!=='dying'&&p.state!=='down'&&Math.hypot(p.x-x,p.y-y)<150&&p.state!=='flee'){p.state='flee';p.t=0;p.threat={x,y};if(Math.random()<.4)say_(p,pick(['Somebody call the cops!','Did you see that?!','He is crazy!']))}
+ for(const p of peds)if(p!==victim&&p.state!=='dead'&&p.state!=='dying'&&p.state!=='down'&&p.state!=='crawl'&&Math.hypot(p.x-x,p.y-y)<150&&p.state!=='flee'){p.state='flee';p.t=0;p.threat={x,y};if(Math.random()<.4)say_(p,pick(['Somebody call the cops!','Did you see that?!','He is crazy!']))}
  if(sev>=1.4)S.stunHeat=Math.min(5,S.stunHeat+sev*.3);
 }
 function reportCrime(){S.reports.push({x:P.x,y:P.y,car:P.car?P.car.id:0,out:P.outfit,t:5});}

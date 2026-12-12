@@ -20,7 +20,7 @@ function updatePlayer(dt){
   if(P.car)exitCar();else if(best)enterCar(best)}
  if(pressed.f&&!P.car){for(const p of peds)if(p.state==='down'&&dist(p,P)<22){p.hp=Math.max(p.hp,20);p.state='walk';p.shot=false;p.know=0;say_(p,'Thanks, mister.');const k=bk(p.x,p.y);S.heat[k]=Math.max(0,(S.heat[k]||0)-1.2);markSave();toast('HELPED +RESPECT','#35e0c2');break}}
  if(pressed.r)startReload();
- for(const id of GUN_IDS)if(pressed[GUNS[id].key])selectGun(id);          // 1-5 pick a gun you own
+ for(const id of GUN_IDS)if(pressed[GUNS[id].key])selectGun(id);          // 1 fists, 2 stun blaster, 3-6 guns you own
  if(pressed.b&&nearShop()){S.shop=true;keys.j=false;mouse.down=false}     // the gun shop menu (ui/shop.js); the game waits
  if(pressed.y){S.weather=S.weather==='clear'?'rain':'clear';S.wt=rnd(90,160)}
  if(pressed.t&&!P.car){P.outfit=(P.outfit+1)%OUTFITS.length;toast('NEW JACKET','#8fb4ff')}

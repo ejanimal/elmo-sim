@@ -52,10 +52,11 @@ function building(ch,x0,z0,x1,z1,h,st,ext,o){
   if(BR()<.6){const bx=x0+6+BR()*(w-26),bz=z0+6+BR()*(d-24);ta.box(bx,h,bz,bx+14,h+11,bz+12,'#8a8680')}
   if(BR()<.7){const bx=x0+4+BR()*(w-14),bz=z0+4+BR()*(d-12);ta.box(bx,h,bz,bx+7,h+4,bz+6,'#a8a8a4')}}}
 function splitRow(L){const out=[];let s=0;while(L-s>=80){const w=[40,48,56,64,72,80][BR()*6|0];out.push(w);s+=w}if(L-s>0){if(L-s<40&&out.length)out[out.length-1]+=L-s;else out.push(L-s)}return out}
-function districtOf(b){const {bi,bj}=b;if(Math.hypot(bi-5.5,bj-5)<2.6)return'mid';if(bj>=9&&bi<=3)return'fin';if(bi>=9)return'queens';if(bj>=8)return'bk';if(bj<=1)return'bronx';return'man'}
+function districtOf(b){const {bi,bj}=b;if(Math.hypot(bi-5.5,bj-5)<2.6)return'mid';if(bi>RIVER)return'queens';if(bj>=12)return'bk';if(bj>=9&&bi<=3)return'fin';if(bj<=1)return'bronx';return'man'}
 function walkup(dist){const r=BR(),p=a=>a[BR()*a.length|0];
  if(dist==='bk')return[3+(r*3|0),p([3,3,1,0,2])];if(dist==='queens')return[2+(r*3|0),p([0,1,2,6])];if(dist==='bronx')return[5+(r*3|0),p([0,1,2,5])];return[4+(r*5|0),p([0,1,2,3,4,5,6])]}
-function rowOfBuildings(ch,dist,x0,z0,L,north){let x=x0;const zA=north?z0:z0+L/2,zB=north?z0+L/2:z0+L,ws=splitRow(L);
+// alley: the block has an alley one tile wide just south of the middle (core/world.js), so the south row is shallower
+function rowOfBuildings(ch,dist,x0,z0,L,north,alley){let x=x0;const zA=north?z0:z0+L/2+(alley?T:0),zB=north?z0+L/2:z0+L,ws=splitRow(L);
  ws.forEach((w,i)=>{let [fl,st]=walkup(dist);if(dist==='man'&&BR()<.15){fl=10+(BR()*8|0);st=[4,5,9,6][BR()*4|0]}
   const h=STORE+fl*FH+3,brick=FAC[st].k==='brick'||FAC[st].k==='brown';
   building(ch,x,zA,x+w,zB,h,st,{n:north,s:!north,w:i===0,e:i===ws.length-1},{shops:dist!=='queens'||BR()<.5,shopV:BR()*8|0,mix:BR()<.5,awn:BR()<.4?AWN[BR()*AWN.length|0]:null,fire:brick&&fl<=9&&BR()<.75,tank:fl<=12&&BR()<.55,ac:true});
@@ -82,12 +83,12 @@ let TSQ=null;
 function tsBlock(ch,x0,z0,L){TSQ={x0,z0,L};building(ch,x0,z0,x0+L,z0+L,STORE+5*FH+3,8,{n:1,s:1,e:1,w:1},{shops:true,shopV:3,mix:true});
  building(ch,x0+30,z0+30,x0+L/2-6,z0+L-30,440,8,{n:1,s:1,e:1,w:1},{base:STORE+5*FH+3});building(ch,x0+L/2+6,z0+40,x0+L-30,z0+L-40,330,7,{n:1,s:1,e:1,w:1},{base:STORE+5*FH+3})}
 const LM={};
-for(const [bi,bj,k] of [[6,4,'esb'],[6,6,'chrysler'],[2,10,'wtc'],[7,3,'woolworth'],[5,3,'round'],[3,6,'round']]){const b=blocks[bj*BW+bi];if(b&&b.kind==='bld')LM[bj*BW+bi]=k}
+for(const [bi,bj,k] of LANDMARKS){const b=blocks[bj*BW+bi];if(b&&b.kind==='bld')LM[bj*BW+bi]=k}
 function buildCity(){makeMats();
  for(const b of blocks){if(b.kind==='water'||b.kind==='park'||b.kind==='plaza')continue;
   const ch=chunkOf(b.bi,b.bj),x0=(b.bi*BS+3)*T,z0=(b.bj*BS+3)*T,L=(BS-4)*T,dist=districtOf(b);
   if(b.kind==='ts'){tsBlock(ch,x0,z0,L);continue}
   const lm=LM[b.bj*BW+b.bi];if(lm){landmark(ch,lm,x0,z0,L);continue}
-  if((dist==='mid'&&BR()<.75)||(dist==='fin'&&BR()<.55)||(dist==='man'&&BR()<.08))towerBlock(ch,x0,z0,L,dist);
-  else{rowOfBuildings(ch,dist,x0,z0,L,true);rowOfBuildings(ch,dist,x0,z0,L,false)}}
+  if(!b.alley&&((dist==='mid'&&BR()<.75)||(dist==='fin'&&BR()<.55)||(dist==='man'&&BR()<.08)))towerBlock(ch,x0,z0,L,dist);
+  else{rowOfBuildings(ch,dist,x0,z0,L,true,b.alley);rowOfBuildings(ch,dist,x0,z0,L,false,b.alley)}}
  for(const a of BUCK.values()){const k=a.key;a.mesh(k==='trim'?trimMat:k==='roof'?roofMat2:k==='shop'?shopMat:FMAT[+k.slice(1)])}}

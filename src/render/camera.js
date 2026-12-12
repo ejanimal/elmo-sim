@@ -9,7 +9,22 @@ cv.addEventListener('wheel',e=>{camZoom=clamp(camZoom*(1+Math.sign(e.deltaY)*.08
 
 function updateAim(){
  ndc.set((mouse.x/VW)*2-1,-(mouse.y/VH)*2+1);ray.setFromCamera(ndc,camera);
- if(ray.ray.intersectPlane(aimPlane,aimHit)){aimX=aimHit.x;aimZ=aimHit.z;aimA=Math.atan2(aimZ-P.y,aimX-P.x)}}
+ if(ray.ray.intersectPlane(aimPlane,aimHit)){aimX=aimHit.x;aimZ=aimHit.z}
+ aimAtBody();aimA=Math.atan2(aimZ-P.y,aimX-P.x)}
+// When the mouse is over a person, aim at that exact spot on them (aimH: its height above the ground), so you
+// pick the head, chest, an arm or the legs. Standing bodies are upright cylinders; bodies on the ground are flat
+// strips from the feet the way they fell (see bodyHit in sim/weapons.js).
+function aimAtBody(){
+ aimH=-1;if(P.car)return;let best=1e9;const o=ray.ray.origin,d=ray.ray.direction;
+ const test=p=>{if(Math.abs(p.x-P.x)>450||Math.abs(p.y-P.y)>450)return;const gy=groundY(p.x,p.y);
+  if(lying(p)){if(d.y>-1e-3)return;const t=(gy+1.5-o.y)/d.y;if(t<=0||t>=best)return;
+   const hx=o.x+d.x*t,hz=o.z+d.z*t,la=p.hitA===undefined?p.a+Math.PI:p.hitA,ex=Math.cos(la),ey=Math.sin(la);
+   const along=clamp((hx-p.x)*ex+(hz-p.y)*ey,0,12.5),qx=hx-p.x-ex*along,qz=hz-p.y-ey*along;
+   if(qx*qx+qz*qz<9){best=t;aimX=hx;aimZ=hz;aimH=1.5}return}
+  const fx=o.x-p.x,fz=o.z-p.y,qa=d.x*d.x+d.z*d.z,qb=2*(fx*d.x+fz*d.z),qc=fx*fx+fz*fz-2.8*2.8,disc=qb*qb-4*qa*qc;if(disc<0||qa<1e-6)return;
+  const t=(-qb-Math.sqrt(disc))/(2*qa);if(t<=0||t>=best)return;const h=o.y+d.y*t-gy;if(h<0||h>13)return;
+  best=t;aimX=o.x+d.x*t;aimZ=o.z+d.z*t;aimH=h};
+ for(const p of peds)test(p);for(const c of copsOnFoot)test(c)}
 function updateCamera(dt){
  const car=P.car,tx=car?car.x:P.x,tz=car?car.y:P.y,h=(car?8:11)+groundY(tx,tz);
  if(S.paused)camYaw+=dt*.12;

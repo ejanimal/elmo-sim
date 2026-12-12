@@ -13,8 +13,8 @@ function hud(dt){
  shopUI()}
 // The weapon bar: name and rounds (loaded / spare); the bar fills as you reload, or shows the magazine.
 function weaponHud(){const g=GUNS[P.gun],m=P.arms[P.gun],bar=$('hv').firstElementChild;let w,txt;
- if(P.gun==='stun'){w=1-Math.max(0,P.fire)/g.rate;txt='∞'}
+ if(!g.mag){w=1-Math.max(0,P.fire)/g.rate;txt=g.melee?'':'∞'}
  else if(P.reloadT>0){w=1-P.reloadT/g.reload;txt='RELOADING'}
  else{w=m.mag/g.mag;txt=m.mag+' / '+m.res}
- bar.style.width=clamp(w*100,0,100)+'%';bar.style.background=P.gun==='stun'?'':'#ffb547';
+ bar.style.width=clamp(w*100,0,100)+'%';bar.style.background=g.mag?'#ffb547':'';
  if($('wn').textContent!==g.name)$('wn').textContent=g.name;if($('ammo').textContent!==txt)$('ammo').textContent=txt}

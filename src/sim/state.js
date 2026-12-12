@@ -8,9 +8,11 @@ const S={hour:16.4,weather:'clear',wt:rnd(120,200),rain:0,cash:0,time:0,paused:t
  msgs:[],msgT:0,toastT:0,
  shop:false};                  // shop: the gun shop menu is open (the game waits)
 const P={x:START.x,y:START.y,a:0,hp:100,car:null,fire:0,outfit:0,
- gun:'stun',arms:{},             // arms: guns bought at the gun shop, {id:{mag, res}} (rounds loaded, rounds spare)
- reloadT:0,bloom:0,flash:0,kick:0,trig:false};   // bloom: extra spread from firing fast; kick: recoil for the arm pose
+ gun:'fists',arms:{},             // arms: guns bought at the gun shop, {id:{mag, res}} (rounds loaded, rounds spare)
+ reloadT:0,bloom:0,flash:0,kick:0,trig:false,   // bloom: extra spread from firing fast; kick: recoil for the arm pose
+ punchT:0,punchSide:0};          // punchT: a punch is being thrown (for the arm animation); punchSide: 1 right, 0 left
 let aimA=0,aimX=0,aimZ=0;       // where the mouse points on the ground (set by updateAim in render/camera.js)
+let aimH=-1;                    // height of the body part under the mouse, or -1 when the mouse is not over anyone
 // The player's shirt colors; T cycles through them.
 const OUTFITS=['#4a3a30','#2f3b4a','#5a2f2f','#3f4a36'];
 
