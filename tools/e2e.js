@@ -121,10 +121,12 @@ async function pictureVariety() {
   await scenario('a body, the ambulance crew and the stretcher', async () => {
     await game(() => {
       const g = window.__game, P = g.P;
-      const p = g.mkPed(P.x + 25, P.y); g.peds.push(p); g.peds.push(g.mkPed(P.x + 150, P.y));
+      const p = g.mkPed(P.x + 25, P.y); g.peds.push(p);
       g.hurtPed(p, 999, P, { a: 0, f: 2, zone: 'head' });
       for (let i = 0; i < 60 * 8; i++) g.stepOnce(1 / 60);
-      const call = g.emsCalls[g.emsCalls.length - 1]; if (call) call.t = 0;
+      // who reports a body is a rule tested in Node (bodies-gangs.test.js); here the point is drawing the crew
+      const b = g.corpses.find(c => c.ref === p); if (b) g.reportBody(b);
+      const call = g.emsCalls.find(c => c.body === b); if (call) call.t = 0;
       window.__call = call;
     });
     expect(await game(() => !!window.__call), 'the body was reported');
