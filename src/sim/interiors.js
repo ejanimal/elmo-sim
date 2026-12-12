@@ -1,0 +1,93 @@
+/* ======== buildings you can walk into: the gun shop, a bodega, a diner and an apartment lobby ========
+ Each room is built far off the map (render/interiors.js draws it there, at ROOM.ox/oy). While you are inside,
+ P.x/P.y stay on the pavement at the street door, so traffic, people and the police carry on around that spot,
+ and P.ix/P.iy is where you stand in the room. here() gives whichever of the two you are really at.
+ Room coordinates: x across the room, y from the back wall (0) to the street wall (d), where the door is. */
+const ROOM_GAP=400,ROOM_FAR=-6000;
+const ROOMS=(()=>{
+ const taken=[SHOP];
+ const front=(tx,ty)=>{const t=findFree(tx,ty,[1]),f=storefront(Math.floor(t.x/T),Math.floor(t.y/T),taken);taken.push(f);return f};
+ // solid: furniture you can't walk through [x0, y0, x1, y1, height, kind]; spots: places where E does something
+ const list=[
+  {kind:'gun',name:'IRONSIDE ARMS',door:SHOP,w:110,d:80,
+   solid:[[18,26,92,33,7,'counter'],[0,0,110,8,18,'rack']],
+   clerk:{x:55,y:17,look:7,line:'What can I get you?'},
+   spots:[{x:55,y:40,r:16,act:'shop',hint:'GUN COUNTER'}]},
+  {kind:'bodega',name:'BODEGA',door:front(2*BS+1,BS+6),w:100,d:90,
+   solid:[[54,22,94,29,7,'counter'],[10,38,40,46,11,'shelf'],[10,58,40,66,11,'shelf'],[0,0,46,7,15,'shelf'],[94,30,100,80,14,'fridge']],
+   clerk:{x:74,y:13,look:12,line:'Hey papi, what you need?'},
+   spots:[{x:74,y:37,r:15,act:'snack',hint:'SANDWICH  $5'}]},
+  {kind:'diner',name:'STARLITE DINER',door:front(3*BS+6,2*BS+1),w:130,d:80,
+   solid:[[16,20,114,27,7,'counter'],[6,46,24,62,6,'booth'],[34,46,52,62,6,'booth'],[78,46,96,62,6,'booth'],[106,46,124,62,6,'booth']],
+   clerk:{x:65,y:12,look:21,line:'Sit anywhere, hon.'},
+   spots:[{x:65,y:34,r:16,act:'meal',hint:'BLUE PLATE SPECIAL  $12'}]},
+  {kind:'lobby',name:'THE ALDEN',door:front(BS+6,2*BS+6),w:90,d:100,
+   solid:[[8,44,16,74,6,'couch'],[54,30,82,37,8,'desk'],[0,0,90,4,30,'elevator']],
+   clerk:{x:68,y:22,look:3,line:'Evening, Mr. Rook.'},
+   spots:[{x:24,y:59,r:14,act:'rest',hint:'REST A FEW HOURS'}]}];
+ list.forEach((R,i)=>{R.ox=ROOM_FAR-i*ROOM_GAP;R.oy=ROOM_FAR;R.id=i;R.robT=0;R.robbedAt=-1e9;
+  R.clerk.x+=R.ox;R.clerk.y+=R.oy;R.clerk.a=Math.PI/2;R.clerk.id=900000+i;R.clerk.hp=100;
+  for(const s of R.spots){s.x+=R.ox;s.y+=R.oy}
+  R.exit={x:R.ox+R.w/2,y:R.oy+R.d-6}});
+ return list})();
+function here(){return P.inside?{x:P.ix,y:P.iy}:P}
+function roomBlocked(R,x,y,r){
+ if(x<R.ox+r||x>R.ox+R.w-r||y<R.oy+r||y>R.oy+R.d-r)return true;
+ for(const b of R.solid)if(x>R.ox+b[0]-r&&x<R.ox+b[2]+r&&y>R.oy+b[1]-r&&y<R.oy+b[3]+r)return true;
+ return Math.hypot(x-R.clerk.x,y-R.clerk.y)<r+3}
+function doorNear(){if(P.car||P.inside)return null;let best=null,bd=20;for(const R of ROOMS){const d=Math.hypot(P.x-R.door.x,P.y-R.door.y);if(d<bd){bd=d;best=R}}return best}
+function clerkSay(R,t){const c=R.clerk;c.says=t;c.sayT=3;speakLine(R.kind==='diner'?'Waitress':R.kind==='lobby'?'Doorman':'Clerk',t,c.look)}
+
+function enterRoom(R){P.inside=R;P.ix=R.exit.x;P.iy=R.exit.y-6;P.a=-Math.PI/2;S.robNag=0;
+ keys.j=false;mouse.down=false;
+ clerkSay(R,R.clerk.line)}
+function leaveRoom(){const R=P.inside;if(!R)return;P.inside=null;
+ P.x=R.door.x+Math.cos(R.door.a)*8;P.y=R.door.y+Math.sin(R.door.a)*8;P.a=R.door.a;R.robT=0}
+
+// One step while inside: walk around the room, use the counter, rob the till.
+function updateInside(dt){const R=P.inside;
+ const sp=keys.Shift?34:16,fx=Math.cos(camYaw),fz=Math.sin(camYaw);let ix=0,iz=0;
+ if(keys.w||keys.ArrowUp){ix+=fx;iz+=fz}if(keys.s||keys.ArrowDown){ix-=fx;iz-=fz}
+ if(keys.d||keys.ArrowRight){ix-=fz;iz+=fx}if(keys.a||keys.ArrowLeft){ix+=fz;iz-=fx}
+ const l=Math.hypot(ix,iz)||1;ix=ix/l*sp;iz=iz/l*sp;
+ const nx=P.ix+ix*dt;if(!roomBlocked(R,nx,P.iy,4))P.ix=nx;const ny=P.iy+iz*dt;if(!roomBlocked(R,P.ix,ny,4))P.iy=ny;
+ const aiming=mouse.down||keys.j;
+ if(aiming)P.a=aimA;else if(ix||iz){const ta=Math.atan2(iz,ix);P.a+=angDiff(P.a,ta)*Math.min(1,dt*14)}
+ const c=R.clerk;if(c.sayT>0){c.sayT-=dt;if(c.sayT<=0)c.says=null}
+ // what E does here, shown as a hint
+ const spot=R.spots.find(s=>Math.hypot(P.ix-s.x,P.iy-s.y)<s.r);
+ const atExit=Math.hypot(P.ix-R.exit.x,P.iy-R.exit.y)<14;
+ S.hint=atExit?'<kbd>E</kbd> LEAVE':spot?'<kbd>E</kbd> '+spot.hint:'';
+ robTill(R,dt,aiming);                            // (may replace the hint with the robbery's progress)
+ if(!pressed.e)return;
+ delete pressed.e;                                // so the same press doesn't also take a car outside
+ if(atExit){leaveRoom();return}
+ if(spot)useSpot(R,spot)}
+function useSpot(R,s){
+ if(s.act==='shop'){S.shop=true;keys.j=false;mouse.down=false;return}
+ if(s.act==='snack'||s.act==='meal'){const cost=s.act==='snack'?5:12,heal=s.act==='snack'?30:100;
+  if(P.hp>=100){clerkSay(R,R.kind==='diner'?'You look fed to me, sugar.':'You good, you don\'t need nothing.');return}
+  if(S.cash<cost){clerkSay(R,'No money, no food. Sorry.');return}
+  S.cash-=cost;P.hp=Math.min(100,P.hp+heal);markSave();toast('+'+Math.round(heal)+' HEALTH','#35e0c2');
+  clerkSay(R,R.kind==='diner'?pick(['Coffee\'s on the house.','Enjoy, hon.']):pick(['There you go, my friend.','Five bucks. Enjoy.']));return}
+ if(s.act==='rest'){if(S.wanted>=1){clerkSay(R,'Not with the police outside, Mr. Rook.');return}
+  P.hp=100;S.hour=(S.hour+3)%24;toast('RESTED · 3 HOURS PASS','#8fb4ff');clerkSay(R,'Sleep well, Mr. Rook.')}}
+// Pointing a real gun at the clerk of the bodega or the diner for 3 seconds empties the till. That is armed
+// robbery: a serious crime and a wanted level, and the police know where you are until you leave.
+const ROB_TIME=3;
+function robTill(R,dt,aiming){
+ if(R.kind!=='bodega'&&R.kind!=='diner')return;
+ const g=GUNS[P.gun],c=R.clerk,dx=c.x-P.ix,dy=c.y-P.iy;
+ const pointing=aiming&&g.price&&Math.abs(angDiff(P.a,Math.atan2(dy,dx)))<.45&&Math.hypot(dx,dy)<95;
+ c.handsUp=pointing&&S.time-R.robbedAt>4;
+ if(!pointing){R.robT=Math.max(0,R.robT-dt*.5);return}
+ if(S.time-R.robbedAt<240){if(!c.says)clerkSay(R,'The register\'s empty! You already took it!');return}
+ if(R.robT===0)clerkSay(R,pick(['Whoa, whoa! Okay! Okay!','Don\'t shoot! Please!','Take it easy, man!']));
+ R.robT+=dt;S.hint='EMPTYING THE TILL '+Math.round(R.robT/ROB_TIME*100)+'%';
+ if(R.robT<ROB_TIME)return;
+ const take=R.kind==='diner'?ri(150,380):ri(110,300);
+ S.cash+=take;R.robT=0;R.robbedAt=S.time;markSave();toast('ROBBED +$'+take,'#ffb62e');
+ clerkSay(R,'Take it and get out!');
+ crime(3,R.door.x,R.door.y);addWanted(1.5,'STORE ROBBERY');S.robbing=S.time}
+// Inside, the police can't see you, unless you just robbed this place.
+function hiddenInside(){return!!P.inside&&!(S.robbing&&S.time-S.robbing<60&&P.inside.robbedAt===S.robbing)}

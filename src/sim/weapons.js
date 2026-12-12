@@ -25,15 +25,8 @@ const bullets=[],debris=[];   // debris: blood drops and spent brass, flying und
 const pools=[];               // blood pools under bodies: {x, y, r (now), grow (final r), age, rot}
 
 /* ----- the gun shop: a storefront on a sidewalk near where you start ----- */
-const SHOP=(()=>{
- const t0=findFree(2*BS+5,2*BS+1,[1]),tx=Math.floor(t0.x/T),ty=Math.floor(t0.y/T);
- // look for a sidewalk tile with a building behind it and street in front, closest to the start
- for(let r=0;r<12;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
-  const x=tx+dx,y=ty+dy;if(tileAt(x,y)!==1)continue;
-  for(let d=0;d<4;d++)if(tileAt(x+DX[d],y+DY[d])===2&&tileAt(x-DX[d],y-DY[d])!==2)
-   return{x:x*T+T/2,y:y*T+T/2,a:Math.atan2(-DY[d],-DX[d])}}   // a: the way the shop front faces (toward the street)
- return{x:t0.x,y:t0.y,a:0}})();
-function nearShop(){return!P.car&&Math.hypot(P.x-SHOP.x,P.y-SHOP.y)<34}
+const SHOP=(()=>{const t0=findFree(2*BS+5,2*BS+1,[1]);return storefront(Math.floor(t0.x/T),Math.floor(t0.y/T))})();
+function nearShop(){return P.inside?P.inside.kind==='gun':!P.car&&Math.hypot(P.x-SHOP.x,P.y-SHOP.y)<34}
 function buyGun(id){const g=GUNS[id];if(!g||!g.price)return;
  const have=P.arms[id];
  if(!have){if(S.cash<g.price){toast('NOT ENOUGH CASH','#e0243b');burst(140,.15,'square',.08,.5);return}

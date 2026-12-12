@@ -4,13 +4,21 @@ function mkCar(x,y,dir,kind){const taxi=kind==='ai'&&Math.random()<.22;
 function spawnCar(kind,minD,maxD){for(let i=0;i<40;i++){const [tx,ty]=pick(roads);const x=tx*T+T/2,y=ty*T+T/2,d=Math.hypot(x-P.x,y-P.y);if(d<minD||d>maxD)continue;
  const dirs=laneDirs(tx,ty).filter(dd=>tileAt(tx+DX[dd],ty+DY[dd])===0);if(!dirs.length)continue;
  if(cars.some(c=>Math.hypot(c.x-x,c.y-y)<48))continue;const c=mkCar(x,y,pick(dirs),kind);c.tile=ty*W+tx;cars.push(c);return c}return null}
+// Cars parked along the curb: lined up with the traffic, pulled over against the curb (13 units off the lane's
+// middle; passing traffic squeezes by, see the look-ahead in aiStep), away from the corners. Breaking into one counts as a car theft.
+function spawnParked(minD,maxD){for(let i=0;i<30;i++){const [tx,ty]=pick(roads),lx_=tx%BS,ly=ty%BS;
+  const vert=lx_<2&&ly>=3&&ly<=BS-2,horiz=ly<2&&lx_>=3&&lx_<=BS-2;if(!vert&&!horiz)continue;
+  const dir=laneDirs(tx,ty)[0],side=vert?(lx_===0?2:0):(ly===0?3:1);if(tileAt(tx+DX[side],ty+DY[side])!==1)continue;
+  const x=tx*T+T/2+DX[side]*13,y=ty*T+T/2+DY[side]*13,d=Math.hypot(x-P.x,y-P.y);if(d<minD||d>maxD)continue;
+  if(cars.some(c=>Math.hypot(c.x-x,c.y-y)<30))continue;
+  const c=mkCar(x,y,dir,'parked');c.parked=true;c.street=true;c.v=0;cars.push(c);return c}return null}
 function decide(c,tx,ty){const cand=[],ld=laneDirs(tx,ty),ahead=d=>tileAt(tx+DX[d],ty+DY[d])===0;
  if(ld.includes(c.dir)&&ahead(c.dir))cand.push(c.dir);
  for(const t of [(c.dir+1)%4,(c.dir+3)%4])if(ld.includes(t)&&ahead(t))cand.push(t);
  if(!cand.length)return(c.dir+2)%4;
  if(c.kind==='cop'&&c.tgt&&(c.mode==='chase'||c.mode==='respond')){let best=cand[0],bd=1e9;for(const d of cand){const dd=Math.hypot(tx+DX[d]-c.tgt.x/T,ty+DY[d]-c.tgt.y/T);if(dd<bd){bd=dd;best=d}}return best}
  if(cand.includes(c.dir)&&Math.random()<.55)return c.dir;return pick(cand)}
-function copSees(c){const d=dist(c,P);if(d>300)return false;if(d<80)return true;
+function copSees(c){if(hiddenInside())return false;const d=dist(c,P);if(d>300)return false;if(d<80)return true;
  return P.car?S.desc.veh===P.car.id:(S.desc.veh===0&&S.desc.outfit===P.outfit)}
 function aiStep(c,dt){
  if(c.wreck)return;
@@ -21,7 +29,7 @@ function aiStep(c,dt){
  // look ahead for traffic, people and the player
  let want=maxv;const hx=DX[c.dir],hy=DY[c.dir];
  const chk=(o,r)=>{const dx=o.x-c.x,dy=o.y-c.y,f=dx*hx+dy*hy,sd=Math.abs(dx*hy-dy*hx);if(f>0&&f<52&&sd<r)want=Math.min(want,f<28?0:want*.35)};
- for(const o of cars)if(o!==c&&!(cop&&c.mode==='chase'&&o===P.car))chk(o,16);
+ for(const o of cars)if(o!==c&&!(cop&&c.mode==='chase'&&o===P.car))chk(o,o.street&&o!==P.car?9:16);   // a car parked at the curb is passed
  if(!P.car)if(!(cop&&c.mode==='chase'))chk(P,13);
  for(const p of peds)if(p.state!=='dead'&&Math.abs(p.x-c.x)<60&&Math.abs(p.y-c.y)<60)chk(p,12);
  c.v+=clamp(want-c.v,-300*dt,130*dt);
@@ -85,11 +93,14 @@ function explode(c){c.wreck=true;c.wreckT=70;c.burn=0;c.v=0;c.vx=c.vy=0;puff(c.x
  decals.push({x:c.x,y:c.y,r:30,t:60});
  for(const p of peds)if(p.state!=='dead'&&dist(p,c)<80){p.hp-=60;markHit(p,Math.atan2(p.y-c.y,p.x-c.x),1.4);if(p.hp<=0){p.state='dead';bodyDown(p)}else if(p.state!=='crawl'){p.state='down';p.down=4}}
  for(const o of cars)if(o!==c&&dist(o,c)<70)hurtCar(o,35,P.car===c);
- if(dist(P,c)<75&&!P.car)P.hp-=45;
+ if(dist(P,c)<75&&!P.car&&!P.inside)P.hp-=45;
  if(P.car===c){P.hp-=55;exitCar(true)}}
 function carCollisions(dt){
  for(let i=0;i<cars.length;i++){const a=cars[i];if(a.wreck&&a.wreckT<=0)continue;
-  for(let j=i+1;j<cars.length;j++){const b=cars[j];const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>=24||d<.01)continue;
+  for(let j=i+1;j<cars.length;j++){const b=cars[j];const dx=b.x-a.x,dy=b.y-a.y;let d=Math.hypot(dx,dy);if(d>=24||d<.01)continue;
+   // a parked car is a long box, not a circle: measure the gap along and across it, so traffic can pass alongside
+   const pk=a.street&&a!==P.car?a:b.street&&b!==P.car?b:null;
+   if(pk){const ca=Math.cos(pk.a),sa=Math.sin(pk.a),f=dx*ca+dy*sa,s=-dx*sa+dy*ca;d=Math.hypot(f*24/21,s*24/11);if(d>=24)continue}
    const nx=dx/d,ny=dy/d,push=(24-d)/2;
    const pa=a===P.car,pb=b===P.car;
    const va=pa?a.v:Math.abs(a.v),vb=pb?b.v:Math.abs(b.v);
@@ -109,6 +120,7 @@ function enterCar(c){
   else{if(!c.parked){const q=mkPed(c.x+DY[c.dir]*14,c.y-DX[c.dir]*14);q.state='flee';q.threat={x:c.x,y:c.y};q.t=0;q.brave=.2;peds.push(q);say_(q,'My car!');crime(1,c.x,c.y,q)}
    noteTheft(c.x,c.y)}   // one stolen car is nothing to the police; many are (sim/crime.js)
   c.kind=c.kind==='cop'?'cop':'mine';c.mode='';c.hit=0;c.vx=DX[c.dir]*c.v;c.vy=DY[c.dir]*c.v;c.a=Math.atan2(c.vy||DY[c.dir],c.vx||DX[c.dir])}
+ if(c.street&&!c.opened){c.opened=true;noteTheft(c.x,c.y);burst(880,.5,'square',.05,.3)}   // breaking into a parked car (its alarm chirps)
  P.car=c;c.fs=0;if(S.wanted>0)S.desc={veh:c.id,outfit:P.outfit};
  if(story.step<=1)setStep(2)}
 function exitCar(force){const c=P.car;if(!c)return;if(!force&&c.v>130){toast('TOO FAST','#ffb62e');return}

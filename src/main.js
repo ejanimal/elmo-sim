@@ -16,6 +16,7 @@ function boot(){
  for(let i=0;i<5;i++){const c=spawnCar('cop',400,900);if(c)c.mode='patrol'}
  for(let i=0;i<50;i++)spawnPed(60,700);
  const pk=findFree(2*BS+1,2*BS+6,[0]),pc=mkCar(pk.x,pk.y,1,'parked');pc.col='#f2c230';pc.taxi=true;pc.parked=true;pc.a=Math.PI/2;cars.push(pc);
+ for(let i=0;i<16;i++)spawnParked(30,800);
  setStep(0);camT.x=P.x;camT.z=P.y}
 addEventListener('resize',resize);
 $('go').addEventListener('click',()=>{audioInit();$('start').hidden=true;S.paused=false;last=0;camYaw=0});

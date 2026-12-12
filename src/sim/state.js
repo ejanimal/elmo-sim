@@ -6,6 +6,7 @@ const S={hour:16.4,weather:'clear',wt:rnd(120,200),rain:0,cash:0,time:0,paused:t
  wanted:0,unseen:0,seenNow:false,bust:0,stunHeat:0,desc:{veh:0,outfit:0},reports:[],block:0,
  heat:{},heatDecay:0,          // heat: how much each block remembers your crimes, keyed by bk()
  msgs:[],msgT:0,toastT:0,thefts:0,             // thefts: recent cars stolen (sim/crime.js noteTheft)
+ found:[],job:null,hint:'',  // found: hidden packages picked up (indexes into PACKAGES); job: a taxi fare or street race (sim/jobs.js); hint: what E does here
 
  shop:false};                  // shop: the gun shop menu is open (the game waits)
 const P={x:START.x,y:START.y,a:0,hp:100,car:null,fire:0,outfit:0,
@@ -17,12 +18,12 @@ let aimH=-1;                    // height of the body part under the mouse, or -
 // The player's shirt colors; T cycles through them.
 const OUTFITS=['#4a3a30','#2f3b4a','#5a2f2f','#3f4a36'];
 
-/* ---------- saving: heat, cash and bought guns persist between visits ---------- */
+/* ---------- saving: heat, cash, bought guns and found packages persist between visits ---------- */
 const SAVE_KEY='cc_save';
-try{const sv=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');if(sv.heat)S.heat=sv.heat;if(sv.cash)S.cash=sv.cash;if(sv.arms)P.arms=sv.arms}catch(e){}
+try{const sv=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');if(sv.heat)S.heat=sv.heat;if(sv.cash)S.cash=sv.cash;if(sv.arms)P.arms=sv.arms;if(Array.isArray(sv.found))S.found=sv.found}catch(e){}
 let saveDirty=false;
-function markSave(){saveDirty=true}   // call after changing S.heat, S.cash or P.arms; written at most every few seconds
-function flushSave(){if(!saveDirty)return;saveDirty=false;try{localStorage.setItem(SAVE_KEY,JSON.stringify({heat:S.heat,cash:S.cash,arms:P.arms}))}catch(e){}}
+function markSave(){saveDirty=true}   // call after changing S.heat, S.cash, P.arms or S.found; written at most every few seconds
+function flushSave(){if(!saveDirty)return;saveDirty=false;try{localStorage.setItem(SAVE_KEY,JSON.stringify({heat:S.heat,cash:S.cash,arms:P.arms,found:S.found}))}catch(e){}}
 addEventListener('pagehide',flushSave);
 
 const bk=(x,y)=>Math.floor(x/T/BS)+','+Math.floor(y/T/BS);

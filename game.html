@@ -35,6 +35,8 @@ padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-
 #talk svg{flex:none;width:34px;height:34px}
 #talk b{font:11px var(--mono);letter-spacing:.14em;color:var(--neon)}
 #talk p{margin:2px 0 0;line-height:1.35}
+#sub{left:50%;bottom:132px;transform:translateX(-50%);max-width:min(640px,80%);text-align:center;font:600 17px/1.35 var(--body);color:#fff;text-shadow:0 2px 6px #000,0 0 2px #000;opacity:0;transition:opacity .25s}
+#sub b{color:var(--neon);font:12px var(--mono);letter-spacing:.12em;margin-right:6px}
 #toast{left:50%;top:84px;transform:translateX(-50%);font:400 22px var(--display);letter-spacing:.08em;text-shadow:0 2px 10px #000;text-align:center;white-space:nowrap}
 #over{inset:0;display:flex;align-items:center;justify-content:center;font:400 clamp(56px,14vw,140px) var(--display);letter-spacing:.06em;text-shadow:0 4px 30px #000;transition:opacity .4s;opacity:0}
 #start{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,7,10,.86);padding:16px;box-sizing:border-box;overflow:auto}
@@ -78,6 +80,7 @@ padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-
 <canvas class="hud" id="mm" width="300" height="300"></canvas>
 <div class="hud" id="talk"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="22" r="13" fill="#8d95a8"/><circle cx="20" cy="11" r="8" fill="#a3abbd"/><path d="M27 10l9 3-9 3z" fill="#ffb62e"/><circle cx="23" cy="9" r="2" fill="#12141a"/><path d="M11 24c3 6 15 6 18 0" fill="none" stroke="#35e0c2" stroke-width="3"/></svg><div><b>PIDGE</b><p id="tt"></p></div></div>
 <div class="hud" id="toast"></div>
+<div class="hud" id="sub" aria-live="polite"></div>
 <pre class="hud" id="perf" hidden></pre>
 <div class="hud" id="shophint" hidden><kbd>B</kbd> GUN SHOP</div>
 <div id="shop" hidden role="dialog" aria-label="Gun shop"><div class="card">
@@ -88,7 +91,7 @@ padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-
 <div id="start"><div class="card">
 <h1>CRIMSON<br><em>CITY</em></h1>
 <p>You are Rook, a courier with a bad reputation, a good memory for streets, and a pigeon named Pidge who talks too much. New York never forgets a face. Neither do its people.</p>
-<div class="keys"><div><kbd>WASD</kbd>move / drive</div><div><kbd>SHIFT</kbd>sprint</div><div><kbd>E</kbd>enter or exit car</div><div><kbd>SPACE</kbd>handbrake</div><div><kbd>CLICK / J</kbd>punch / shoot</div><div><kbd>1–6</kbd>fists, stun, guns</div><div><kbd>R</kbd>reload</div><div><kbd>B</kbd>gun shop (orange sign)</div><div><kbd>F</kbd>help someone up</div><div><kbd>Y</kbd>weather</div><div><kbd>M</kbd>sound on / off</div><div><kbd>T</kbd>swap jacket</div><div><kbd>Q / C</kbd>turn camera</div><div><kbd>R-DRAG</kbd>look around</div><div><kbd>WHEEL</kbd>zoom</div><div><kbd>O</kbd>graphics auto / high / medium / low</div><div><kbd>P</kbd>performance numbers</div></div>
+<div class="keys"><div><kbd>WASD</kbd>move / drive</div><div><kbd>SHIFT</kbd>sprint</div><div><kbd>E</kbd>car, door, counter</div><div><kbd>SPACE</kbd>handbrake</div><div><kbd>CLICK / J</kbd>punch / shoot</div><div><kbd>1–6</kbd>fists, stun, guns</div><div><kbd>R</kbd>reload</div><div><kbd>B</kbd>gun shop (orange sign)</div><div><kbd>F</kbd>help someone up</div><div><kbd>H</kbd>taxi duty (in a taxi)</div><div><kbd>V</kbd>voices on / off</div><div><kbd>Y</kbd>weather</div><div><kbd>M</kbd>sound on / off</div><div><kbd>T</kbd>swap jacket</div><div><kbd>Q / C</kbd>turn camera</div><div><kbd>R-DRAG</kbd>look around</div><div><kbd>WHEEL</kbd>zoom</div><div><kbd>O</kbd>graphics auto / high / medium / low</div><div><kbd>P</kbd>performance numbers</div></div>
 <button id="go" type="button">START NIGHT SHIFT</button>
 </div></div>
 </div>
@@ -134,10 +137,13 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouse.down=false}
 /* ---------- the map: a grid of city blocks made of tiles ----------
    T = tile size in world units, BS = tiles per block side, BW = blocks per map side.
    Simulation x/y is world x/z in 3D (2D y becomes 3D z; 3D y is height). */
-const T=32,BS=12,BW=16,W=BW*BS,H=BW*BS;
+const T=32,BS=12,BW=20,W=BW*BS,H=BW*BS;
 // The city: Manhattan west of the river (block column RIVER), Queens east of it, the Bronx along the top,
-// Brooklyn along the bottom. BRIDGES: block rows whose top road crosses the river.
-const RIVER=8,BRIDGES=[2,6,10,14];
+// Brooklyn along the bottom (block rows from BROOKLYN down). BRIDGES: block rows whose top road crosses the river.
+const RIVER=8,BROOKLYN=14,BRIDGES=[2,6,10,14,17];
+// The elevated train runs over the avenue on the west side of this block column, the whole length of the map
+// (render/train.js builds it; it is scenery, so the simulation ignores it).
+const EL_COL=3;
 // Landmark towers (block column, block row, kind); render/buildings.js builds them.
 const LANDMARKS=[[6,4,'esb'],[6,6,'chrysler'],[2,10,'wtc'],[7,3,'woolworth'],[5,3,'round'],[3,6,'round']];
 const DX=[1,0,-1,0],DY=[0,1,0,-1];
@@ -152,8 +158,10 @@ for(let bj=0;bj<BW;bj++)for(let bi=0;bi<BW;bi++){
  if(bi===RIVER)kind='water';
  else if(bi===4&&bj>=3&&bj<=6)kind='park';              // Central Park
  else if(bi===3&&bj===9)kind='park';                    // Washington Square
- else if((bi===2||bi===3)&&bj===13)kind='park';         // Prospect Park
+ else if((bi===2||bi===3)&&bj===16)kind='park';         // Prospect Park
  else if(bi===12&&(bj===6||bj===7))kind='park';         // Flushing Meadows
+ else if(bi===15&&bj===2)kind='park';                   // Astoria Park
+ else if(bi===16&&(bj===12||bj===13))kind='park';       // Forest Park
  else if(bi===5&&bj===5)kind='ts';
  else if(R()<.06)kind='plaza';
  const mid=1-Math.hypot(bi-5,bj-5)/9;
@@ -181,16 +189,31 @@ const hitsWorld=(x,y,r)=>solidAt(x-r,y-r)||solidAt(x+r,y-r)||solidAt(x-r,y+r)||s
 function zoneName(x,y){const bi=Math.floor(x/T/BS),bj=Math.floor(y/T/BS);
  if(bi===RIVER)return'East River Bridge';
  if(bi===12&&(bj===6||bj===7))return'Flushing Meadows';
+ if(bi===15&&bj===2)return'Astoria Park';
+ if(bi===16&&(bj===12||bj===13))return'Forest Park';
  if(bi>RIVER)return'Queens';
  if(bi===4&&bj>=3&&bj<=6)return'Central Park';
  if(bi===5&&bj===5)return'Times Square';
  if(bi===3&&bj===9)return'Washington Sq';
- if((bi===2||bi===3)&&bj===13)return'Prospect Park';
- if(bj>=12)return'Brooklyn';
+ if((bi===2||bi===3)&&bj===16)return'Prospect Park';
+ if(bj>=BROOKLYN)return'Brooklyn';
  if(bj>=9&&bi<=3)return'Financial District';
+ if(bj>=10)return'Lower East Side';
  if(bj<2)return'The Bronx';
  return'Manhattan'}
+// The nearest corner as a New York address: the avenue (block column) and the cross street (block row).
+const AVES=['11th Ave','10th Ave','Amsterdam Ave','Broadway','5th Ave','Madison Ave','Park Ave','Lexington Ave','','Vernon Blvd','21st St','Crescent St','Steinway St','31st St','Broadway','Northern Blvd','Woodside Ave','Roosevelt Ave','Queens Blvd','Junction Blvd'];
+function crossStreet(x,y){const bi=clamp(Math.round(x/T/BS),0,BW-1),bj=clamp(Math.round(y/T/BS),0,BW-1),n=bj*6+14;
+ const th=n%100>=11&&n%100<=13?'th':['th','st','nd','rd'][n%10]||'th';return(AVES[bi]||AVES[bi+1])+' & '+n+th+' St'}
 function findFree(tx,ty,types=[0,1]){for(let r=0;r<30;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const x=tx+dx,y=ty+dy;if(types.includes(tileAt(x,y)))return{x:x*T+T/2,y:y*T+T/2}}return{x:tx*T,y:ty*T}}
+// A shop front: the sidewalk tile nearest (tx, ty) that has a building behind it and open ground in front.
+// a: the way the front faces (toward the street). taken: other shop fronts; this one keeps clear of them.
+function storefront(tx,ty,taken=[]){
+ for(let r=0;r<16;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
+  const x=tx+dx,y=ty+dy;if(tileAt(x,y)!==1)continue;
+  const px=x*T+T/2,py=y*T+T/2;if(taken.some(o=>Math.hypot(o.x-px,o.y-py)<4*T))continue;
+  for(let d=0;d<4;d++)if(tileAt(x+DX[d],y+DY[d])===2&&tileAt(x-DX[d],y-DY[d])!==2)return{x:px,y:py,a:Math.atan2(-DY[d],-DX[d])}}
+ const f=findFree(tx,ty,[1]);return{x:f.x,y:f.y,a:0}}
 const sidewalks=[],roads=[];
 for(let ty=0;ty<H;ty++)for(let tx=0;tx<W;tx++){const t=tile[ty*W+tx];if(t===1||t===3)sidewalks.push([tx,ty]);if(t===0)roads.push([tx,ty])}
 function laneDirs(tx,ty){const d=[],lx_=tx%BS,ly=ty%BS;if(ly<2)d.push(ly===1?0:2);if(lx_<2)d.push(lx_===1?1:3);return d}
@@ -220,6 +243,29 @@ function bang(g){if(!AU.on||AU.muted)return;const a=AU.ctx,t=a.currentTime,big=g
  s.connect(f);f.connect(v);v.connect(AU.master);v.connect(AU.conv);s.start(t,Math.random());s.stop(t+.6);
  burst(90+40*(1-big),.12+big*.15,'sine',.25,.25)}
 
+/* ---------- voices: spoken lines with subtitles ----------
+ There are no recorded voice files in the game (it is one HTML file). People speak through the browser's own
+ text-to-speech (speechSynthesis), each with a voice, pitch and speed picked from their id so the same person always
+ sounds the same. Every spoken line is also shown as a subtitle (SUB, drawn by ui/hud.js). V turns voices off. */
+const SUB={who:'',text:'',t:0};
+const VOICE={on:true,last:0,list:null};
+const FEM_RX=/female|samantha|victoria|zira|karen|moira|tessa|fiona|susan|hazel|serena|allison|ava|kate|libby|sonia|jenny|aria/i;
+const MALE_RX=/\bmale|daniel|alex|fred|david|mark|george|rishi|guy|ryan|thomas|oliver|tom|aaron|arthur/i;
+function voiceList(){const ss=window.speechSynthesis;if(!ss)return[];
+ if(!VOICE.list||!VOICE.list.length)VOICE.list=ss.getVoices().filter(v=>/^en/i.test(v.lang));return VOICE.list}
+// who: the name shown in the subtitle; vid: the speaker's id (-1 is Pidge); prio: cut off whatever is playing
+function speakLine(who,text,vid,prio=true){
+ SUB.who=who;SUB.text=text;SUB.t=1.6+text.length*.06;
+ const ss=window.speechSynthesis,now=performance.now();if(!ss||!VOICE.on||AU.muted||!AU.on)return;
+ if(!prio&&(ss.speaking||now-VOICE.last<2500))return;
+ try{if(prio)ss.cancel();
+  const u=new SpeechSynthesisUtterance(text),h=Math.imul(vid+7,2654435761)>>>0,list=voiceList();
+  let fem=false;if(vid>=0&&typeof pedLook==='function'){const a=pedLook(vid).a;fem=!!a.skirt||a.hs==='long'||a.hs==='bun'||a.hs==='puff'}
+  if(vid===-1){u.pitch=1.9;u.rate=1.25}                       // Pidge: a small, fast bird voice
+  else{u.pitch=fem?1.15+(h%30)/100:.7+(h%35)/100;u.rate=.92+((h>>>8)%22)/100}
+  const pool=list.filter(v=>(fem?FEM_RX:MALE_RX).test(v.name));const pk=(pool.length?pool:list);if(pk.length)u.voice=pk[(h>>>4)%pk.length];
+  u.volume=.9;ss.speak(u);VOICE.last=now}catch(e){}}
+
 /* ==== src/sim/state.js ==== */
 /* ---------- state ---------- */
 // S: the world clock, weather, money, wanted level and messages. P: the player.
@@ -229,6 +275,7 @@ const S={hour:16.4,weather:'clear',wt:rnd(120,200),rain:0,cash:0,time:0,paused:t
  wanted:0,unseen:0,seenNow:false,bust:0,stunHeat:0,desc:{veh:0,outfit:0},reports:[],block:0,
  heat:{},heatDecay:0,          // heat: how much each block remembers your crimes, keyed by bk()
  msgs:[],msgT:0,toastT:0,thefts:0,             // thefts: recent cars stolen (sim/crime.js noteTheft)
+ found:[],job:null,hint:'',  // found: hidden packages picked up (indexes into PACKAGES); job: a taxi fare or street race (sim/jobs.js); hint: what E does here
 
  shop:false};                  // shop: the gun shop menu is open (the game waits)
 const P={x:START.x,y:START.y,a:0,hp:100,car:null,fire:0,outfit:0,
@@ -240,12 +287,12 @@ let aimH=-1;                    // height of the body part under the mouse, or -
 // The player's shirt colors; T cycles through them.
 const OUTFITS=['#4a3a30','#2f3b4a','#5a2f2f','#3f4a36'];
 
-/* ---------- saving: heat, cash and bought guns persist between visits ---------- */
+/* ---------- saving: heat, cash, bought guns and found packages persist between visits ---------- */
 const SAVE_KEY='cc_save';
-try{const sv=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');if(sv.heat)S.heat=sv.heat;if(sv.cash)S.cash=sv.cash;if(sv.arms)P.arms=sv.arms}catch(e){}
+try{const sv=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');if(sv.heat)S.heat=sv.heat;if(sv.cash)S.cash=sv.cash;if(sv.arms)P.arms=sv.arms;if(Array.isArray(sv.found))S.found=sv.found}catch(e){}
 let saveDirty=false;
-function markSave(){saveDirty=true}   // call after changing S.heat, S.cash or P.arms; written at most every few seconds
-function flushSave(){if(!saveDirty)return;saveDirty=false;try{localStorage.setItem(SAVE_KEY,JSON.stringify({heat:S.heat,cash:S.cash,arms:P.arms}))}catch(e){}}
+function markSave(){saveDirty=true}   // call after changing S.heat, S.cash, P.arms or S.found; written at most every few seconds
+function flushSave(){if(!saveDirty)return;saveDirty=false;try{localStorage.setItem(SAVE_KEY,JSON.stringify({heat:S.heat,cash:S.cash,arms:P.arms,found:S.found}))}catch(e){}}
 addEventListener('pagehide',flushSave);
 
 const bk=(x,y)=>Math.floor(x/T/BS)+','+Math.floor(y/T/BS);
@@ -264,13 +311,21 @@ function mkCar(x,y,dir,kind){const taxi=kind==='ai'&&Math.random()<.22;
 function spawnCar(kind,minD,maxD){for(let i=0;i<40;i++){const [tx,ty]=pick(roads);const x=tx*T+T/2,y=ty*T+T/2,d=Math.hypot(x-P.x,y-P.y);if(d<minD||d>maxD)continue;
  const dirs=laneDirs(tx,ty).filter(dd=>tileAt(tx+DX[dd],ty+DY[dd])===0);if(!dirs.length)continue;
  if(cars.some(c=>Math.hypot(c.x-x,c.y-y)<48))continue;const c=mkCar(x,y,pick(dirs),kind);c.tile=ty*W+tx;cars.push(c);return c}return null}
+// Cars parked along the curb: lined up with the traffic, pulled over against the curb (13 units off the lane's
+// middle; passing traffic squeezes by, see the look-ahead in aiStep), away from the corners. Breaking into one counts as a car theft.
+function spawnParked(minD,maxD){for(let i=0;i<30;i++){const [tx,ty]=pick(roads),lx_=tx%BS,ly=ty%BS;
+  const vert=lx_<2&&ly>=3&&ly<=BS-2,horiz=ly<2&&lx_>=3&&lx_<=BS-2;if(!vert&&!horiz)continue;
+  const dir=laneDirs(tx,ty)[0],side=vert?(lx_===0?2:0):(ly===0?3:1);if(tileAt(tx+DX[side],ty+DY[side])!==1)continue;
+  const x=tx*T+T/2+DX[side]*13,y=ty*T+T/2+DY[side]*13,d=Math.hypot(x-P.x,y-P.y);if(d<minD||d>maxD)continue;
+  if(cars.some(c=>Math.hypot(c.x-x,c.y-y)<30))continue;
+  const c=mkCar(x,y,dir,'parked');c.parked=true;c.street=true;c.v=0;cars.push(c);return c}return null}
 function decide(c,tx,ty){const cand=[],ld=laneDirs(tx,ty),ahead=d=>tileAt(tx+DX[d],ty+DY[d])===0;
  if(ld.includes(c.dir)&&ahead(c.dir))cand.push(c.dir);
  for(const t of [(c.dir+1)%4,(c.dir+3)%4])if(ld.includes(t)&&ahead(t))cand.push(t);
  if(!cand.length)return(c.dir+2)%4;
  if(c.kind==='cop'&&c.tgt&&(c.mode==='chase'||c.mode==='respond')){let best=cand[0],bd=1e9;for(const d of cand){const dd=Math.hypot(tx+DX[d]-c.tgt.x/T,ty+DY[d]-c.tgt.y/T);if(dd<bd){bd=dd;best=d}}return best}
  if(cand.includes(c.dir)&&Math.random()<.55)return c.dir;return pick(cand)}
-function copSees(c){const d=dist(c,P);if(d>300)return false;if(d<80)return true;
+function copSees(c){if(hiddenInside())return false;const d=dist(c,P);if(d>300)return false;if(d<80)return true;
  return P.car?S.desc.veh===P.car.id:(S.desc.veh===0&&S.desc.outfit===P.outfit)}
 function aiStep(c,dt){
  if(c.wreck)return;
@@ -281,7 +336,7 @@ function aiStep(c,dt){
  // look ahead for traffic, people and the player
  let want=maxv;const hx=DX[c.dir],hy=DY[c.dir];
  const chk=(o,r)=>{const dx=o.x-c.x,dy=o.y-c.y,f=dx*hx+dy*hy,sd=Math.abs(dx*hy-dy*hx);if(f>0&&f<52&&sd<r)want=Math.min(want,f<28?0:want*.35)};
- for(const o of cars)if(o!==c&&!(cop&&c.mode==='chase'&&o===P.car))chk(o,16);
+ for(const o of cars)if(o!==c&&!(cop&&c.mode==='chase'&&o===P.car))chk(o,o.street&&o!==P.car?9:16);   // a car parked at the curb is passed
  if(!P.car)if(!(cop&&c.mode==='chase'))chk(P,13);
  for(const p of peds)if(p.state!=='dead'&&Math.abs(p.x-c.x)<60&&Math.abs(p.y-c.y)<60)chk(p,12);
  c.v+=clamp(want-c.v,-300*dt,130*dt);
@@ -345,11 +400,14 @@ function explode(c){c.wreck=true;c.wreckT=70;c.burn=0;c.v=0;c.vx=c.vy=0;puff(c.x
  decals.push({x:c.x,y:c.y,r:30,t:60});
  for(const p of peds)if(p.state!=='dead'&&dist(p,c)<80){p.hp-=60;markHit(p,Math.atan2(p.y-c.y,p.x-c.x),1.4);if(p.hp<=0){p.state='dead';bodyDown(p)}else if(p.state!=='crawl'){p.state='down';p.down=4}}
  for(const o of cars)if(o!==c&&dist(o,c)<70)hurtCar(o,35,P.car===c);
- if(dist(P,c)<75&&!P.car)P.hp-=45;
+ if(dist(P,c)<75&&!P.car&&!P.inside)P.hp-=45;
  if(P.car===c){P.hp-=55;exitCar(true)}}
 function carCollisions(dt){
  for(let i=0;i<cars.length;i++){const a=cars[i];if(a.wreck&&a.wreckT<=0)continue;
-  for(let j=i+1;j<cars.length;j++){const b=cars[j];const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>=24||d<.01)continue;
+  for(let j=i+1;j<cars.length;j++){const b=cars[j];const dx=b.x-a.x,dy=b.y-a.y;let d=Math.hypot(dx,dy);if(d>=24||d<.01)continue;
+   // a parked car is a long box, not a circle: measure the gap along and across it, so traffic can pass alongside
+   const pk=a.street&&a!==P.car?a:b.street&&b!==P.car?b:null;
+   if(pk){const ca=Math.cos(pk.a),sa=Math.sin(pk.a),f=dx*ca+dy*sa,s=-dx*sa+dy*ca;d=Math.hypot(f*24/21,s*24/11);if(d>=24)continue}
    const nx=dx/d,ny=dy/d,push=(24-d)/2;
    const pa=a===P.car,pb=b===P.car;
    const va=pa?a.v:Math.abs(a.v),vb=pb?b.v:Math.abs(b.v);
@@ -369,6 +427,7 @@ function enterCar(c){
   else{if(!c.parked){const q=mkPed(c.x+DY[c.dir]*14,c.y-DX[c.dir]*14);q.state='flee';q.threat={x:c.x,y:c.y};q.t=0;q.brave=.2;peds.push(q);say_(q,'My car!');crime(1,c.x,c.y,q)}
    noteTheft(c.x,c.y)}   // one stolen car is nothing to the police; many are (sim/crime.js)
   c.kind=c.kind==='cop'?'cop':'mine';c.mode='';c.hit=0;c.vx=DX[c.dir]*c.v;c.vy=DY[c.dir]*c.v;c.a=Math.atan2(c.vy||DY[c.dir],c.vx||DX[c.dir])}
+ if(c.street&&!c.opened){c.opened=true;noteTheft(c.x,c.y);burst(880,.5,'square',.05,.3)}   // breaking into a parked car (its alarm chirps)
  P.car=c;c.fs=0;if(S.wanted>0)S.desc={veh:c.id,outfit:P.outfit};
  if(story.step<=1)setStep(2)}
 function exitCar(force){const c=P.car;if(!c)return;if(!force&&c.v>130){toast('TOO FAST','#ffb62e');return}
@@ -383,7 +442,7 @@ function exitCar(force){const c=P.car;if(!c)return;if(!force&&c.v>130){toast('TO
 const PCOL=['#d9a066','#8d5524','#f1c27d','#c68642','#e0ac69'],SHIRT=['#3a64b8','#b83a3a','#3f9a66','#7a4ac2','#d8b53a','#858b98','#2b2d33','#e07a3a'];
 const LINES=['Nice night for it.','Watch where you walk!','Is that a pigeon on your shoulder?','Taxi! TAXI!','I have a meeting in ten minutes.','Cold out here.','Hey, I know you.','Not again.','Mind the puddles.'];
 function mkPed(x,y){return{id:++pedId,x,y,a:rnd(0,6.28),hp:30,state:'walk',t:rnd(0,3),tx:x,ty:y,col:pick(PCOL),shirt:pick(SHIRT),spd:rnd(10.5,14.5),down:0,brave:Math.random(),friend:null,know:0,says:'',sayT:0,walk:0,phone:0,threat:null,job:pick(['walker','walker','walker','shopper','busker','courier'])}}
-function say_(p,t){p.says=t;p.sayT=2.4}
+function say_(p,t){p.says=t;p.sayT=2.4;if(!P.inside&&Math.hypot(p.x-P.x,p.y-P.y)<120)speakLine(p.cop?'Officer':'Passer-by',t,p.id,false)}   // spoken aloud only when close
 function spawnPed(minD,maxD){for(let i=0;i<30;i++){const [tx,ty]=pick(sidewalks);const x=tx*T+T/2,y=ty*T+T/2,d=Math.hypot(x-P.x,y-P.y);if(d<minD||d>maxD)continue;
  const p=mkPed(x,y);if(Math.random()<.5&&peds.length){const f=pick(peds);if(!f.friend&&dist(f,p)<400){p.friend=f.id;f.friend=p.id}}peds.push(p);return p}return null}
 function pedById(id){return peds.find(p=>p.id===id)}
@@ -498,7 +557,7 @@ const STEPS=[
  {t:'Job done. Roam free or earn $200 more.',say:'Pidge: Payment in. This city has a long memory. So do I.',at:null}];
 const story={step:0,target:null,done:false};
 function setStep(n){story.step=n;const s=STEPS[Math.min(n,STEPS.length-1)];$('ot').textContent=s.t;say(s.say);
- if(s.at==='ts')story.target=findFree(5*BS+6,5*BS+6,[0]);else if(s.at==='bk')story.target=findFree(4*BS+6,13*BS+6,[0]);else story.target=null}   // 'bk': Brooklyn, the block rows from 12 down
+ if(s.at==='ts')story.target=findFree(5*BS+6,5*BS+6,[0]);else if(s.at==='bk')story.target=findFree(4*BS+6,(BROOKLYN+1)*BS+6,[0]);else story.target=null}   // 'bk': Brooklyn, the block rows from BROOKLYN down
 function advance(){if(story.step===1){setStep(2)}else if(story.step===0){setStep(1)}else if(story.step===2){setStep(3);S.cash+=150;markSave();toast('PICKED UP +$150','#35e0c2')}else if(story.step===3){setStep(4);S.cash+=200;markSave();toast('DELIVERED +$200','#35e0c2');story.done=true}}
 function updateStory(){const t=story.target;if(!t)return;const o=P.car||P;if(Math.hypot(o.x-t.x,o.y-t.y)<36&&story.step>=2&&P.car){advance()}}
 
@@ -530,15 +589,8 @@ const bullets=[],debris=[];   // debris: blood drops and spent brass, flying und
 const pools=[];               // blood pools under bodies: {x, y, r (now), grow (final r), age, rot}
 
 /* ----- the gun shop: a storefront on a sidewalk near where you start ----- */
-const SHOP=(()=>{
- const t0=findFree(2*BS+5,2*BS+1,[1]),tx=Math.floor(t0.x/T),ty=Math.floor(t0.y/T);
- // look for a sidewalk tile with a building behind it and street in front, closest to the start
- for(let r=0;r<12;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
-  const x=tx+dx,y=ty+dy;if(tileAt(x,y)!==1)continue;
-  for(let d=0;d<4;d++)if(tileAt(x+DX[d],y+DY[d])===2&&tileAt(x-DX[d],y-DY[d])!==2)
-   return{x:x*T+T/2,y:y*T+T/2,a:Math.atan2(-DY[d],-DX[d])}}   // a: the way the shop front faces (toward the street)
- return{x:t0.x,y:t0.y,a:0}})();
-function nearShop(){return!P.car&&Math.hypot(P.x-SHOP.x,P.y-SHOP.y)<34}
+const SHOP=(()=>{const t0=findFree(2*BS+5,2*BS+1,[1]);return storefront(Math.floor(t0.x/T),Math.floor(t0.y/T))})();
+function nearShop(){return P.inside?P.inside.kind==='gun':!P.car&&Math.hypot(P.x-SHOP.x,P.y-SHOP.y)<34}
 function buyGun(id){const g=GUNS[id];if(!g||!g.price)return;
  const have=P.arms[id];
  if(!have){if(S.cash<g.price){toast('NOT ENOUGH CASH','#e0243b');burst(140,.15,'square',.08,.5);return}
@@ -753,7 +805,7 @@ function copTick(dt){
   const t=copTarget(),dx=t.x-o.x,dy=t.y-o.y,d=Math.hypot(dx,dy)||1;o.a=Math.atan2(dy,dx);
   // officers run a little slower than you sprint, so on foot you can get away
   if(d>18){const sp=d>200?30:38;const nx=o.x+dx/d*sp*dt,ny=o.y+dy/d*sp*dt;if(!hitsWorld(nx,o.y,4))o.x=nx;if(!hitsWorld(o.x,ny,4))o.y=ny;o.walk+=dt*8}
-  else if(!P.car){S.bust+=dt;if(S.bust>2.6)return gameOver('BUSTED')}   // arrested after being held ~2.5 s
+  else if(!P.car&&!P.inside){S.bust+=dt;if(S.bust>2.6)return gameOver('BUSTED')}   // arrested after being held ~2.5 s
   if(w>=2&&d<300&&Math.random()<dt*.2&&P.car){hurtCar(P.car,5,false);burst(300,.08,'square',.08,.5)}
  }
  if(!P.car&&!copsOnFoot.some(o=>o.hp>0&&!o.crawl&&!(o.stun>0)&&dist(o,P)<18))S.bust=Math.max(0,S.bust-dt*2);
@@ -762,10 +814,214 @@ function copTick(dt){
 }
 function gameOver(kind){if(S.over)return;S.over=1;const o=$('over');o.textContent=kind==='DEAD'?'WASTED':'BUSTED';o.style.color=kind==='DEAD'?'#e0243b':'#8fb4ff';o.style.opacity=1;
  setTimeout(()=>respawn(kind),2600)}
-function respawn(kind){const h=findFree(2*BS+1,2*BS+3,[1]);P.x=h.x;P.y=h.y;P.hp=100;P.car=null;S.wanted=0;S.unseen=0;S.bust=0;S.over=0;S.desc={veh:0,outfit:0};
+function respawn(kind){const h=findFree(2*BS+1,2*BS+3,[1]);P.x=h.x;P.y=h.y;P.inside=null;P.hp=100;P.car=null;S.wanted=0;S.unseen=0;S.bust=0;S.over=0;S.desc={veh:0,outfit:0};
  S.cash=Math.max(0,S.cash-(kind==='DEAD'?100:50));markSave();copsOnFoot.length=0;$('over').style.opacity=0;$('status').textContent='';
  for(const c of cars)if(c.kind==='cop'){c.mode='patrol';c.tgt=null}
  say('Pidge: You paid the fee. Back to work.')}
+
+/* ==== src/sim/interiors.js ==== */
+/* ======== buildings you can walk into: the gun shop, a bodega, a diner and an apartment lobby ========
+ Each room is built far off the map (render/interiors.js draws it there, at ROOM.ox/oy). While you are inside,
+ P.x/P.y stay on the pavement at the street door, so traffic, people and the police carry on around that spot,
+ and P.ix/P.iy is where you stand in the room. here() gives whichever of the two you are really at.
+ Room coordinates: x across the room, y from the back wall (0) to the street wall (d), where the door is. */
+const ROOM_GAP=400,ROOM_FAR=-6000;
+const ROOMS=(()=>{
+ const taken=[SHOP];
+ const front=(tx,ty)=>{const t=findFree(tx,ty,[1]),f=storefront(Math.floor(t.x/T),Math.floor(t.y/T),taken);taken.push(f);return f};
+ // solid: furniture you can't walk through [x0, y0, x1, y1, height, kind]; spots: places where E does something
+ const list=[
+  {kind:'gun',name:'IRONSIDE ARMS',door:SHOP,w:110,d:80,
+   solid:[[18,26,92,33,7,'counter'],[0,0,110,8,18,'rack']],
+   clerk:{x:55,y:17,look:7,line:'What can I get you?'},
+   spots:[{x:55,y:40,r:16,act:'shop',hint:'GUN COUNTER'}]},
+  {kind:'bodega',name:'BODEGA',door:front(2*BS+1,BS+6),w:100,d:90,
+   solid:[[54,22,94,29,7,'counter'],[10,38,40,46,11,'shelf'],[10,58,40,66,11,'shelf'],[0,0,46,7,15,'shelf'],[94,30,100,80,14,'fridge']],
+   clerk:{x:74,y:13,look:12,line:'Hey papi, what you need?'},
+   spots:[{x:74,y:37,r:15,act:'snack',hint:'SANDWICH  $5'}]},
+  {kind:'diner',name:'STARLITE DINER',door:front(3*BS+6,2*BS+1),w:130,d:80,
+   solid:[[16,20,114,27,7,'counter'],[6,46,24,62,6,'booth'],[34,46,52,62,6,'booth'],[78,46,96,62,6,'booth'],[106,46,124,62,6,'booth']],
+   clerk:{x:65,y:12,look:21,line:'Sit anywhere, hon.'},
+   spots:[{x:65,y:34,r:16,act:'meal',hint:'BLUE PLATE SPECIAL  $12'}]},
+  {kind:'lobby',name:'THE ALDEN',door:front(BS+6,2*BS+6),w:90,d:100,
+   solid:[[8,44,16,74,6,'couch'],[54,30,82,37,8,'desk'],[0,0,90,4,30,'elevator']],
+   clerk:{x:68,y:22,look:3,line:'Evening, Mr. Rook.'},
+   spots:[{x:24,y:59,r:14,act:'rest',hint:'REST A FEW HOURS'}]}];
+ list.forEach((R,i)=>{R.ox=ROOM_FAR-i*ROOM_GAP;R.oy=ROOM_FAR;R.id=i;R.robT=0;R.robbedAt=-1e9;
+  R.clerk.x+=R.ox;R.clerk.y+=R.oy;R.clerk.a=Math.PI/2;R.clerk.id=900000+i;R.clerk.hp=100;
+  for(const s of R.spots){s.x+=R.ox;s.y+=R.oy}
+  R.exit={x:R.ox+R.w/2,y:R.oy+R.d-6}});
+ return list})();
+function here(){return P.inside?{x:P.ix,y:P.iy}:P}
+function roomBlocked(R,x,y,r){
+ if(x<R.ox+r||x>R.ox+R.w-r||y<R.oy+r||y>R.oy+R.d-r)return true;
+ for(const b of R.solid)if(x>R.ox+b[0]-r&&x<R.ox+b[2]+r&&y>R.oy+b[1]-r&&y<R.oy+b[3]+r)return true;
+ return Math.hypot(x-R.clerk.x,y-R.clerk.y)<r+3}
+function doorNear(){if(P.car||P.inside)return null;let best=null,bd=20;for(const R of ROOMS){const d=Math.hypot(P.x-R.door.x,P.y-R.door.y);if(d<bd){bd=d;best=R}}return best}
+function clerkSay(R,t){const c=R.clerk;c.says=t;c.sayT=3;speakLine(R.kind==='diner'?'Waitress':R.kind==='lobby'?'Doorman':'Clerk',t,c.look)}
+
+function enterRoom(R){P.inside=R;P.ix=R.exit.x;P.iy=R.exit.y-6;P.a=-Math.PI/2;S.robNag=0;
+ keys.j=false;mouse.down=false;
+ clerkSay(R,R.clerk.line)}
+function leaveRoom(){const R=P.inside;if(!R)return;P.inside=null;
+ P.x=R.door.x+Math.cos(R.door.a)*8;P.y=R.door.y+Math.sin(R.door.a)*8;P.a=R.door.a;R.robT=0}
+
+// One step while inside: walk around the room, use the counter, rob the till.
+function updateInside(dt){const R=P.inside;
+ const sp=keys.Shift?34:16,fx=Math.cos(camYaw),fz=Math.sin(camYaw);let ix=0,iz=0;
+ if(keys.w||keys.ArrowUp){ix+=fx;iz+=fz}if(keys.s||keys.ArrowDown){ix-=fx;iz-=fz}
+ if(keys.d||keys.ArrowRight){ix-=fz;iz+=fx}if(keys.a||keys.ArrowLeft){ix+=fz;iz-=fx}
+ const l=Math.hypot(ix,iz)||1;ix=ix/l*sp;iz=iz/l*sp;
+ const nx=P.ix+ix*dt;if(!roomBlocked(R,nx,P.iy,4))P.ix=nx;const ny=P.iy+iz*dt;if(!roomBlocked(R,P.ix,ny,4))P.iy=ny;
+ const aiming=mouse.down||keys.j;
+ if(aiming)P.a=aimA;else if(ix||iz){const ta=Math.atan2(iz,ix);P.a+=angDiff(P.a,ta)*Math.min(1,dt*14)}
+ const c=R.clerk;if(c.sayT>0){c.sayT-=dt;if(c.sayT<=0)c.says=null}
+ // what E does here, shown as a hint
+ const spot=R.spots.find(s=>Math.hypot(P.ix-s.x,P.iy-s.y)<s.r);
+ const atExit=Math.hypot(P.ix-R.exit.x,P.iy-R.exit.y)<14;
+ S.hint=atExit?'<kbd>E</kbd> LEAVE':spot?'<kbd>E</kbd> '+spot.hint:'';
+ robTill(R,dt,aiming);                            // (may replace the hint with the robbery's progress)
+ if(!pressed.e)return;
+ delete pressed.e;                                // so the same press doesn't also take a car outside
+ if(atExit){leaveRoom();return}
+ if(spot)useSpot(R,spot)}
+function useSpot(R,s){
+ if(s.act==='shop'){S.shop=true;keys.j=false;mouse.down=false;return}
+ if(s.act==='snack'||s.act==='meal'){const cost=s.act==='snack'?5:12,heal=s.act==='snack'?30:100;
+  if(P.hp>=100){clerkSay(R,R.kind==='diner'?'You look fed to me, sugar.':'You good, you don\'t need nothing.');return}
+  if(S.cash<cost){clerkSay(R,'No money, no food. Sorry.');return}
+  S.cash-=cost;P.hp=Math.min(100,P.hp+heal);markSave();toast('+'+Math.round(heal)+' HEALTH','#35e0c2');
+  clerkSay(R,R.kind==='diner'?pick(['Coffee\'s on the house.','Enjoy, hon.']):pick(['There you go, my friend.','Five bucks. Enjoy.']));return}
+ if(s.act==='rest'){if(S.wanted>=1){clerkSay(R,'Not with the police outside, Mr. Rook.');return}
+  P.hp=100;S.hour=(S.hour+3)%24;toast('RESTED · 3 HOURS PASS','#8fb4ff');clerkSay(R,'Sleep well, Mr. Rook.')}}
+// Pointing a real gun at the clerk of the bodega or the diner for 3 seconds empties the till. That is armed
+// robbery: a serious crime and a wanted level, and the police know where you are until you leave.
+const ROB_TIME=3;
+function robTill(R,dt,aiming){
+ if(R.kind!=='bodega'&&R.kind!=='diner')return;
+ const g=GUNS[P.gun],c=R.clerk,dx=c.x-P.ix,dy=c.y-P.iy;
+ const pointing=aiming&&g.price&&Math.abs(angDiff(P.a,Math.atan2(dy,dx)))<.45&&Math.hypot(dx,dy)<95;
+ c.handsUp=pointing&&S.time-R.robbedAt>4;
+ if(!pointing){R.robT=Math.max(0,R.robT-dt*.5);return}
+ if(S.time-R.robbedAt<240){if(!c.says)clerkSay(R,'The register\'s empty! You already took it!');return}
+ if(R.robT===0)clerkSay(R,pick(['Whoa, whoa! Okay! Okay!','Don\'t shoot! Please!','Take it easy, man!']));
+ R.robT+=dt;S.hint='EMPTYING THE TILL '+Math.round(R.robT/ROB_TIME*100)+'%';
+ if(R.robT<ROB_TIME)return;
+ const take=R.kind==='diner'?ri(150,380):ri(110,300);
+ S.cash+=take;R.robT=0;R.robbedAt=S.time;markSave();toast('ROBBED +$'+take,'#ffb62e');
+ clerkSay(R,'Take it and get out!');
+ crime(3,R.door.x,R.door.y);addWanted(1.5,'STORE ROBBERY');S.robbing=S.time}
+// Inside, the police can't see you, unless you just robbed this place.
+function hiddenInside(){return!!P.inside&&!(S.robbing&&S.time-S.robbing<60&&P.inside.robbedAt===S.robbing)}
+
+/* ==== src/sim/jobs.js ==== */
+/* ======== side jobs: taxi fares, street races, hidden packages ========
+ One job runs at a time, in S.job; its target (S.job.target) gets a ring in the street and a dot on the minimap. */
+
+/* ----- hidden packages: twenty boxes tucked into alleys, parks and quiet corners, the same every visit ----- */
+const PACKAGES=(()=>{const r=rng(4242),out=[],TRIES=4000;
+ for(let i=0;i<TRIES&&out.length<20;i++){const [tx,ty]=sidewalks[Math.floor(r()*sidewalks.length)],b=blockAt(tx,ty),ly=ty%BS;
+  const alley=b.alley&&ly===BS/2+1,park=b.kind==='park';if(!alley&&!park&&r()<.85)continue;   // mostly in alleys and parks
+  const x=tx*T+T/2+(r()-.5)*14,y=ty*T+T/2+(r()-.5)*14;
+  if(out.some(o=>Math.hypot(o.x-x,o.y-y)<900))continue;out.push({x,y})}
+ return out})();
+const PACKAGE_CASH=100,ALL_PACKAGES_CASH=2000;
+function checkPackages(){const o=P.car||P;if(P.inside)return;
+ PACKAGES.forEach((k,i)=>{if(S.found.includes(i)||Math.hypot(o.x-k.x,o.y-k.y)>(P.car?16:10))return;
+  S.found.push(i);S.cash+=PACKAGE_CASH;markSave();burst(660,.25,'triangle',.08,1.6);
+  toast('HIDDEN PACKAGE '+S.found.length+' / '+PACKAGES.length+'  +$'+PACKAGE_CASH,'#ffb62e');
+  if(S.found.length===1)say('Pidge: Somebody stashed cash in this city. Twenty boxes. I can smell cardboard a mile off. Kinda.');
+  if(S.found.length===PACKAGES.length){S.cash+=ALL_PACKAGES_CASH;toast('ALL PACKAGES FOUND  +$'+ALL_PACKAGES_CASH,'#ffb62e')}})}
+
+/* ----- street races: drive into the checkered ring and stop to race two rivals through the checkpoints ----- */
+// Intersections are the corners of the block grid; a race is a run of straight legs between them along roads.
+const crossing=(bi,bj)=>({x:bi*BS*T+T,y:bj*BS*T+T});
+function roadBetween(a,b){const n=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/(T/2));
+ for(let i=0;i<=n;i++){const x=a.x+(b.x-a.x)*i/n,y=a.y+(b.y-a.y)*i/n;if(tileAt(Math.floor(x/T),Math.floor(y/T))!==0)return false}return true}
+function raceRoute(seed,bi,bj,legs){const r=rng(seed);let tries=0;
+ while(tries++<200){const pts=[crossing(bi,bj)],seen=new Set([bi+','+bj]);let ci=bi,cj=bj,last=-1,ok=true;
+  for(let l=0;l<legs&&ok;l++){ok=false;
+   for(let k=0;k<12;k++){const d=Math.floor(r()*4);if(d===(last+2)%4)continue;const n=2+Math.floor(r()*3),ni=ci+DX[d]*n,nj=cj+DY[d]*n;
+    if(ni<0||nj<0||ni>=BW||nj>=BW||seen.has(ni+','+nj))continue;const p=crossing(ni,nj);if(!roadBetween(pts[pts.length-1],p))continue;
+    pts.push(p);seen.add(ni+','+nj);ci=ni;cj=nj;last=d;ok=true;break}}
+  if(ok)return pts}
+ return[crossing(bi,bj),crossing(bi,bj+2)]}
+const RACES=[{name:'MIDTOWN SPRINT',route:raceRoute(71,1,3,7),prize:500},{name:'QUEENS LOOP',route:raceRoute(93,11,8,8),prize:600}];
+const RACE_RIVALS=2,CHECK_R=45;
+function routeLen(rt){let s=0;for(let i=1;i<rt.length;i++)s+=Math.hypot(rt[i].x-rt[i-1].x,rt[i].y-rt[i-1].y);return s}
+// where a rival is after s units along the route: position, heading, and how far to the next corner
+function routeAt(rt,s){for(let i=1;i<rt.length;i++){const a=rt[i-1],b=rt[i],L=Math.hypot(b.x-a.x,b.y-a.y);
+  if(s<=L||i===rt.length-1){const k=Math.min(1,s/L);return{x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,a:Math.atan2(b.y-a.y,b.x-a.x),corner:i<rt.length-1?L-s:1e9}}s-=L}}
+function startRace(R){const rt=R.route,a0=Math.atan2(rt[1].y-rt[0].y,rt[1].x-rt[0].x),rivals=[];
+ for(let i=0;i<RACE_RIVALS;i++){const side=i?14:-14,back=-26-i*20;
+  const c=mkCar(rt[0].x+Math.cos(a0)*back-Math.sin(a0)*side,rt[0].y+Math.sin(a0)*back+Math.cos(a0)*side,0,'racer');
+  c.a=a0;c.rs=back;c.rv=0;c.top=rnd(170,195);c.lane=side*.55;c.col=pick(['#d8243a','#1d7ad8','#e8e8ea']);cars.push(c);rivals.push(c)}
+ S.job={kind:'race',race:R,cp:1,rivals,count:3.5,t:0,len:routeLen(rt),target:rt[1],text:R.name+': GET READY'};
+ say('Pidge: A street race? With my feathers? Fine. Hit the checkpoints, beat the other two.')}
+function updateRace(dt){const J=S.job,rt=J.race.route,c=P.car;
+ if(!c||c.wreck){endRace('RACE ABANDONED',0);return}
+ if(J.count>0){const before=Math.ceil(J.count);J.count-=dt;const now=Math.ceil(J.count);
+  if(now!==before)toast(now>0?String(now):'GO!',now>0?'#fff':'#35e0c2'),burst(now>0?440:880,.18,'square',.06,1);
+  for(const r of J.rivals){const p=routeAt(rt,Math.max(0,r.rs));if(r.rs<0){r.x=rt[0].x+Math.cos(p.a)*r.rs-Math.sin(p.a)*r.lane;r.y=rt[0].y+Math.sin(p.a)*r.rs+Math.cos(p.a)*r.lane}}
+  return}
+ J.t+=dt;
+ // rivals: flat out on the straights, braking for each corner
+ for(const r of J.rivals){if(r.done)continue;
+  const p=routeAt(rt,Math.max(0,r.rs)),want=Math.min(r.top,70+Math.max(0,p.corner-10)*.9);
+  r.rv+=clamp(want-r.rv,-260*dt,115*dt);r.rs+=r.rv*dt;
+  const q=routeAt(rt,Math.max(0,r.rs));r.a+=angDiff(r.a,q.a)*Math.min(1,dt*7);
+  r.x=q.x-Math.sin(q.a)*r.lane;r.y=q.y+Math.cos(q.a)*r.lane;r.v=r.rv;r.vx=Math.cos(r.a)*r.rv;r.vy=Math.sin(r.a)*r.rv;
+  if(r.rs>=J.len){r.done=true;r.rv=0;r.v=0;r.vx=r.vy=0;J.ahead=(J.ahead||0)+1}}
+ const t=rt[J.cp];
+ if(Math.hypot(c.x-t.x,c.y-t.y)<CHECK_R){J.cp++;burst(990,.12,'square',.05,1.2);
+  if(J.cp>=rt.length){const place=1+(J.ahead||0);endRace(place===1?'YOU WIN  +$'+J.race.prize:place===2?'2ND PLACE  +$150':'3RD PLACE',place===1?J.race.prize:place===2?150:0);return}
+  J.target=rt[J.cp]}
+ if(Math.hypot(c.x-J.target.x,c.y-J.target.y)>1600){endRace('RACE ABANDONED',0);return}
+ const place=1+J.rivals.filter(r=>r.done||r.rs>progressOf(J,c)).length;
+ J.text=J.race.name+' · CHECKPOINT '+J.cp+'/'+(rt.length-1)+' · '+['1ST','2ND','3RD'][Math.min(2,place-1)]+' · '+J.t.toFixed(1)+'s'}
+function progressOf(J,c){const rt=J.race.route;let s=0;for(let i=1;i<J.cp;i++)s+=Math.hypot(rt[i].x-rt[i-1].x,rt[i].y-rt[i-1].y);
+ return s+Math.max(0,Math.hypot(rt[J.cp].x-rt[J.cp-1].x,rt[J.cp].y-rt[J.cp-1].y)-Math.hypot(rt[J.cp].x-c.x,rt[J.cp].y-c.y))}
+function endRace(msg,prize){const J=S.job;for(const r of J.rivals){r.kind='parked';r.street=true;r.parked=true;r.v=r.vx=r.vy=0;r.dir=((Math.round(r.a/(Math.PI/2))%4)+4)%4}
+ if(prize){S.cash+=prize;markSave()}toast(msg,prize?'#35e0c2':'#e0243b');S.job=null;S.raceCool=S.time}
+function raceStartNear(){if(!P.car||S.job||S.time-(S.raceCool||-99)<8)return null;
+ return RACES.find(R=>Math.hypot(P.car.x-R.route[0].x,P.car.y-R.route[0].y)<40)||null}
+
+/* ----- taxi fares: drive a taxi and people flag you down; take them where they are going before time runs out ----- */
+function newFare(){const c=P.car;let best=null;
+ for(const p of peds){if(p.state!=='walk'||p.friend||p.fare)continue;const d=Math.hypot(p.x-c.x,p.y-c.y);if(d>140&&d<420&&(!best||Math.random()<.3))best=p}
+ if(!best)return;best.fare=true;say_(best,pick(['Taxi! TAXI!','Hey, cab!','Over here!']));
+ S.job={kind:'taxi',stage:'pickup',ped:best,target:best,text:'TAXI: pick up the fare waving at the yellow ring'}}
+function updateTaxi(dt){const J=S.job,c=P.car;
+ if(!c||!c.taxi){if(J.stage==='ride')dropFare('Hey! You can\'t just leave me here!',0);S.job=null;return}
+ if(J.stage==='pickup'){const p=J.ped;
+  if(!peds.includes(p)||p.state!=='walk'){S.job=null;return}
+  p.tx=p.x;p.ty=p.y;p.t=99;p.a=Math.atan2(c.y-p.y,c.x-p.x);                     // waits at the curb, watching for you
+  if(Math.hypot(c.x-p.x,c.y-p.y)<30&&c.v<18){
+   peds.splice(peds.indexOf(p),1);
+   const pick_=()=>{for(let i=0;i<60;i++){const [tx,ty]=pick(sidewalks),x=tx*T+T/2,y=ty*T+T/2,d=Math.hypot(x-c.x,y-c.y);if(d>900&&d<2600&&!solidAt(x,y))return{x,y,d}}return null};
+   const dst=pick_();if(!dst){S.job=null;return}
+   J.stage='ride';J.target={x:dst.x,y:dst.y};J.pay=Math.round(25+dst.d/18);J.timer=dst.d/80+20;J.vid=p.id;J.zone=crossStreet(dst.x,dst.y);
+   speakLine('Passenger',pick(['Take me to '+J.zone+', and step on it!',J.zone+', please. I\'m late.','Hi. '+J.zone+'. Don\'t take the scenic route.']),p.id)}
+  return}
+ // riding: get there before the meter runs out; a passenger bails if the police start chasing you
+ J.timer-=dt;J.text='TAXI: '+J.zone+' · $'+J.pay+' · '+Math.max(0,Math.ceil(J.timer))+'s';
+ if(S.wanted>=1){dropFare('I\'m not getting arrested with you! Let me out!',0);return}
+ if(J.timer<=0){dropFare('Forget it, I\'ll walk!',0);return}
+ if(Math.hypot(c.x-J.target.x,c.y-J.target.y)<40&&c.v<30){const tip=Math.round(J.timer*1.5);dropFare(pick(['Thanks, keep the change.','Not bad, driver.','Made it! Thanks!']),J.pay+tip)}}
+function dropFare(line,pay){const J=S.job,c=P.car||P,q=mkPed(c.x+Math.cos((c.a||0)+Math.PI/2)*16,c.y+Math.sin((c.a||0)+Math.PI/2)*16);
+ if(!solidAt(q.x,q.y))peds.push(q);
+ speakLine('Passenger',line,J.vid);
+ if(pay){S.cash+=pay;markSave();toast('FARE  +$'+pay,'#ffb62e')}
+ S.job=null;S.fareWait=4}
+
+function updateJobs(dt){
+ checkPackages();
+ if(S.job){if(S.job.kind==='race')updateRace(dt);else updateTaxi(dt);return}
+ const R=raceStartNear();
+ if(R){S.hint=P.car.v<30?'':'STOP IN THE RING TO RACE';if(P.car.v<30)startRace(R);return}
+ if(!P.car||!P.car.taxi)return;
+ if(!P.duty){S.hint='<kbd>H</kbd> TAXI DUTY';return}                              // H in a taxi: start taking fares
+ if(S.wanted<1){S.fareWait=(S.fareWait||3)-dt;if(S.fareWait<=0){S.fareWait=3;newFare()}}}
 
 /* ==== src/ui/minimap.js ==== */
 /* ---------- minimap ---------- */
@@ -778,6 +1034,9 @@ function drawMini(){
  for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){m.fillStyle=colz[tile[ty*W+tx]];m.fillRect(ox+tx*T*sc,oy+ty*T*sc,T*sc+.6,T*sc+.6)}
  for(const k of cars)if(k.kind==='cop'&&!k.wreck){m.fillStyle=Math.floor(S.time*4)%2?'#ff3040':'#4a60ff';m.fillRect(ox+k.x*sc-3,oy+k.y*sc-3,6,6)}
  m.fillStyle='#ff9a2e';m.fillRect(clamp(ox+SHOP.x*sc,8,s-8)-4,clamp(oy+SHOP.y*sc,8,s-8)-4,8,8);   // the gun shop
+ for(const R of ROOMS)if(R.kind!=='gun'){m.fillStyle='#8fe3ff';m.fillRect(ox+R.door.x*sc-3,oy+R.door.y*sc-3,6,6)}   // doors you can walk through
+ if(!S.job)for(const R of RACES){const p=R.route[0];m.fillStyle='#fff';m.fillRect(ox+p.x*sc-4,oy+p.y*sc-4,8,8);m.fillStyle='#111';m.fillRect(ox+p.x*sc-4,oy+p.y*sc-4,4,4);m.fillRect(ox+p.x*sc,oy+p.y*sc,4,4)}   // race starts
+ if(S.job&&S.job.target){const t=S.job.target;m.fillStyle='#ffb62e';m.beginPath();m.arc(clamp(ox+t.x*sc,10,s-10),clamp(oy+t.y*sc,10,s-10),6,0,6.3);m.fill()}
  if(story.target){m.fillStyle='#35e0c2';m.beginPath();m.arc(clamp(ox+story.target.x*sc,10,s-10),clamp(oy+story.target.y*sc,10,s-10),6,0,6.3);m.fill()}
  m.translate(ctr,ctr);m.rotate(o.a);m.fillStyle='#fff';m.beginPath();m.moveTo(8,0);m.lineTo(-6,-6);m.lineTo(-6,6);m.fill();m.restore()}
 
@@ -1028,7 +1287,7 @@ function building(ch,x0,z0,x1,z1,h,st,ext,o){
   if(BR()<.6){const bx=x0+6+BR()*(w-26),bz=z0+6+BR()*(d-24);ta.box(bx,h,bz,bx+14,h+11,bz+12,'#8a8680')}
   if(BR()<.7){const bx=x0+4+BR()*(w-14),bz=z0+4+BR()*(d-12);ta.box(bx,h,bz,bx+7,h+4,bz+6,'#a8a8a4')}}}
 function splitRow(L){const out=[];let s=0;while(L-s>=80){const w=[40,48,56,64,72,80][BR()*6|0];out.push(w);s+=w}if(L-s>0){if(L-s<40&&out.length)out[out.length-1]+=L-s;else out.push(L-s)}return out}
-function districtOf(b){const {bi,bj}=b;if(Math.hypot(bi-5.5,bj-5)<2.6)return'mid';if(bi>RIVER)return'queens';if(bj>=12)return'bk';if(bj>=9&&bi<=3)return'fin';if(bj<=1)return'bronx';return'man'}
+function districtOf(b){const {bi,bj}=b;if(Math.hypot(bi-5.5,bj-5)<2.6)return'mid';if(bi>RIVER)return'queens';if(bj>=BROOKLYN)return'bk';if(bj>=9&&bi<=3)return'fin';if(bj<=1)return'bronx';return'man'}
 function walkup(dist){const r=BR(),p=a=>a[BR()*a.length|0];
  if(dist==='bk')return[3+(r*3|0),p([3,3,1,0,2])];if(dist==='queens')return[2+(r*3|0),p([0,1,2,6])];if(dist==='bronx')return[5+(r*3|0),p([0,1,2,5])];return[4+(r*5|0),p([0,1,2,3,4,5,6])]}
 // alley: the block has an alley one tile wide just south of the middle (core/world.js), so the south row is shallower
@@ -1093,7 +1352,7 @@ function instGeo(geo,mat,list,cast){const m=new THREE.InstancedMesh(geo,mat,Math
  m.count=list.length;m.castShadow=cast!==false;m.receiveShadow=true;scene.add(m);return m}
 let lampGlow,lampHeads,sigLens=[],sigPhase=-1,sigT=0;
 function buildFurniture(){
- const r=rng(321),lamps=[],trees=[],pits=[],hyd=[],bins=[],masts=[];
+ const r=rng(321),lamps=[],trees=[],pits=[],hyd=[],bins=[],masts=[],benches=[],papers=[],mail=[],bags=[],sheds=[];
  const dirOf=(lx,ly)=>ly===2?[0,-1]:ly===BS-1?[0,1]:lx===2?[-1,0]:[1,0];
  for(const b of blocks){if(b.kind==='water')continue;const bx=b.bi*BS,bz=b.bj*BS,park=b.kind==='park'||b.kind==='plaza';
   for(let ly=2;ly<BS;ly++)for(let lx=2;lx<BS;lx++){const ring=lx===2||lx===BS-1||ly===2||ly===BS-1,tx=bx+lx,tz=bz+ly,cx=tx*T+16,cz=tz*T+16,t=tile[tz*W+tx];
@@ -1101,7 +1360,15 @@ function buildFurniture(){
     if(park&&r()<(b.kind==='park'?.4:.15))trees.push([cx+(r()-.5)*16,SH,cz+(r()-.5)*16,r()*6,1.15+r()*.5]);continue}
    const corner=(lx===2||lx===BS-1)&&(ly===2||ly===BS-1),[dx,dz]=dirOf(lx,ly),ex=cx+dx*11,ez=cz+dz*11;
    if(corner){if(r()<.5)hyd.push([cx+dx*9-dz*8,SH,cz+dz*9+dx*8,0]);if(r()<.6)bins.push([cx-dx*6+dz*6,SH,cz-dz*6-dx*6,0]);continue}
-   const along=lx===2||lx===BS-1?ly:lx;
+   const along=lx===2||lx===BS-1?ly:lx,face=Math.atan2(-dz,dx);   // face: the copy's +x points at the street
+   // a sidewalk shed (scaffolding over the pavement) along some building fronts
+   const side=ly===2?0:ly===BS-1?1:lx===2?2:3;
+   if(!park&&along>=4&&along<=7&&(b.bi*31+b.bj*17+side*7)%9===0)sheds.push([cx,SH,cz,face]);
+   if(along%4===1||along%4===3){const q=r();                 // street clutter between the lamps and the trees
+    if(q<.12)benches.push([cx-dx*7,SH,cz-dz*7,face]);
+    else if(q<.24)papers.push([cx+dx*8,SH,cz+dz*8,face]);
+    else if(q<.32&&!park)mail.push([cx+dx*9,SH,cz+dz*9,face]);
+    else if(q<.48&&!park){const n=2+(r()*4|0);for(let i=0;i<n;i++)bags.push([cx-dx*(11-r()*3)+dz*(r()-.5)*12,SH+1.2,cz-dz*(11-r()*3)-dx*(r()-.5)*12,r()*6,.8+r()*.5])}}
    if(along%4===0)lamps.push([ex,SH,ez,Math.atan2(-dz,dx)]);
    else if(along%4===2&&t===1&&r()<.75){trees.push([cx+dx*6,SH,cz+dz*6,r()*6,.85+r()*.3]);pits.push([cx+dx*6,SH+.03,cz+dz*6,0])}}}
  // traffic signals on mast arms over every intersection
@@ -1132,7 +1399,17 @@ function buildFurniture(){
  instGeo(new THREE.BoxGeometry(9,.2,9),new THREE.MeshStandardMaterial({color:'#3a2e24',roughness:1}),pits,false);
  const hydG=merge([cyl2(1.1,1.2,4,0,2,0,'#b3261e'),cyl2(1.3,1.3,.6,0,4.3,0,'#b3261e'),sphC(1,0,4.6,0,'#b3261e'),colBox(3.6,.9,.9,0,2.8,0,'#9a2019')]);
  instGeo(hydG,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5}),hyd);
- instGeo(merge([cyl2(1.7,1.4,4.8,0,2.4,0,'#2f4a34'),cyl2(1.8,1.8,.4,0,4.8,0,'#24382a')]),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7,metalness:.3}),bins)}
+ instGeo(merge([cyl2(1.7,1.4,4.8,0,2.4,0,'#2f4a34'),cyl2(1.8,1.8,.4,0,4.8,0,'#24382a')]),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7,metalness:.3}),bins);
+ // clutter: benches, newspaper boxes, mailboxes, piles of trash bags, sidewalk sheds (local +x faces the street)
+ const painted=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:.25});
+ instChunked(merge([colBox(3,.6,11,0,3.2,0,'#6b4a2e'),colBox(.6,3.4,11,-1.5,5.2,0,'#6b4a2e'),colBox(2.6,3.2,.6,0,1.6,-4.8,'#26282a'),colBox(2.6,3.2,.6,0,1.6,4.8,'#26282a')]),painted,benches);
+ const box=(c,z)=>[colBox(2.4,4.2,2.2,0,2.1,z,c),colBox(2.2,1.6,.2,1.2,3.4,z,'#d8d8d0')];
+ instChunked(merge([...box('#c0262d',-2.8),...box('#2a5ab0',0),...box('#e0b020',2.8)]),painted,papers);
+ instChunked(merge([colBox(3,4.6,3.2,0,2.6,0,'#1f4aa0'),colBox(3,.8,3.2,0,5.1,0,'#2457b8'),colBox(.6,.6,.6,-1,.3,-1.2,'#1a1a1a'),colBox(.6,.6,.6,-1,.3,1.2,'#1a1a1a')]),painted,mail);
+ const bagG=new THREE.SphereGeometry(1.6,7,5).scale(1,.75,1);
+ instChunked(bagG,new THREE.MeshStandardMaterial({color:'#121315',roughness:.25,metalness:.1}),bags);
+ instChunked(merge([colBox(.8,17,.8,9,8.5,-15,'#2e5a3a'),colBox(.8,17,.8,9,8.5,15,'#2e5a3a'),colBox(.8,17,.8,-9,8.5,-15,'#2e5a3a'),colBox(.8,17,.8,-9,8.5,15,'#2e5a3a'),
+  colBox(21,1.6,32,0,17.6,0,'#355f40'),colBox(21,2.6,.4,0,19.4,0,'#e8e4d8'),colBox(.5,2.8,32,10.5,19.6,0,'#7a1a1a')]),painted,sheds)}
 function cyl2(rt,rb,h,x,y,z,c){return ensureC(new THREE.CylinderGeometry(rt,rb,h,7).translate(x,y,z),c)}
 // Split one big batch of copies into neighborhood-sized batches. Three.js can then skip whole batches that are off screen.
 const TREE_MESHES=[];
@@ -1161,6 +1438,42 @@ function updateCity(dt,n){
  boardT+=dt;if(boardT>.6){boardT=0;drawBoards(S.time)}
  updateSignals(dt);
  const wet=S.rain;if(groundMat){groundMat.roughness=.92-wet*.62;groundMat.metalness=wet*.25}if(swMat){swMat.roughness=.95-wet*.5}}
+
+/* ==== src/render/train.js ==== */
+/* ======== the elevated train ========
+ A steel viaduct over the avenue on the west side of block column EL_COL (core/world.js), the whole length of the
+ map, with two tracks and a four-car train on each. The trains are scenery: their position is worked out from
+ the clock, shuttling end to end and slowing into each end. Pillars stand just inside the curb, clear of the lanes. */
+const EL_X=EL_COL*BS*T,EL_W=2*T,EL_Y=46,EL_LEN=H*T;
+const EL_CX=EL_X+EL_W/2,EL_TRACKS=[EL_CX-12,EL_CX+12];
+{
+ const steel=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:.55});
+ // one block-long piece of viaduct (local z along the line), repeated for every block row
+ const L=BS*T,seg=[];
+ for(const sx of [-EL_W/2+2,EL_W/2-2])seg.push(colBox(3,6,L,sx,EL_Y-3,L/2,'#3c4a44'),colBox(1,4,L,sx+(sx<0?-1.6:1.6),EL_Y+2,L/2,'#3c4a44'));   // girders, parapets
+ seg.push(colBox(EL_W-4,1.2,L,0,EL_Y+.2,L/2,'#4a4d50'));                                                                  // deck
+ for(let z=4;z<L;z+=8)seg.push(colBox(EL_W-8,.7,2,0,EL_Y+1.1,z,'#3a2c22'));                                              // ties
+ for(const tx of EL_TRACKS)for(const o of [-3.2,3.2])seg.push(colBox(.6,.8,L,tx-EL_CX+o,EL_Y+1.8,L/2,'#9aa0a6'));          // rails
+ for(let z=12;z<L;z+=24)for(const sx of [-EL_W/2+2,EL_W/2-2])seg.push(colBox(1.6,8,1.6,sx,EL_Y-9,z,'#33403a'));            // knee braces under the girders
+ const segs=[];for(let bj=0;bj<BW;bj++)segs.push([EL_CX,0,bj*L,0]);
+ instGeo(merge(seg),steel,segs);
+ // pillars every four tiles, skipping the cross streets; a cross beam on top
+ const pil=merge([colBox(3,EL_Y-6,3,0,(EL_Y-6)/2,0,'#33403a'),colBox(4.4,1.2,4.4,0,.6,0,'#2a2f2c')]),pils=[];
+ for(let ty=0;ty<H;ty++){if(ty%BS<2||ty%4!==2)continue;for(const sx of [-EL_W/2+2,EL_W/2-2])pils.push([EL_CX+sx,0,ty*T+T/2,0])}
+ instGeo(pil,steel,pils);
+}
+// The trains: four cars, a silver body and a strip of windows that glows after dark.
+const EL_CAR=50,elBodyM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.35,metalness:.7}),elWinM=new THREE.MeshBasicMaterial({color:'#2a3440'});
+const elTrains=EL_TRACKS.map((x,k)=>{const g=new THREE.Group();
+ const body=merge([colBox(10,10,EL_CAR-2,0,7,0,'#b9bec4'),colBox(10.2,1.4,EL_CAR-2,0,2.8,0,'#7a1c24'),colBox(8,1,EL_CAR-6,0,12.4,0,'#8d9399'),
+  colBox(6,2.4,4,0,1.4,-EL_CAR/2+8,'#222'),colBox(6,2.4,4,0,1.4,EL_CAR/2-8,'#222')]);
+ const win=new THREE.BoxGeometry(10.3,3,EL_CAR-8).translate(0,8.4,0);
+ for(let i=0;i<4;i++){const c=new THREE.Group(),b=new THREE.Mesh(body,elBodyM),w=new THREE.Mesh(win,elWinM);b.castShadow=true;c.add(b,w);c.position.z=(i-1.5)*(EL_CAR+2);g.add(c)}
+ g.position.set(x,EL_Y+2.2,0);scene.add(g);return{g,k}});
+function syncTrain(n){
+ elWinM.color.set(n>.3?'#ffe9b0':'#2a3440');
+ const m=150,span=EL_LEN-2*m;
+ for(const t of elTrains){const ph=S.time*.03+t.k*Math.PI;t.g.position.z=m+span*(.5-.5*Math.cos(ph))}}
 
 /* ==== src/render/outfits.js ==== */
 /* ======== people: about 40 original outfit types ======== */
@@ -2105,10 +2418,10 @@ function syncPeds(dt){
 // Rook: ground speed picks standing, walking or running; he looks where the player aims
 const rookLook=new THREE.Vector3();
 function animRook(dt){const u=plyr.userData;
- let v=0;if(u.lx!==null&&dt>0)v=Math.hypot(P.x-u.lx,P.y-u.lz)/dt;u.lx=P.x;u.lz=P.y;if(v>160)v=0;   // ignore respawn and car-exit jumps
+ const at=here();let v=0;if(u.lx!==null&&dt>0)v=Math.hypot(at.x-u.lx,at.y-u.lz)/dt;u.lx=at.x;u.lz=at.y;if(v>160)v=0;   // ignore respawn and car-exit jumps
  u.vs=(u.vs||0)+(v-(u.vs||0))*Math.min(1,dt*8);
  const mode=P.hp<=0?'fall':u.vs>30?'run':u.vs>2?'walk':'idle';
- plyr.position.set(P.x,groundY(P.x,P.y),P.y);plyr.rotation.y=-P.a;plyr.updateMatrixWorld();
+ plyr.position.set(at.x,groundY(at.x,at.y),at.y);plyr.rotation.y=-P.a;plyr.updateMatrixWorld();
  rookLook.set(aimX,groundY(aimX,aimZ)+10,aimZ);
  const held=(mouse.down||keys.j)&&!P.car,fists=GUNS[P.gun].melee;
  animPerson2(plyr,dt,mode,rookLook,u.vs,held&&!fists);
@@ -2207,10 +2520,132 @@ function syncLabels(){let k=0;const list=peds.filter(p=>p.says&&p.state!=='dead'
  for(const p of list){if(k>=labs.length)break;tv.set(p.x,17,p.y).project(camera);if(tv.z>1||Math.abs(tv.x)>1.1||Math.abs(tv.y)>1.1)continue;const d=labs[k++];d.hidden=false;d.textContent=p.says;d.style.left=((tv.x*.5+.5)*VW)+'px';d.style.top=((-tv.y*.5+.5)*VH)+'px'}
  for(;k<labs.length;k++)labs[k].hidden=true}
 function syncAll(dt){
- const n=NIGHT(S.hour);syncCars(dt,n);syncPeds(dt);syncParts();syncBolts();syncBullets();syncDebris();syncFlash();syncShop();syncDecals();syncPools();syncRain(dt);syncMarker();if(PERF.frame%2===0)syncLabels();
- selfL.position.set(P.x,16,P.y);selfL.intensity=(P.car?0:n*.9)+(P.flash>0?2.6:P.gun==='stun'&&P.fire>.1?1.6:0);
+ const n=NIGHT(S.hour);syncCars(dt,n);syncPeds(dt);syncParts();syncBolts();syncBullets();syncDebris();syncFlash();syncShop();syncDecals();syncPools();syncRain(dt);syncMarker();syncRooms(dt);syncDoors();syncTrain(n);syncJobs();if(PERF.frame%2===0)syncLabels();
+ {const at=here();selfL.position.set(at.x,16,at.y)}selfL.intensity=(P.car?0:n*.9)+(P.flash>0?2.6:P.gun==='stun'&&P.fire>.1?1.6:0);
  aimRing.visible=!P.car&&!S.paused;aimDot.visible=aimRing.visible&&aimH>=0&&!GUNS[P.gun].melee;if(aimDot.visible)aimDot.position.set(aimX,groundY(aimX,aimZ)+aimH,aimZ);aimRing.position.set(aimX,groundY(aimX,aimZ)+.4,aimZ);
  updateCity(dt,n)}
+
+/* ==== src/render/interiors.js ==== */
+/* ======== the rooms you can walk into (sim/interiors.js has their layout and rules) ========
+ Each room is a box far off the map: floor, four walls with a doorway in the street wall, a ceiling with light
+ panels, the furniture from the sim's solid list, and decoration. Only the room you are in is shown. Two shared
+ lamps move into that room (a fixed number of lights, so no shader rebuild on the way in), and the clerk is an
+ ordinary pedestrian body standing behind the counter. */
+const ROOM_H=34;
+const roomMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7,metalness:.05});
+const roomGlowMat=new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false});
+const roomLamps=[0,1].map(()=>{const l=new THREE.PointLight('#ffe6c4',0,190,1.6);scene.add(l);return l});
+function floorTex(kind){const c=cvs(256,256),g=c.getContext('2d'),r=rng(77+kind.length);
+ if(kind==='bodega'||kind==='diner'){const a=kind==='diner'?['#e8e4dc','#16171a']:['#d9d2bf','#9b2a2a'];
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++){g.fillStyle=a[(x+y)&1];g.fillRect(x*32,y*32,32,32)}}
+ else if(kind==='lobby'){g.fillStyle='#d8d2c6';g.fillRect(0,0,256,256);g.strokeStyle='rgba(90,80,70,.25)';
+  for(let i=0;i<14;i++){g.beginPath();g.moveTo(r()*256,r()*256);g.bezierCurveTo(r()*256,r()*256,r()*256,r()*256,r()*256,r()*256);g.stroke()}
+  g.strokeStyle='#a89f90';g.lineWidth=2;g.strokeRect(0,0,128,128);g.strokeRect(128,128,128,128)}
+ else{for(let y=0;y<16;y++){g.fillStyle=`hsl(25,35%,${16+r()*8}%)`;g.fillRect(0,y*16,256,15);g.fillStyle='rgba(0,0,0,.4)';g.fillRect(r()*256,y*16,2,16)}}
+ for(let i=0;i<900;i++){g.fillStyle=`rgba(0,0,0,${r()*.06})`;g.fillRect(r()*256,r()*256,2,2)}
+ const t=texOf(c);return t}
+// a sign texture (the menu board, the gun shop banner)
+function roomSign(text,sub,col,bg){const c=cvs(256,80),g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,256,80);
+ g.fillStyle=col;g.font='bold 34px Impact, Arial Narrow, sans-serif';g.textAlign='center';g.fillText(text,128,40);
+ g.font='13px monospace';g.fillText(sub,128,64);return new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),toneMapped:false})}
+const ROOM_LOOK={
+ gun:{wall:'#3b3430',trim:'#1d1a18',sign:['IRONSIDE ARMS','LICENSED DEALER','#ffb547','#120a08']},
+ bodega:{wall:'#b8ad94',trim:'#2d6a4f',sign:['DELI · GROCERY','OPEN 24 HOURS','#ffe66b','#1d3b2a']},
+ diner:{wall:'#c9bda6',trim:'#b5282f',sign:['BLUE PLATE $12','PIE · COFFEE · EGGS','#ff6b8a','#1a0e14']},
+ lobby:{wall:'#5e4b3c',trim:'#2a2018',sign:['THE ALDEN','EST. 1928','#e8c77a','#1b1410']}};
+const roomGroups=ROOMS.map(buildRoom);
+function buildRoom(R){
+ const L=ROOM_LOOK[R.kind],g=new THREE.Group(),r=rng(500+R.id),box=[],glowBox=[],w=R.w,d=R.d,H=ROOM_H;
+ g.position.set(R.ox,0,R.oy);g.visible=false;scene.add(g);
+ const B=(sx,sy,sz,x,y,z,c)=>box.push(colBox(sx,sy,sz,x,y,z,c));      // x across, y up, z from the back wall
+ // floor and ceiling
+ const fl=new THREE.Mesh(new THREE.PlaneGeometry(w,d).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({map:floorTex(R.kind),roughness:R.kind==='lobby'?.25:.6}));
+ fl.material.map.repeat.set(w/40,d/40);fl.position.set(w/2,0,d/2);fl.receiveShadow=true;g.add(fl);
+ const ce=new THREE.Mesh(new THREE.PlaneGeometry(w,d).rotateX(Math.PI/2),new THREE.MeshStandardMaterial({color:'#d8d4cc',roughness:.9}));ce.position.set(w/2,H,d/2);ce.castShadow=true;g.add(ce);
+ for(let x=w/4;x<w;x+=w/4)glowBox.push(colBox(10,.4,24,x,H-.3,d/2,'#fff4dc'));
+ // walls (the street wall has the doorway in the middle) with a darker skirting band
+ const door=16;
+ B(w,H,1,w/2,H/2,-.5,L.wall);B(1,H,d,-.5,H/2,d/2,L.wall);B(1,H,d,w+.5,H/2,d/2,L.wall);
+ B((w-door)/2,H,1,(w-door)/4,H/2,d+.5,L.wall);B((w-door)/2,H,1,w-(w-door)/4,H/2,d+.5,L.wall);B(door,H-20,1,w/2,20+(H-20)/2,d+.5,L.wall);
+ B(w,3,1.2,w/2,1.5,-.1,L.trim);B(1.2,3,d,.1,1.5,d/2,L.trim);B(1.2,3,d,w-.1,1.5,d/2,L.trim);
+ B(2,20,2,w/2-door/2-1,10,d,L.trim);B(2,20,2,w/2+door/2+1,10,d,L.trim);B(door+4,2,2,w/2,21,d,L.trim);
+ glowBox.push(colBox(door,20,.3,w/2,10,d+1.2,R.kind==='lobby'?'#3a3326':'#20283a'));   // the street seen through the door: a dark glass glow
+ // the furniture the sim knows about
+ for(const [x0,y0,x1,y1,h,k] of R.solid){const cx=(x0+x1)/2,cz=(y0+y1)/2,sx=x1-x0,sz=y1-y0;
+  if(k==='counter'){B(sx,h-1,sz,cx,(h-1)/2,cz,R.kind==='diner'?'#c7c2b8':'#4a3a2c');B(sx+1,1,sz+1,cx,h-.5,cz,R.kind==='gun'?'#1b1d22':R.kind==='diner'?'#b5282f':'#d8d0bc');
+   if(R.kind==='gun')for(let x=x0+4;x<x1-4;x+=10)glowBox.push(colBox(8,.3,sz-2,x+4,h-1.3,cz,'#a9c8e8'))}       // glass display tops
+  else if(k==='rack'){B(sx,h,2,cx,h/2+8,1,'#2b2420');
+   for(let x=6;x<w-6;x+=7){const y=12+(r()*3|0)*5;B(1,9,1,x,y+8,2.3,'#141518');B(1.3,2.5,1.3,x,y+3.5,2.3,'#4a3324')}}           // long guns on the wall
+  else if(k==='shelf'||k==='fridge'){const fridge=k==='fridge';B(sx,h,sz,cx,h/2,cz,fridge?'#c9cdd2':'#8a8f96');
+   for(let lvl=2;lvl<h-1;lvl+=3.2)for(let x=x0+1.5;x<x1-1;x+=fridge?2:2.3)for(let z=y0+1;z<y1-1;z+=fridge?2.2:3){
+    if(r()<.2)continue;const col=fridge?pick(['#e23b3b','#2f6fe0','#f2b52a','#3fae5a','#f0f0f0']):`hsl(${r()*360|0},${50+r()*30|0}%,${35+r()*25|0}%)`;
+    const ph=1.4+r()*1.4;(fridge?glowBox:box).push(colBox(1.6,ph,1.6,x,lvl+ph/2,z,col))}}
+  else if(k==='booth'){B(sx,2.5,sz,cx,1.25,cz,'#8c1f26');B(sx,6,2.5,cx,5,y0+1.25,'#a3262e');B(sx,6,2.5,cx,5,y1-1.25,'#a3262e');B(sx-4,.8,sz-7,cx,6,cz,'#e8e2d8');B(1.5,5.5,1.5,cx,2.8,cz,'#9aa0a8')}
+  else if(k==='couch'){B(sx,3,sz,cx,1.5,cz,'#4d2f2a');B(2.5,7,sz,x0+1.25,4,cz,'#5a3832');B(sx,4.5,2.5,cx,3,y0+1.25,'#5a3832');B(sx,4.5,2.5,cx,3,y1-1.25,'#5a3832')}
+  else if(k==='desk'){B(sx,h,sz,cx,h/2,cz,'#3a2a1e');B(sx+1,.8,sz+1,cx,h+.4,cz,'#6b4a2e');glowBox.push(colBox(3,.5,2,x0+5,h+1,cz,'#ffd48a'))}
+  else if(k==='elevator'){for(const ex of [w*.3,w*.7]){B(18,24,1,ex,12,.6,'#9a9a9e');B(.4,24,1.2,ex,12,.7,'#444');B(20,2,1.4,ex,25,.5,'#b49a5a');glowBox.push(colBox(4,1.2,.4,ex,27.5,1.1,'#ffb547'))}}}
+ // decoration by room
+ if(R.kind==='diner'){for(let x=22;x<110;x+=11){B(.8,5,.8,x,2.5,32,'#bbb');B(4,.9,4,x,5.2,32,'#c22a34')}
+  for(let x=20;x<112;x+=24)glowBox.push(colBox(14,.6,.6,x,H-6,24,'#ffd9a0'))}
+ if(R.kind==='bodega'){B(10,3,6,60,8.5,25.5,'#e8e3d4');glowBox.push(colBox(3,2,.3,70,9,22,'#35e0c2'))}                  // register, lottery screen
+ if(R.kind==='lobby'){for(let i=0;i<5;i++)for(let j=0;j<4;j++)B(3.2,2.6,.6,86-i*3.6,10+j*3,99.4,'#b49a5a');                        // mailboxes
+  B(5,6,5,80,3,88,'#5a4030');for(let i=0;i<9;i++)B(1.2,6+r()*5,1.2,80+(r()-.5)*4,9,88+(r()-.5)*4,'#2f6b3a')}                  // a potted plant
+ if(R.kind==='gun'){B(6,14,4,8,7,40,'#1d1a18');B(6,14,4,102,7,40,'#1d1a18')}                                                  // ammo cabinets
+ g.add(new THREE.Mesh(merge(box),roomMat));const gm=new THREE.Mesh(merge(glowBox),roomGlowMat);g.add(gm);
+ g.children.forEach(m=>{m.receiveShadow=true});
+ // the sign on the back wall
+ const s=new THREE.Mesh(new THREE.PlaneGeometry(30,9.4),roomSign(L.sign[0],L.sign[1],L.sign[2],L.sign[3]));
+ s.position.set(R.kind==='lobby'?w/2:w/2,R.kind==='gun'?30:26,R.kind==='gun'?2.5:.2);g.add(s);
+ return g}
+function syncRooms(dt){
+ const R=P.inside;
+ ROOMS.forEach((Q,i)=>{const g=roomGroups[i],on=Q===R;g.visible=on;
+  if(!g.userData.clerk){if(!on)return;const l=pedLook(Q.clerk.look);g.userData.clerk=buildPerson(l.a,l.sk,l.b,l.h);scene.add(g.userData.clerk)}  // made on first visit (buildPerson needs render/atmos.js)
+  const m=g.userData.clerk;m.visible=on;if(!on)return;const c=Q.clerk,dx=P.ix-c.x,dy=P.iy-c.y;
+  c.a+=angDiff(c.a,Math.atan2(dy,dx))*Math.min(1,dt*3);m.rotation.y=-c.a;           // the clerk watches you
+  animPerson(m,c.x,c.y,dt,'walk',false,c);
+  if(c.handsUp){const B=m.userData.B;B.uaL.rotation.z=B.uaR.rotation.z=2.6;B.faL.rotation.z=B.faR.rotation.z=.9;B.chest.rotation.y=0}});
+ roomLamps.forEach((l,i)=>{if(R){l.position.set(R.ox+R.w*(i?.7:.3),ROOM_H-4,R.oy+R.d*.45);l.intensity=.95}else l.intensity=0})}
+// Out on the street: a lit sign over each door (the gun shop has its own in render/sync.js) and a ring when you
+// are close enough to walk in.
+const doorRing=new THREE.Mesh(new THREE.RingGeometry(6,7.5,28).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#8fe3ff',transparent:true,opacity:.7,depthWrite:false}));
+doorRing.visible=false;scene.add(doorRing);
+for(const R of ROOMS){if(R.kind==='gun')continue;const L=ROOM_LOOK[R.kind],sg=new THREE.Group();
+ const s=new THREE.Mesh(new THREE.PlaneGeometry(22,6.9),roomSign(R.name,L.sign[1],L.sign[2],L.sign[3]));s.position.set(15.5,21,0);s.rotation.y=-Math.PI/2;sg.add(s);
+ const awn=new THREE.Mesh(new THREE.BoxGeometry(5,1,20),new THREE.MeshStandardMaterial({color:L.trim,roughness:.8}));awn.position.set(13.5,17.5,0);awn.rotation.z=-.35;sg.add(awn);
+ sg.position.set(R.door.x,groundY(R.door.x,R.door.y),R.door.y);sg.rotation.y=-R.door.a+Math.PI;scene.add(sg)}
+function syncDoors(){const R=doorNear();doorRing.visible=!!R;if(R){doorRing.position.set(R.door.x,groundY(R.door.x,R.door.y)+.4,R.door.y);const k=1+Math.sin(S.time*5)*.06;doorRing.scale.set(k,1,k)}}
+
+/* ==== src/render/jobs.js ==== */
+/* ======== side jobs on screen: the job ring, the race start rings, the hidden packages (sim/jobs.js) ======== */
+function beamRing(col,r,h){const g=new THREE.Group();
+ g.add(new THREE.Mesh(new THREE.RingGeometry(r*.78,r,32).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false})));
+ const beam=new THREE.Mesh(new THREE.CylinderGeometry(r*.85,r*.85,h,24,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.14,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,depthWrite:false}));
+ beam.position.y=h/2;g.add(beam);g.visible=false;scene.add(g);return g}
+const jobRing=beamRing('#ffb62e',26,160);
+// race starts: a checkered square on the road and a tall checkered banner pole
+const checkerMat=(()=>{const c=cvs(64,64),g=c.getContext('2d');for(let y=0;y<8;y++)for(let x=0;x<8;x++){g.fillStyle=(x+y)&1?'#111':'#f2f2f2';g.fillRect(x*8,y*8,8,8)}
+ const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;return new THREE.MeshBasicMaterial({map:t,transparent:true,opacity:.85,depthWrite:false})})();
+const raceStarts=RACES.map(R=>{const g=new THREE.Group(),p=R.route[0];
+ g.add(new THREE.Mesh(new THREE.PlaneGeometry(40,40).rotateX(-Math.PI/2),checkerMat));
+ const flag=new THREE.Mesh(new THREE.PlaneGeometry(18,10),checkerMat);flag.position.set(0,52,0);g.add(flag);g.userData.flag=flag;
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,56,6),new THREE.MeshStandardMaterial({color:'#ccc',metalness:.6,roughness:.4}));pole.position.set(-9,28,0);g.add(pole);
+ g.position.set(p.x,.35,p.y);scene.add(g);return g});
+// hidden packages: a taped cardboard box with a faint glow, turning slowly; only the ones near you are drawn
+const pkgMesh=new THREE.InstancedMesh(merge([colBox(4,3,4,0,1.5,0,'#a07a4a'),colBox(4.1,.5,1,0,3,0,'#d8c088'),colBox(1,.5,4.1,0,3,0,'#d8c088')]),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85}),PACKAGES.length);
+pkgMesh.frustumCulled=false;scene.add(pkgMesh);
+const pkgGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:'#ffcf6a',blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:.55}));pkgGlow.scale.setScalar(26);scene.add(pkgGlow);
+const pkgDummy=new THREE.Object3D();
+function syncJobs(){
+ const J=S.job,t=J&&J.target;jobRing.visible=!!t&&!P.inside;
+ if(t){jobRing.position.set(t.x,groundY(t.x,t.y)+.5,t.y);const k=1+Math.sin(S.time*5)*.08;jobRing.scale.set(k,1,k)}
+ raceStarts.forEach(g=>{g.visible=!J&&!P.inside;g.userData.flag.rotation.y=Math.sin(S.time*1.3)*.5});
+ let n=0,nearest=null,nd=1e9;const o=here();
+ PACKAGES.forEach((k,i)=>{if(S.found.includes(i))return;const d=Math.hypot(k.x-o.x,k.y-o.y);if(d>500)return;
+  pkgDummy.position.set(k.x,groundY(k.x,k.y),k.y);pkgDummy.rotation.y=S.time*.8+i;pkgDummy.updateMatrix();pkgMesh.setMatrixAt(n++,pkgDummy.matrix);
+  if(d<nd){nd=d;nearest=k}});
+ pkgMesh.count=n;pkgMesh.instanceMatrix.needsUpdate=true;
+ pkgGlow.visible=!!nearest;if(nearest)pkgGlow.position.set(nearest.x,groundY(nearest.x,nearest.y)+3,nearest.y)}
 
 /* ==== src/render/sky-post.js ==== */
 /* ======== the GTA look: sky with sun and clouds, sky reflections, glow, color grade ======== */
@@ -2386,12 +2821,12 @@ cv.addEventListener('wheel',e=>{camZoom=clamp(camZoom*(1+Math.sign(e.deltaY)*.08
 function updateAim(){
  ndc.set((mouse.x/VW)*2-1,-(mouse.y/VH)*2+1);ray.setFromCamera(ndc,camera);
  if(ray.ray.intersectPlane(aimPlane,aimHit)){aimX=aimHit.x;aimZ=aimHit.z}
- aimAtBody();aimA=Math.atan2(aimZ-P.y,aimX-P.x)}
+ const h=here();aimAtBody();aimA=Math.atan2(aimZ-h.y,aimX-h.x)}
 // When the mouse is over a person, aim at that exact spot on them (aimH: its height above the ground), so you
 // pick the head, chest, an arm or the legs. Standing bodies are upright cylinders; bodies on the ground are flat
 // strips from the feet the way they fell (see bodyHit in sim/weapons.js).
 function aimAtBody(){
- aimH=-1;if(P.car)return;let best=1e9;const o=ray.ray.origin,d=ray.ray.direction;
+ aimH=-1;if(P.car||P.inside)return;let best=1e9;const o=ray.ray.origin,d=ray.ray.direction;
  const test=p=>{if(Math.abs(p.x-P.x)>450||Math.abs(p.y-P.y)>450)return;const gy=groundY(p.x,p.y);
   if(lying(p)){if(d.y>-1e-3)return;const t=(gy+1.5-o.y)/d.y;if(t<=0||t>=best)return;
    const hx=o.x+d.x*t,hz=o.z+d.z*t,la=p.hitA===undefined?p.a+Math.PI:p.hitA,ex=Math.cos(la),ey=Math.sin(la);
@@ -2402,6 +2837,8 @@ function aimAtBody(){
   best=t;aimX=o.x+d.x*t;aimZ=o.z+d.z*t;aimH=h};
  for(const p of peds)test(p);for(const c of copsOnFoot)test(c)}
 function updateCamera(dt){
+ if(P.inside)return roomCamera(dt);
+ if(camRoom){camRoom=null;camT.x=P.x;camT.z=P.y;camYaw=P.a}   // just walked out: face the street
  const car=P.car,tx=car?car.x:P.x,tz=car?car.y:P.y,h=(car?8:11)+groundY(tx,tz);
  if(S.paused)camYaw+=dt*.12;
  if(keys.q)camYaw-=dt*1.8;if(keys.c)camYaw+=dt*1.8;
@@ -2413,13 +2850,25 @@ function updateCamera(dt){
  camera.position.set(camT.x-Math.cos(camYaw)*d*Math.cos(camPitch)+sx,h+Math.sin(camPitch)*d+sy,camT.z-Math.sin(camYaw)*d*Math.cos(camPitch));
  camera.lookAt(camT.x+Math.cos(camYaw)*(car?14:6),h+(car?3:2.5),camT.z+Math.sin(camYaw)*(car?14:6));
  const fov=58+sp*14;if(Math.abs(camera.fov-fov)>.05){camera.fov+=(fov-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix()}}
+// Indoors: the same chase camera, kept inside the room's walls and under its ceiling.
+let camRoom=null;
+function roomCamera(dt){const R=P.inside;
+ if(camRoom!==R){camRoom=R;camT.x=P.ix;camT.z=P.iy;camYaw=-Math.PI/2}      // just walked in: face into the room
+ if(keys.q)camYaw-=dt*1.8;if(keys.c)camYaw+=dt*1.8;
+ const k=Math.min(1,dt*9);camT.x+=(P.ix-camT.x)*k;camT.z+=(P.iy-camT.z)*k;
+ const pitch=Math.min(camPitch,.5),inside=(x,z)=>x>R.ox+3&&x<R.ox+R.w-3&&z>R.oy+3&&z<R.oy+R.d-3;
+ let d=34*camZoom;while(d>8&&!inside(camT.x-Math.cos(camYaw)*d*Math.cos(pitch),camT.z-Math.sin(camYaw)*d*Math.cos(pitch)))d-=2;
+ camera.position.set(camT.x-Math.cos(camYaw)*d*Math.cos(pitch),Math.min(ROOM_H-3,11+Math.sin(pitch)*d),camT.z-Math.sin(camYaw)*d*Math.cos(pitch));
+ camera.lookAt(camT.x+Math.cos(camYaw)*6,12,camT.z+Math.sin(camYaw)*6);
+ if(Math.abs(camera.fov-62)>.05){camera.fov=62;camera.updateProjectionMatrix()}}
 
 /* ==== src/sim/player.js ==== */
 /* ======== the player: walking, driving, and the action keys ======== */
 function updatePlayer(dt){
  if(P.hp<=0){gameOver('DEAD');return}
- updateGun(dt);updateAim();
- if(P.car){const c=P.car;
+ updateGun(dt);updateAim();S.hint='';
+ if(P.inside)updateInside(dt);
+ else if(P.car){const c=P.car;
   if(c.wreck){exitCar(true);return}
   playerDrive(c,dt);P.x=c.x;P.y=c.y;P.a=c.a;
   if(c.burn>0){c.burn-=dt;if(c.burn<=0)explode(c)}
@@ -2432,10 +2881,13 @@ function updatePlayer(dt){
   const aiming=mouse.down||keys.j;
   if(aiming)P.a=aimA;else if(ix||iz){const ta=Math.atan2(iz,ix);P.a+=angDiff(P.a,ta)*Math.min(1,dt*14)}
  }
- if(mouse.down||keys.j)shoot();else P.trig=false;
- if(pressed.e){let best=null,bd=46;for(const c of cars){const d=dist(c,P);if(d<bd&&!c.wreck&&c.hp>0){bd=d;best=c}}
+ if((mouse.down||keys.j)&&!P.inside)shoot();else P.trig=false;     // no shooting indoors (pointing a gun is how you rob a till)
+ const door=doorNear();if(door)S.hint='<kbd>E</kbd> '+door.name;
+ if(pressed.e&&door)enterRoom(door);
+ else if(pressed.e&&!P.inside){let best=null,bd=46;for(const c of cars){const d=dist(c,P);if(d<bd&&!c.wreck&&c.hp>0){bd=d;best=c}}
   if(P.car)exitCar();else if(best)enterCar(best)}
  if(pressed.f&&!P.car){for(const p of peds)if(p.state==='down'&&dist(p,P)<22){p.hp=Math.max(p.hp,20);p.state='walk';p.shot=false;p.know=0;say_(p,'Thanks, mister.');const k=bk(p.x,p.y);S.heat[k]=Math.max(0,(S.heat[k]||0)-1.2);markSave();toast('HELPED +RESPECT','#35e0c2');break}}
+ if(pressed.h&&P.car&&P.car.taxi){P.duty=!P.duty;toast(P.duty?'TAXI DUTY · FARES WILL WAVE YOU DOWN':'OFF DUTY','#ffb62e');if(!P.duty&&S.job&&S.job.kind==='taxi'&&S.job.stage==='pickup')S.job=null}
  if(pressed.r)startReload();
  for(const id of GUN_IDS)if(pressed[GUNS[id].key])selectGun(id);          // 1 fists, 2 stun blaster, 3-6 guns you own
  if(pressed.b&&nearShop()){S.shop=true;keys.j=false;mouse.down=false}     // the gun shop menu (ui/shop.js); the game waits
@@ -2443,6 +2895,7 @@ function updatePlayer(dt){
  if(pressed.t&&!P.car){P.outfit=(P.outfit+1)%OUTFITS.length;toast('NEW JACKET','#8fb4ff')}
  if(pressed.o)toggleQuality();
  if(pressed.p)togglePerf();
+ if(pressed.v){VOICE.on=!VOICE.on;if(!VOICE.on&&window.speechSynthesis)speechSynthesis.cancel();toast(VOICE.on?'VOICES ON':'VOICES OFF','#8d95a8')}
  if(pressed.m){AU.muted=!AU.muted;toast(AU.muted?'SOUND OFF':'SOUND ON','#8d95a8')}
  for(const k in pressed)delete pressed[k]}
 
@@ -2452,19 +2905,22 @@ function updateCars(dt){
  for(let i=cars.length-1;i>=0;i--){const c=cars[i];
   if(c.wreck){c.wreckT-=dt;if(c.wreckT<=0&&c!==P.car)cars.splice(i,1);continue}
   if(c.burn>0&&c!==P.car){c.burn-=dt;if(c.burn<=0)explode(c)}
-  if(c===P.car||c.kind==='parked'||c.kind==='mine')continue;
+  if(c===P.car||c.kind==='parked'||c.kind==='mine'||c.kind==='racer')continue;   // racers: sim/jobs.js drives them
   aiStep(c,dt);
   if(c.stuck>5&&c.kind==='ai'){c.dir=(c.dir+2)%4;c.stuck=0}
-  if(c.kind==='ai'&&dist(c,P)>1100)cars.splice(i,1)}}
+  if(c.kind==='ai'&&dist(c,P)>1100)cars.splice(i,1)}
+ for(let i=cars.length-1;i>=0;i--){const c=cars[i];if(c.street&&c!==P.car&&dist(c,P)>1000)cars.splice(i,1)}}
 function stepOnce(dt){
  S.time+=dt;S.hour=(S.hour+dt/180)%24;
  S.wt-=dt;if(S.wt<=0){S.weather=S.weather==='clear'?'rain':'clear';S.wt=rnd(90,180)}
  S.rain+=((S.weather==='rain'?1:0)-S.rain)*Math.min(1,dt*.4);
  updatePlayer(dt);if(S.over)return;
  updateCars(dt);carCollisions(dt);for(const p of peds)updatePed(p,dt);
- updateBolts(dt);updateWantedLevel(dt);copTick(dt);updateEvents(dt);updateStory();
+ updateBolts(dt);updateWantedLevel(dt);copTick(dt);updateEvents(dt);updateStory();updateJobs(dt);
  let nAi=0;for(const c of cars)if(c.kind==='ai')nAi++;
+ let nPk=0;for(const c of cars)if(c.street)nPk++;
  if(nAi<22&&Math.random()<dt*3)spawnCar('ai',220,700);
+ if(nPk<18&&Math.random()<dt*4)spawnParked(300,850);
  if(peds.length<PERF.maxPeds&&Math.random()<dt*6)spawnPed(200,600);
  for(let i=peds.length-1;i>=0;i--){const p=peds[i];if(dist(p,P)>900||(p.state==='dead'&&(p.dd=(p.dd||0)+dt)>40))peds.splice(i,1)}
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;p.life-=dt}
@@ -2489,7 +2945,11 @@ function hud(dt){
  const zn=zoneName(P.x,P.y);if($('zn').textContent!==zn)$('zn').textContent=zn;
  const hh=Math.floor(S.hour),mm=Math.floor((S.hour%1)*60);
  $('clk').textContent=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+' · '+(S.rain>.5?'RAIN':'CLEAR');
- if(S.msgs.length&&S.msgT<=0){const m=S.msgs.shift();$('tt').textContent=m.replace(/^Pidge:\s*/,'');S.msgT=5;$('talk').style.opacity=1}
+ if(S.msgs.length&&S.msgT<=0){const m=S.msgs.shift(),line=m.replace(/^Pidge:\s*/,'');$('tt').textContent=line;S.msgT=5;$('talk').style.opacity=1;speakLine('Pidge',line,-1);SUB.t=0}   // Pidge has her own box; no subtitle
+ // subtitles for whoever is talking
+ SUB.t-=dt;const sub=$('sub');if(SUB.t>0){const txt=SUB.who+': '+SUB.text;if(sub.textContent!==txt){sub.innerHTML='<b></b> ';sub.firstChild.textContent=SUB.who.toUpperCase();sub.appendChild(document.createTextNode(SUB.text))}sub.style.opacity=1}else sub.style.opacity=0;
+ // the job line: a running taxi fare or race replaces the story's
+ {const jt=S.job?S.job.text:STEPS[Math.min(story.step,STEPS.length-1)].t;if($('ot').textContent!==jt)$('ot').textContent=jt}
  S.msgT-=dt;if(S.msgT<=-6&&!S.msgs.length)$('talk').style.opacity=0;
  if(S.toastT>0){S.toastT-=dt;if(S.toastT<=0)$('toast').style.opacity=0}
  shopUI()}
@@ -2507,7 +2967,9 @@ function weaponHud(){const g=GUNS[P.gun],m=P.arms[P.gun],bar=$('hv').firstElemen
  Each gun's number key buys it, or two more magazines once you own it; buying goes through buyGun in sim/weapons.js. */
 let shopShown=false;
 function shopUI(){
- $('shophint').hidden=!(nearShop()&&!S.shop&&!S.paused);
+ // the prompt over the bottom of the screen: what E does here (S.hint, set by the sim), or the gun shop's B
+ const hint=S.shop||S.paused?'':S.hint||(nearShop()?'<kbd>B</kbd> GUN SHOP':''),hel=$('shophint');
+ if(hel.innerHTML!==hint)hel.innerHTML=hint;hel.hidden=!hint;
  if(S.shop!==shopShown){shopShown=S.shop;$('shop').hidden=!S.shop;if(S.shop){renderShop();$('shoplist').querySelector('button:not(:disabled)')?.focus()}}}
 function renderShop(){
  const list=$('shoplist');list.textContent='';
@@ -2545,6 +3007,7 @@ function boot(){
  for(let i=0;i<5;i++){const c=spawnCar('cop',400,900);if(c)c.mode='patrol'}
  for(let i=0;i<50;i++)spawnPed(60,700);
  const pk=findFree(2*BS+1,2*BS+6,[0]),pc=mkCar(pk.x,pk.y,1,'parked');pc.col='#f2c230';pc.taxi=true;pc.parked=true;pc.a=Math.PI/2;cars.push(pc);
+ for(let i=0;i<16;i++)spawnParked(30,800);
  setStep(0);camT.x=P.x;camT.z=P.y}
 addEventListener('resize',resize);
 $('go').addEventListener('click',()=>{audioInit();$('start').hidden=true;S.paused=false;last=0;camYaw=0});

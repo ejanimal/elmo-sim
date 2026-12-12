@@ -21,7 +21,7 @@ function instGeo(geo,mat,list,cast){const m=new THREE.InstancedMesh(geo,mat,Math
  m.count=list.length;m.castShadow=cast!==false;m.receiveShadow=true;scene.add(m);return m}
 let lampGlow,lampHeads,sigLens=[],sigPhase=-1,sigT=0;
 function buildFurniture(){
- const r=rng(321),lamps=[],trees=[],pits=[],hyd=[],bins=[],masts=[];
+ const r=rng(321),lamps=[],trees=[],pits=[],hyd=[],bins=[],masts=[],benches=[],papers=[],mail=[],bags=[],sheds=[];
  const dirOf=(lx,ly)=>ly===2?[0,-1]:ly===BS-1?[0,1]:lx===2?[-1,0]:[1,0];
  for(const b of blocks){if(b.kind==='water')continue;const bx=b.bi*BS,bz=b.bj*BS,park=b.kind==='park'||b.kind==='plaza';
   for(let ly=2;ly<BS;ly++)for(let lx=2;lx<BS;lx++){const ring=lx===2||lx===BS-1||ly===2||ly===BS-1,tx=bx+lx,tz=bz+ly,cx=tx*T+16,cz=tz*T+16,t=tile[tz*W+tx];
@@ -29,7 +29,15 @@ function buildFurniture(){
     if(park&&r()<(b.kind==='park'?.4:.15))trees.push([cx+(r()-.5)*16,SH,cz+(r()-.5)*16,r()*6,1.15+r()*.5]);continue}
    const corner=(lx===2||lx===BS-1)&&(ly===2||ly===BS-1),[dx,dz]=dirOf(lx,ly),ex=cx+dx*11,ez=cz+dz*11;
    if(corner){if(r()<.5)hyd.push([cx+dx*9-dz*8,SH,cz+dz*9+dx*8,0]);if(r()<.6)bins.push([cx-dx*6+dz*6,SH,cz-dz*6-dx*6,0]);continue}
-   const along=lx===2||lx===BS-1?ly:lx;
+   const along=lx===2||lx===BS-1?ly:lx,face=Math.atan2(-dz,dx);   // face: the copy's +x points at the street
+   // a sidewalk shed (scaffolding over the pavement) along some building fronts
+   const side=ly===2?0:ly===BS-1?1:lx===2?2:3;
+   if(!park&&along>=4&&along<=7&&(b.bi*31+b.bj*17+side*7)%9===0)sheds.push([cx,SH,cz,face]);
+   if(along%4===1||along%4===3){const q=r();                 // street clutter between the lamps and the trees
+    if(q<.12)benches.push([cx-dx*7,SH,cz-dz*7,face]);
+    else if(q<.24)papers.push([cx+dx*8,SH,cz+dz*8,face]);
+    else if(q<.32&&!park)mail.push([cx+dx*9,SH,cz+dz*9,face]);
+    else if(q<.48&&!park){const n=2+(r()*4|0);for(let i=0;i<n;i++)bags.push([cx-dx*(11-r()*3)+dz*(r()-.5)*12,SH+1.2,cz-dz*(11-r()*3)-dx*(r()-.5)*12,r()*6,.8+r()*.5])}}
    if(along%4===0)lamps.push([ex,SH,ez,Math.atan2(-dz,dx)]);
    else if(along%4===2&&t===1&&r()<.75){trees.push([cx+dx*6,SH,cz+dz*6,r()*6,.85+r()*.3]);pits.push([cx+dx*6,SH+.03,cz+dz*6,0])}}}
  // traffic signals on mast arms over every intersection
@@ -60,7 +68,17 @@ function buildFurniture(){
  instGeo(new THREE.BoxGeometry(9,.2,9),new THREE.MeshStandardMaterial({color:'#3a2e24',roughness:1}),pits,false);
  const hydG=merge([cyl2(1.1,1.2,4,0,2,0,'#b3261e'),cyl2(1.3,1.3,.6,0,4.3,0,'#b3261e'),sphC(1,0,4.6,0,'#b3261e'),colBox(3.6,.9,.9,0,2.8,0,'#9a2019')]);
  instGeo(hydG,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5}),hyd);
- instGeo(merge([cyl2(1.7,1.4,4.8,0,2.4,0,'#2f4a34'),cyl2(1.8,1.8,.4,0,4.8,0,'#24382a')]),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7,metalness:.3}),bins)}
+ instGeo(merge([cyl2(1.7,1.4,4.8,0,2.4,0,'#2f4a34'),cyl2(1.8,1.8,.4,0,4.8,0,'#24382a')]),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7,metalness:.3}),bins);
+ // clutter: benches, newspaper boxes, mailboxes, piles of trash bags, sidewalk sheds (local +x faces the street)
+ const painted=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:.25});
+ instChunked(merge([colBox(3,.6,11,0,3.2,0,'#6b4a2e'),colBox(.6,3.4,11,-1.5,5.2,0,'#6b4a2e'),colBox(2.6,3.2,.6,0,1.6,-4.8,'#26282a'),colBox(2.6,3.2,.6,0,1.6,4.8,'#26282a')]),painted,benches);
+ const box=(c,z)=>[colBox(2.4,4.2,2.2,0,2.1,z,c),colBox(2.2,1.6,.2,1.2,3.4,z,'#d8d8d0')];
+ instChunked(merge([...box('#c0262d',-2.8),...box('#2a5ab0',0),...box('#e0b020',2.8)]),painted,papers);
+ instChunked(merge([colBox(3,4.6,3.2,0,2.6,0,'#1f4aa0'),colBox(3,.8,3.2,0,5.1,0,'#2457b8'),colBox(.6,.6,.6,-1,.3,-1.2,'#1a1a1a'),colBox(.6,.6,.6,-1,.3,1.2,'#1a1a1a')]),painted,mail);
+ const bagG=new THREE.SphereGeometry(1.6,7,5).scale(1,.75,1);
+ instChunked(bagG,new THREE.MeshStandardMaterial({color:'#121315',roughness:.25,metalness:.1}),bags);
+ instChunked(merge([colBox(.8,17,.8,9,8.5,-15,'#2e5a3a'),colBox(.8,17,.8,9,8.5,15,'#2e5a3a'),colBox(.8,17,.8,-9,8.5,-15,'#2e5a3a'),colBox(.8,17,.8,-9,8.5,15,'#2e5a3a'),
+  colBox(21,1.6,32,0,17.6,0,'#355f40'),colBox(21,2.6,.4,0,19.4,0,'#e8e4d8'),colBox(.5,2.8,32,10.5,19.6,0,'#7a1a1a')]),painted,sheds)}
 function cyl2(rt,rb,h,x,y,z,c){return ensureC(new THREE.CylinderGeometry(rt,rb,h,7).translate(x,y,z),c)}
 // Split one big batch of copies into neighborhood-sized batches. Three.js can then skip whole batches that are off screen.
 const TREE_MESHES=[];

@@ -3,19 +3,22 @@ function updateCars(dt){
  for(let i=cars.length-1;i>=0;i--){const c=cars[i];
   if(c.wreck){c.wreckT-=dt;if(c.wreckT<=0&&c!==P.car)cars.splice(i,1);continue}
   if(c.burn>0&&c!==P.car){c.burn-=dt;if(c.burn<=0)explode(c)}
-  if(c===P.car||c.kind==='parked'||c.kind==='mine')continue;
+  if(c===P.car||c.kind==='parked'||c.kind==='mine'||c.kind==='racer')continue;   // racers: sim/jobs.js drives them
   aiStep(c,dt);
   if(c.stuck>5&&c.kind==='ai'){c.dir=(c.dir+2)%4;c.stuck=0}
-  if(c.kind==='ai'&&dist(c,P)>1100)cars.splice(i,1)}}
+  if(c.kind==='ai'&&dist(c,P)>1100)cars.splice(i,1)}
+ for(let i=cars.length-1;i>=0;i--){const c=cars[i];if(c.street&&c!==P.car&&dist(c,P)>1000)cars.splice(i,1)}}
 function stepOnce(dt){
  S.time+=dt;S.hour=(S.hour+dt/180)%24;
  S.wt-=dt;if(S.wt<=0){S.weather=S.weather==='clear'?'rain':'clear';S.wt=rnd(90,180)}
  S.rain+=((S.weather==='rain'?1:0)-S.rain)*Math.min(1,dt*.4);
  updatePlayer(dt);if(S.over)return;
  updateCars(dt);carCollisions(dt);for(const p of peds)updatePed(p,dt);
- updateBolts(dt);updateWantedLevel(dt);copTick(dt);updateEvents(dt);updateStory();
+ updateBolts(dt);updateWantedLevel(dt);copTick(dt);updateEvents(dt);updateStory();updateJobs(dt);
  let nAi=0;for(const c of cars)if(c.kind==='ai')nAi++;
+ let nPk=0;for(const c of cars)if(c.street)nPk++;
  if(nAi<22&&Math.random()<dt*3)spawnCar('ai',220,700);
+ if(nPk<18&&Math.random()<dt*4)spawnParked(300,850);
  if(peds.length<PERF.maxPeds&&Math.random()<dt*6)spawnPed(200,600);
  for(let i=peds.length-1;i>=0;i--){const p=peds[i];if(dist(p,P)>900||(p.state==='dead'&&(p.dd=(p.dd||0)+dt)>40))peds.splice(i,1)}
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;p.life-=dt}

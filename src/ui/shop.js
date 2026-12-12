@@ -3,7 +3,9 @@
  Each gun's number key buys it, or two more magazines once you own it; buying goes through buyGun in sim/weapons.js. */
 let shopShown=false;
 function shopUI(){
- $('shophint').hidden=!(nearShop()&&!S.shop&&!S.paused);
+ // the prompt over the bottom of the screen: what E does here (S.hint, set by the sim), or the gun shop's B
+ const hint=S.shop||S.paused?'':S.hint||(nearShop()?'<kbd>B</kbd> GUN SHOP':''),hel=$('shophint');
+ if(hel.innerHTML!==hint)hel.innerHTML=hint;hel.hidden=!hint;
  if(S.shop!==shopShown){shopShown=S.shop;$('shop').hidden=!S.shop;if(S.shop){renderShop();$('shoplist').querySelector('button:not(:disabled)')?.focus()}}}
 function renderShop(){
  const list=$('shoplist');list.textContent='';

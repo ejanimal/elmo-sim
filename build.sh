@@ -26,6 +26,8 @@ FILES=(
   sim/story.js
   sim/weapons.js
   sim/police.js
+  sim/interiors.js
+  sim/jobs.js
   ui/minimap.js
   # rendering: scene, city, models, effects
   render/scene.js
@@ -34,6 +36,7 @@ FILES=(
   render/facades.js
   render/buildings.js
   render/furniture.js
+  render/train.js
   render/outfits.js
   render/car-models.js
   render/person-builder.js
@@ -42,6 +45,8 @@ FILES=(
   render/person-v2.js
   render/ragdoll.js
   render/sync.js
+  render/interiors.js
+  render/jobs.js
   render/sky-post.js
   render/atmos.js
   render/perf.js

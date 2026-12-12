@@ -52,7 +52,7 @@ function building(ch,x0,z0,x1,z1,h,st,ext,o){
   if(BR()<.6){const bx=x0+6+BR()*(w-26),bz=z0+6+BR()*(d-24);ta.box(bx,h,bz,bx+14,h+11,bz+12,'#8a8680')}
   if(BR()<.7){const bx=x0+4+BR()*(w-14),bz=z0+4+BR()*(d-12);ta.box(bx,h,bz,bx+7,h+4,bz+6,'#a8a8a4')}}}
 function splitRow(L){const out=[];let s=0;while(L-s>=80){const w=[40,48,56,64,72,80][BR()*6|0];out.push(w);s+=w}if(L-s>0){if(L-s<40&&out.length)out[out.length-1]+=L-s;else out.push(L-s)}return out}
-function districtOf(b){const {bi,bj}=b;if(Math.hypot(bi-5.5,bj-5)<2.6)return'mid';if(bi>RIVER)return'queens';if(bj>=12)return'bk';if(bj>=9&&bi<=3)return'fin';if(bj<=1)return'bronx';return'man'}
+function districtOf(b){const {bi,bj}=b;if(Math.hypot(bi-5.5,bj-5)<2.6)return'mid';if(bi>RIVER)return'queens';if(bj>=BROOKLYN)return'bk';if(bj>=9&&bi<=3)return'fin';if(bj<=1)return'bronx';return'man'}
 function walkup(dist){const r=BR(),p=a=>a[BR()*a.length|0];
  if(dist==='bk')return[3+(r*3|0),p([3,3,1,0,2])];if(dist==='queens')return[2+(r*3|0),p([0,1,2,6])];if(dist==='bronx')return[5+(r*3|0),p([0,1,2,5])];return[4+(r*5|0),p([0,1,2,3,4,5,6])]}
 // alley: the block has an alley one tile wide just south of the middle (core/world.js), so the south row is shallower

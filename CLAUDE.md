@@ -54,22 +54,25 @@ each other's top-level names directly.
 | `core/util.js` | `$`, random helpers (`rnd`, `ri`, `pick`, seeded `rng`), `clamp`, `dist`, `angDiff` |
 | `core/viewport.js` | Canvas refs, view size `VW/VH`, `resize()` |
 | `core/input.js` | `keys` (held), `pressed` (this frame, cleared by `updatePlayer`), `mouse` |
-| `core/world.js` | Map constants (16×16 blocks; `RIVER` column, `BRIDGES` rows, `LANDMARKS`), block layout with parks and alleys (`b.alley`: a 1-tile walkway between a block's two rows of buildings), tile grid, `solidAt`/`hitsWorld`, `zoneName`, `findFree`, lanes |
-| `core/audio.js` | WebAudio: engine, siren, rain, `burst()`, `thump()` |
+| `core/world.js` | Map constants (20×20 blocks; `RIVER` column, `BRIDGES` rows, `BROOKLYN` first Brooklyn row, `EL_COL` elevated-train avenue, `LANDMARKS`), block layout with parks and alleys (`b.alley`: a 1-tile walkway between a block's two rows of buildings), tile grid, `solidAt`/`hitsWorld`, `zoneName`, `crossStreet` (a corner as an address), `findFree`, `storefront` (a shop door on a sidewalk), lanes |
+| `core/audio.js` | WebAudio: engine, siren, rain, `burst()`, `thump()`; voices: `speakLine(who, text, id)` speaks a line with the browser's text-to-speech (a voice per person) and sets the subtitle `SUB` |
 | `sim/state.js` | `S` (world/game state), `P` (player), entity lists, save/load, `say`/`toast`/`puff` |
-| `sim/cars.js` | Car creation, traffic AI, player driving physics, collisions, enter/exit, explosions |
+| `sim/cars.js` | Car creation, traffic AI, cars parked at the curb (`spawnParked`, `c.street`), player driving (`playerDrive`: bicycle-model steering, tyre slip, corner-checked wall hits; sets `c.yr`/`c.acc` for the body roll), collisions, enter/exit, explosions |
 | `sim/peds.js` | Pedestrian AI: walking, friends, fleeing, 911 calls, memory of your crimes; `hurtPed` (states `'dying'`, `'down'`, `'crawl'` after a leg hit, `'dead'`), punch stagger, blood drips and pools (`bodyDown`) |
-| `sim/crime.js` | `crime()` (heat + witnesses), 911 reports, `addWanted()`, world events |
+| `sim/crime.js` | `crime()` (heat + witnesses; only crimes of severity `SERIOUS` or more scare people and get reported), 911 reports (arrive after a delay), `noteTheft` (a third stolen car in a short time brings a wanted level), `addWanted()`, world events |
 | `sim/story.js` | Mission steps and Pidge's lines |
 | `sim/weapons.js` | `GUNS` table (fists, stun blaster, pistol, shotgun, SMG, rifle), `ZONES` (hits to kill: head 1, chest 3, arm 4; a leg hit makes them crawl), `bodyHit`, `punch` (6 punches knock someone down), the gun shop's place `SHOP` and `buyGun`, firing/reload/spread, bullets traced at real muzzle speed with gravity, blood drops and brass (`debris`), `markHit` (hit time/direction/force the renderer reads) |
 | `sim/police.js` | Wanted level, being seen, cop cars and officers on foot, roadblocks, busted/wasted, respawn |
+| `sim/interiors.js` | Buildings you walk into (`ROOMS`: gun shop, bodega, diner, apartment lobby), built far off the map. Inside, `P.inside` is the room, `P.ix/P.iy` your spot, `P.x/P.y` stay at the street door; `here()` gives where you really are. Counter actions, robbing a till, hidden from the police |
+| `sim/jobs.js` | Side jobs in `S.job`: taxi fares (H in a taxi), street races (`RACES`, rivals of kind `'racer'`), hidden packages (`PACKAGES`, found ones saved) |
 | `ui/minimap.js` | Minimap drawing |
 | `render/scene.js` | Renderer, scene, camera, lights, `NIGHT(hour)` |
 | `render/geom.js` | Glow sprite, `colBox`, `merge`, `addM` geometry helpers |
 | `render/ground.js` | Roads, sidewalks, grass, river, road markings; `groundY`, `cvs`, `texOf` |
 | `render/facades.js` | Facade/shop/roof textures, materials, `Acc` geometry collector |
 | `render/buildings.js` | Turns blocks into rows of buildings, towers, landmarks, Times Square |
-| `render/furniture.js` | Lamps, traffic signals, trees, hydrants, bins, bridges, billboards; `buildWorld`, `updateCity` |
+| `render/furniture.js` | Lamps, traffic signals, trees, hydrants, bins, benches, newspaper boxes, mailboxes, trash bags, sidewalk sheds, bridges, billboards; `buildWorld`, `updateCity` |
+| `render/train.js` | The elevated train: viaduct, pillars, two trains moved by the clock (scenery only) |
 | `render/outfits.js` | Pedestrian outfit list `ARCH`, skin tones, Pidge model |
 | `render/car-models.js` | 14 car body types, car materials, `buildCar()` |
 | `render/person-builder.js` | Skinned-body building tools (`PB`, `loft`, body profiles), `tc`, `shade` |
@@ -78,11 +81,13 @@ each other's top-level names directly.
 | `render/person-v2.js` | Rook's model: real proportions, sculpted face, eyes/lids/jaw/finger bones, several materials with canvas textures; `buildPerson2()`, `animPerson2()` (pose blending, breathing, blinking, look-at, idle/walk/run/fall/aim plus talk/phone/flinch/wave poses not yet used by the sim) |
 | `render/ragdoll.js` | Hit flinch, reeling when shot dead (`'dying'`), falling as a light ragdoll (tipping under gravity, bounce, limbs on springs), lying limp, getting back up from `'down'`, crawling (`rdCrawl`) |
 | `render/sync.js` | Each frame: create/update/remove meshes to match `cars`, `peds`, particles, rain, labels |
+| `render/interiors.js` | Draws the room you are in (one off-map box per room), its clerk, two shared room lamps; door signs and the door ring outside |
+| `render/jobs.js` | The job ring, race start flags, hidden package boxes |
 | `render/sky-post.js` | Sky shader, `updateEnv()` (time-of-day colors), reflections, bloom + color grade |
 | `render/atmos.js` | Ground AO in shaders, blob shadows, distant skyline |
 | `render/perf.js` | FPS stats (P key), quality levels (O key), auto quality, dynamic resolution |
-| `render/camera.js` | Chase camera, right-drag orbit, mouse aim (`updateAim` sets `aimA/aimX/aimZ`, and `aimH` when the mouse is over a body part) |
-| `sim/player.js` | `updatePlayer()`: walking, driving, action keys (E car, F help, R reload, 1 fists / 2 stun / 3-6 guns, B shop, T jacket, Y weather, M, O, P) |
+| `render/camera.js` | Chase camera (`roomCamera` indoors), right-drag orbit, mouse aim (`updateAim` sets `aimA/aimX/aimZ`, and `aimH` when the mouse is over a body part) |
+| `sim/player.js` | `updatePlayer()`: walking, driving, action keys (E car / door / counter, F help, H taxi duty, R reload, 1 fists / 2 stun / 3-6 guns, B shop, T jacket, Y weather, V voices, M, O, P) |
 | `sim/step.js` | `stepOnce(dt)`: one fixed 1/60 s simulation step; spawning/despawning; audio levels |
 | `ui/hud.js` | `hud()`: health, cash, stars, clock, weapon and ammo, Pidge messages, toasts |
 | `ui/shop.js` | The gun shop menu (`S.shop` open pauses the simulation in `main.js`) |
@@ -101,7 +106,7 @@ via `$('status')`.)
 
 ### Saving
 
-`localStorage['cc_save'] = {heat, cash, arms}` (`arms`: guns bought and their rounds). After changing `S.heat`, `S.cash` or `P.arms`, call `markSave()`;
+`localStorage['cc_save'] = {heat, cash, arms, found}` (`arms`: guns bought and their rounds; `found`: hidden packages picked up). After changing `S.heat`, `S.cash`, `P.arms` or `S.found`, call `markSave()`;
 `flushSave()` writes it (every heat-decay tick, ~8 s, and on `pagehide`). Don't write
 `localStorage` directly.
 
@@ -128,13 +133,14 @@ Ordered roughly by value. Confirm with the user before changing game design.
    mission even though the text says "earn $200 more".
 2. **Traffic ignores the signals**: `updateSignals` in `render/furniture.js` is visual only, but
    Pidge says "Obey the lights". Signal phase belongs in sim state so AI cars can stop.
-3. **Every crime looks like gunfire**: `crime()` always pushes a `'shot'` event, so any crime
-   makes pedestrians within 140 units flee.
+3. **Serious crimes all look like gunfire**: `crime()` pushes a `'shot'` event for every crime of
+   severity `SERIOUS` or more (a robbery, a hit cop), so people flee as if from shots.
 4. Shooting a police car damages it but adds no wanted level (only `'ai'` cars call `crime`).
 5. Sim → render/DOM coupling listed under *Data flow*. Moving HUD text into `S` (e.g.
    `S.status`) and reading it in `ui/hud.js` removes most of it.
 6. Hot-path allocations each frame (`cars.filter`, `peds.filter().sort()`, `new Set()` in
    `render/sync.js`). Fine at current counts (~25 cars, ~60 people); fix before raising them.
+   Parked cars add up to 18 more cars; street clutter is instanced in neighborhood chunks.
 7. Three.js is pinned to r128 (2021) via CDN and the game needs network on first load.
    Upgrading past r128 breaks `skinning:true` on materials and the `examples/js` post-processing
    scripts; treat it as its own project.
