@@ -1950,7 +1950,7 @@ function wallBox(acc,ax,az,dx,dz,nx,nz,t0,t1,y0,y1,o0,o1,col,top,bottom){
  acc.quad(P3(t1,y0,o1),P3(t1,y0,o0),P3(t1,y1,o0),P3(t1,y1,o1),dx,0,dz,null,col);
  if(top)acc.quad(P3(t0,y1,o1),P3(t1,y1,o1),P3(t1,y1,o0),P3(t0,y1,o0),0,1,0,null,col);
  if(bottom)acc.quad(P3(t0,y0,o0),P3(t1,y0,o0),P3(t1,y0,o1),P3(t0,y0,o1),0,-1,0,null,col)}
-const TRIM_FLOORS=7;                               // full window trim this many floors up; higher, a sill and a lintel only
+const TRIM_FLOORS=5;                               // full window trim this many floors up; higher, a sill and a lintel only
 function windowTrim(ch,ax,az,bx,bz,nx,nz,ys,h,vb,f){
  const acc=bk3(ch,'win',false,true),L=Math.hypot(bx-ax,bz-az),dx=(bx-ax)/L,dz=(bz-az)/L;
  if(f.k==='glass'||f.k==='grid'){const half=f.k==='grid'?1.6:.35,dep=f.k==='grid'?1.1:.9;
@@ -1965,7 +1965,7 @@ function windowTrim(ch,ax,az,bx,bz,nx,nz,ys,h,vb,f){
    wallBox(acc,ax,az,dx,dz,nx,nz,t+33*WPX,t+37*WPX,wy(104)+y,wy(26)+y,0,.5,f.frame,false,false);             // jambs
    wallBox(acc,ax,az,dx,dz,nx,nz,t+91*WPX,t+95*WPX,wy(104)+y,wy(26)+y,0,.5,f.frame,false,false)}}}
 // Each frame: the trim is drawn only in the neighbourhood chunks near the camera (it is too small to see further off).
-const DETAIL_FAR=900;
+const DETAIL_FAR=700;
 function syncDetail(){if(PERF.level===0)return;const c=camera.position;
  for(const m of DETAIL_MESHES){const b=m.geometry.boundingSphere;m.visible=Math.hypot(b.center.x-c.x,b.center.z-c.z)<b.radius+DETAIL_FAR}}
 function building(ch,x0,z0,x1,z1,h,st,ext,o){
@@ -2033,7 +2033,7 @@ function buildCity(){makeMats();
   const lm=LM[b.bj*BW+b.bi];if(lm){landmark(ch,lm,x0,z0,L);continue}
   if(!b.alley&&((dist==='mid'&&BR()<.75)||(dist==='fin'&&BR()<.55)||(dist==='man'&&BR()<.08)))towerBlock(ch,x0,z0,L,dist);
   else{rowOfBuildings(ch,dist,x0,z0,L,true,b.alley);rowOfBuildings(ch,dist,x0,z0,L,false,b.alley)}}
- for(const a of BUCK.values()){const k=a.key,m=a.mesh(k==='trim'||k==='win'?trimMat:k==='roof'?roofMat2:k==='shop'?shopMat:FMAT[+k.slice(1)]);if(m&&k==='win')DETAIL_MESHES.push(m)}}
+ for(const a of BUCK.values()){const k=a.key,m=a.mesh(k==='trim'||k==='win'?trimMat:k==='roof'?roofMat2:k==='shop'?shopMat:FMAT[+k.slice(1)]);if(m&&k==='win'){m.visible=false;DETAIL_MESHES.push(m)}}}     // window trim starts hidden; syncDetail shows what is near
 
 /* ==== src/render/furniture.js ==== */
 /* ======== street furniture, bridges, Times Square screens ======== */
@@ -3853,7 +3853,7 @@ function applyLevel(lv,quiet){
  if(sun.shadow.mapSize.x!==size){sun.shadow.mapSize.set(size,size);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
  if(bloom)bloom.enabled=lv===2;
  for(const m of TREE_MESHES)m.castShadow=lv===2;
- for(const m of DETAIL_MESHES){m.visible=lv>0;m.castShadow=lv===2}            // the 3D window trim (render/buildings.js)
+ for(const m of DETAIL_MESHES){if(lv===0)m.visible=false;m.castShadow=lv===2}            // the 3D window trim (render/buildings.js)
  if(lv===0)scene.environment=null;else envT=99;
  PERF.pedFar=lv===2?340:lv===1?260:200;PERF.carFar=lv===2?1300:lv===1?900:650;LIMITS.peds=lv===2?60:lv===1?45:30;
  if(!quiet)toast('GRAPHICS: '+(PERF.mode==='auto'?'AUTO · ':'')+QNAMES[lv],'#8d95a8')}
