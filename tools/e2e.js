@@ -39,6 +39,8 @@ async function scenario(name, fn) {
 const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
 const game = (fn, arg) => page.evaluate(fn, arg);         // run in the page; window.__game is the game
 const frames = n => page.waitForTimeout(n * 110);           // ~n frames at software-GPU speed
+// wait (up to n frames) until fn() is true in the page: a slow machine runs fewer game steps per frame
+async function waitFor(fn, n = 80) { for (let i = 0; i < n && !(await game(fn)); i++) await frames(1); return game(fn); }
 const text = id => page.evaluate(i => document.getElementById(i).textContent, id);
 const visible = id => page.evaluate(i => { const e = document.getElementById(i); return !e.hidden && getComputedStyle(e).opacity !== '0' && getComputedStyle(e).display !== 'none'; }, id);
 
@@ -155,10 +157,11 @@ async function pictureVariety() {
 
   await scenario('a room: walk through the bodega door and look inside', async () => {
     await game(() => { const g = window.__game, R = g.ROOMS.find(r => r.kind === 'bodega'); g.P.x = R.door.x; g.P.y = R.door.y; g.camYaw = R.door.a + Math.PI; });
-    await frames(10);
-    expect(await game(() => window.__game.ROOMS.find(r => r.kind === 'bodega').doorOpen > 0.5), 'the door swings open as you come near');
+    const doorOpen = () => game(() => window.__game.ROOMS.find(r => r.kind === 'bodega').doorOpen > 0.5);
+    for (let i = 0; i < 60 && !(await doorOpen()); i++) await frames(1);      // a slow machine steps fewer times a second
+    expect(await doorOpen(), 'the door swings open as you come near');
     await page.keyboard.down('w');
-    for (let i = 0; i < 40 && !(await game(() => !!window.__game.P.inside)); i++) await frames(1);
+    for (let i = 0; i < 120 && !(await game(() => !!window.__game.P.inside)); i++) await frames(1);
     await page.keyboard.up('w');
     await frames(20);
     expect(await game(() => window.__game.P.inside && window.__game.P.inside.kind) === 'bodega', 'walked in, no key');
@@ -205,11 +208,10 @@ async function pictureVariety() {
   await scenario('the spray shop and the courier depot', async () => {
     await game(() => { const g = window.__game, c = g.mkCar(g.SPRAY.x, g.SPRAY.y, 0, 'ai'); g.cars.push(c); g.enterCar(c);
       c.x = g.SPRAY.x; c.y = g.SPRAY.y; c.v = c.vx = c.vy = 0; c.hp = 40; c.dents = [{ f: 8, s: 0, d: 2.5 }]; g.S.cash = 500; g.S.wanted = 2; });
-    await frames(15);
-    expect(await game(() => window.__game.P.car.hp === 100 && window.__game.S.wanted === 0), 'fixed and the wanted level gone');
+    expect(await waitFor(() => window.__game.P.car.hp === 100 && window.__game.S.wanted === 0), 'fixed and the wanted level gone');
     await game(() => { const g = window.__game; g.exitCar(); g.P.x = g.DEPOT.x; g.P.y = g.DEPOT.y; });
-    await frames(10);
-    expect(await game(() => window.__game.S.job && window.__game.S.job.kind) === 'courier', 'a parcel to deliver');
+    expect(await waitFor(() => !!window.__game.S.job && window.__game.S.job.kind === 'courier'), 'a parcel to deliver');
+    await frames(3);
     expect(/COURIER/.test(await text('ot')), 'the job line shows the delivery');
     await game(() => { window.__game.S.job = null; });
   });
