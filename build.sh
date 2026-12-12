@@ -22,6 +22,7 @@ FILES=(
   sim/state.js
   sim/cars.js
   sim/peds.js
+  sim/pedmind.js
   sim/crime.js
   sim/story.js
   sim/weapons.js

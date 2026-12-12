@@ -34,7 +34,10 @@ function buildFurniture(){
    const side=ly===2?0:ly===BS-1?1:lx===2?2:3;
    if(!park&&along>=4&&along<=7&&(b.bi*31+b.bj*17+side*7)%9===0)sheds.push([cx,SH,cz,face]);
    if(along%4===1||along%4===3){const q=r();                 // street clutter between the lamps and the trees
-    if(q<.12)benches.push([cx-dx*7,SH,cz-dz*7,face]);
+    if(q<.12){benches.push([cx-dx*7,SH,cz-dz*7,face]);
+     // the same bench for the people who sit on it (sim/pedmind.js): two seats, facing the street
+     const bx=cx-dx*7,by=cz-dz*7,a=Math.atan2(dz,dx),s=[-Math.sin(a),Math.cos(a)];
+     BENCHES.push({x:bx,y:by,a,seats:[-2.7,2.7].map(o=>({x:bx+s[0]*o,y:by+s[1]*o,by:0}))})}
     else if(q<.24)papers.push([cx+dx*8,SH,cz+dz*8,face]);
     else if(q<.32&&!park)mail.push([cx+dx*9,SH,cz+dz*9,face]);
     else if(q<.48&&!park){const n=2+(r()*4|0);for(let i=0;i<n;i++)bags.push([cx-dx*(11-r()*3)+dz*(r()-.5)*12,SH+1.2,cz-dz*(11-r()*3)-dx*(r()-.5)*12,r()*6,.8+r()*.5])}}

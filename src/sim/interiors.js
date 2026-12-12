@@ -25,7 +25,7 @@ const ROOMS=(()=>{
    solid:[[8,44,16,74,6,'couch'],[54,30,82,37,8,'desk'],[0,0,90,4,30,'elevator']],
    clerk:{x:68,y:22,look:3,line:'Evening, Mr. Rook.'},
    spots:[{x:24,y:59,r:14,act:'rest',hint:'REST A FEW HOURS'}]}];
- list.forEach((R,i)=>{R.ox=ROOM_FAR-i*ROOM_GAP;R.oy=ROOM_FAR;R.id=i;R.robT=0;R.robbedAt=-1e9;
+ list.forEach((R,i)=>{R.ox=ROOM_FAR-i*ROOM_GAP;R.oy=ROOM_FAR;R.id=i;R.guests=[];R.robT=0;R.robbedAt=-1e9;
   R.clerk.x+=R.ox;R.clerk.y+=R.oy;R.clerk.a=Math.PI/2;R.clerk.id=900000+i;R.clerk.hp=100;
   for(const s of R.spots){s.x+=R.ox;s.y+=R.oy}
   R.exit={x:R.ox+R.w/2,y:R.oy+R.d-6}});
@@ -34,13 +34,14 @@ function here(){return P.inside?{x:P.ix,y:P.iy}:P}
 function roomBlocked(R,x,y,r){
  if(x<R.ox+r||x>R.ox+R.w-r||y<R.oy+r||y>R.oy+R.d-r)return true;
  for(const b of R.solid)if(x>R.ox+b[0]-r&&x<R.ox+b[2]+r&&y>R.oy+b[1]-r&&y<R.oy+b[3]+r)return true;
+ for(const g of R.guests)if(Math.hypot(x-g.x,y-g.y)<r+3)return true;   // customers (sim/pedmind.js)
  return Math.hypot(x-R.clerk.x,y-R.clerk.y)<r+3}
 function doorNear(){if(P.car||P.inside)return null;let best=null,bd=20;for(const R of ROOMS){const d=Math.hypot(P.x-R.door.x,P.y-R.door.y);if(d<bd){bd=d;best=R}}return best}
 function clerkSay(R,t){const c=R.clerk;c.says=t;c.sayT=3;subtitle(R.kind==='diner'?'Waitress':R.kind==='lobby'?'Doorman':'Clerk',t)}
 
 function enterRoom(R){P.inside=R;P.ix=R.exit.x;P.iy=R.exit.y-6;P.a=-Math.PI/2;S.robNag=0;
  keys.j=false;mouse.down=false;
- clerkSay(R,R.clerk.line)}
+ seedGuests(R);clerkSay(R,R.clerk.line)}
 function leaveRoom(){const R=P.inside;if(!R)return;P.inside=null;
  P.x=R.door.x+Math.cos(R.door.a)*8;P.y=R.door.y+Math.sin(R.door.a)*8;P.a=R.door.a;R.robT=0}
 

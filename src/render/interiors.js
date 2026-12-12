@@ -77,6 +77,7 @@ function syncRooms(dt){
   c.a+=angDiff(c.a,Math.atan2(dy,dx))*Math.min(1,dt*3);m.rotation.y=-c.a;           // the clerk watches you
   animPerson(m,c.x,c.y,dt,'walk',false,c);
   if(c.handsUp){const B=m.userData.B;B.uaL.rotation.z=B.uaR.rotation.z=2.6;B.faL.rotation.z=B.faR.rotation.z=.9;B.chest.rotation.y=0}});
+ syncGuests(R,dt);
  roomLamps.forEach((l,i)=>{if(R){l.position.set(R.ox+R.w*(i?.7:.3),ROOM_H-4,R.oy+R.d*.45);l.intensity=.95}else l.intensity=0})}
 // Out on the street: a lit sign over each door (the gun shop has its own in render/sync.js) and a ring when you
 // are close enough to walk in.
@@ -87,3 +88,11 @@ for(const R of ROOMS){if(R.kind==='gun')continue;const L=ROOM_LOOK[R.kind],sg=ne
  const awn=new THREE.Mesh(new THREE.BoxGeometry(5,1,20),new THREE.MeshStandardMaterial({color:L.trim,roughness:.8}));awn.position.set(13.5,17.5,0);awn.rotation.z=-.35;sg.add(awn);
  sg.position.set(R.door.x,groundY(R.door.x,R.door.y),R.door.y);sg.rotation.y=-R.door.a+Math.PI;scene.add(sg)}
 function syncDoors(){const R=doorNear();doorRing.visible=!!R;if(R){doorRing.position.set(R.door.x,groundY(R.door.x,R.door.y)+.4,R.door.y);const k=1+Math.sin(S.time*5)*.06;doorRing.scale.set(k,1,k)}}
+
+// The customers inside the room you are in (sim/pedmind.js R.guests): the same body and face they had outside.
+const guestMesh=new Map();
+function syncGuests(R,dt){
+ const live=R?R.guests:[];
+ for(const g of live){let m=guestMesh.get(g.id);if(!m){const l=pedLook(g.id);m=buildCrowd(l.a,l.sk,l.b,l.h);scene.add(m);guestMesh.set(g.id,m)}
+  m.rotation.y=-g.a;animPerson(m,g.x,g.y,dt,'walk',false,g)}
+ for(const[id,m]of guestMesh)if(!live.some(g=>g.id===id)){scene.remove(m);dropCrowd(m);guestMesh.delete(id)}}

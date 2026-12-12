@@ -3,13 +3,14 @@ const PCOL=['#d9a066','#8d5524','#f1c27d','#c68642','#e0ac69'],SHIRT=['#3a64b8',
 const LINES=['Nice night for it.','Watch where you walk!','Is that a pigeon on your shoulder?','Taxi! TAXI!','I have a meeting in ten minutes.','Cold out here.','Hey, I know you.','Not again.','Mind the puddles.'];
 function mkPed(x,y){return{id:++pedId,x,y,a:rnd(0,6.28),hp:30,state:'walk',t:rnd(0,3),tx:x,ty:y,col:pick(PCOL),shirt:pick(SHIRT),spd:rnd(10.5,14.5),down:0,brave:Math.random(),friend:null,know:0,says:'',sayT:0,walk:0,phone:0,threat:null,job:pick(['walker','walker','walker','shopper','busker','courier'])}}
 function say_(p,t){p.says=t;p.sayT=2.4}
-function spawnPed(minD,maxD){for(let i=0;i<30;i++){const [tx,ty]=pick(sidewalks);const x=tx*T+T/2,y=ty*T+T/2,d=Math.hypot(x-P.x,y-P.y);if(d<minD||d>maxD)continue;
+function spawnPed(minD,maxD){if(Math.random()<.35){const d=spawnAtDoor(minD,maxD);if(d)return d}   // some step out of a shop door
+ for(let i=0;i<30;i++){const [tx,ty]=pick(sidewalks);const x=tx*T+T/2,y=ty*T+T/2,d=Math.hypot(x-P.x,y-P.y);if(d<minD||d>maxD)continue;
  const p=mkPed(x,y);if(Math.random()<.5&&peds.length){const f=pick(peds);if(!f.friend&&dist(f,p)<400){p.friend=f.id;f.friend=p.id}}peds.push(p);return p}return null}
 function pedById(id){return peds.find(p=>p.id===id)}
-function pickGoal(p){for(let i=0;i<8;i++){const tx=Math.floor(p.x/T)+ri(-8,8),ty=Math.floor(p.y/T)+ri(-8,8),t=tileAt(tx,ty);if(t===1||t===3){p.tx=tx*T+T/2;p.ty=ty*T+T/2;return}}p.tx=p.x;p.ty=p.y}
 function pedMove(p,vx,vy,dt){const nx=p.x+vx*dt;if(!hitsWorld(nx,p.y,4)||tileAt(Math.floor(nx/T),Math.floor(p.y/T))===0)p.x=nx;const ny=p.y+vy*dt;if(!hitsWorld(p.x,ny,4)||tileAt(Math.floor(p.x/T),Math.floor(ny/T))===0)p.y=ny}
 function updatePed(p,dt){
  p.sayT-=dt;if(p.sayT<=0)p.says='';
+ if(p.act&&p.state!=='walk')dropAct(p);       // frightened, hurt, wary: whatever they were doing is forgotten (sim/pedmind.js)
  if(p.kvx||p.kvy)stumble(p,dt);
  if(p.state==='dead')return;
  // shot dead: they stay on their feet for a moment, reeling, before their legs give way
@@ -38,16 +39,11 @@ function updatePed(p,dt){
   p.called=true;p.phone=3;say_(p,'Calling 911!');reportCrime()}
   if(p.t>8||dist(p,ref)>380){p.state='walk';p.t=0}}
  else if(p.state==='help'){p.t-=dt;if(p.t<=0)p.state='walk'}
- else{ // walking, chatting, watching
-  p.t-=dt;
-  if(p.friend&&near>120){const f=pedById(p.friend);if(f&&f.state==='walk'&&dist(p,f)<50){p.t=Math.max(p.t,1);p.chat=true}else p.chat=false}else p.chat=false;
-  if(!p.chat){if(p.t<=0||Math.hypot(p.tx-p.x,p.ty-p.y)<6){pickGoal(p);p.t=rnd(3,8);if(p.job==='shopper'&&Math.random()<.4)p.t=rnd(5,10)}
-   const dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy)||1;if(d>5){pedMove(p,dx/d*p.spd,dy/d*p.spd,dt);p.a=Math.atan2(dy,dx);p.walk+=dt*p.spd*.3}}
-  else p.a=Math.atan2(pedById(p.friend).y-p.y,pedById(p.friend).x-p.x);
-  if(Math.random()<dt*.04&&near<140&&!p.says)say_(p,pick(LINES));
-  // react to the car crashing near by
-  for(const o of events)if(o.t>0&&Math.hypot(o.x-p.x,o.y-p.y)<o.r){if(o.kind==='shot'||o.kind==='boom'){p.state='flee';p.t=0;p.call=true;p.threat={x:o.x,y:o.y}}else if(o.kind==='crash'&&p.brave>.5&&p.state==='walk'){p.tx=o.x;p.ty=o.y;if(Math.random()<.5)say_(p,'Whoa!')}}}
+ else{ // a calm person: going about their day (sim/pedmind.js)
+  pedThink(p,dt,near);
+  for(const o of events)if(o.t>0&&(o.kind==='shot'||o.kind==='boom')&&Math.hypot(o.x-p.x,o.y-p.y)<o.r){p.state='flee';p.t=0;p.call=true;p.threat={x:o.x,y:o.y}}}
  // pushing apart
+ if(p.act?.seat&&p.act.here)return;           // sitting on a bench: stays put
  for(const q of peds){if(q===p||q.state==='dead')continue;const dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy);if(d<8&&d>.01){pedMove(p,dx/d*14,dy/d*14,dt)}}
  if(near<8&&!P.car&&p.state!=='flee'){pedMove(p,(p.x-P.x),(p.y-P.y),dt*6)}
 }

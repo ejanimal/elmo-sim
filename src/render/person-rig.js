@@ -53,6 +53,41 @@ function animPerson(g,x,z,dt,state,aim,who){
  B.haL.rotation.z=.08;B.haR.rotation.z=.08;
  if(u.pocket){const k=sat(1-a*1.4);B.uaL.rotation.x+=(.1-B.uaL.rotation.x)*k;B.uaL.rotation.y+=(-.65-B.uaL.rotation.y)*k;B.uaL.rotation.z+=(-.24-B.uaL.rotation.z)*k;B.faL.rotation.z+=(1.05-B.faL.rotation.z)*k;B.haL.rotation.z+=(.2-B.haL.rotation.z)*k}
  if(aim){B.uaR.rotation.set(0,0,1.5);B.faR.rotation.z=.05;B.haR.rotation.z=0;B.uaL.rotation.set(.1,0,.45);B.faL.rotation.z=.9;B.chest.rotation.y=.12}
+ if(who&&state==='walk')crowdPose(B,u,who,dt,idle);
  if(who&&state==='dying')rdReel(g,dt,who);else if(who&&who.hitT!==undefined)hitFlinch(B,who);
  if(u.gun)u.gun.visible=!!aim;
  if(u.blinkT!==undefined)crowdBlink(u,dt)}
+
+// What people do when they stop (sim/pedmind.js sets who.pose): sit, text, talk with their hands, lean on a wall
+// with their arms crossed, look at a shop window, film something, kneel by someone hurt, hands up, wave down a
+// taxi. The pose blends in as they slow down and out as they set off. who.look turns the head toward a point.
+function crowdPose(B,u,who,dt,idle){
+ const want=who.pose||null;if(want)u.pn=want;
+ u.pw=(u.pw||0)+((want?idle:0)-(u.pw||0))*Math.min(1,dt*5);
+ // the head turns toward what they are looking at (as far as a neck turns)
+ let hy=0;if(who.look){hy=clamp(angDiff(who.a,Math.atan2(who.look.y-who.y,who.look.x-who.x)),-1.1,1.1)}
+ u.hy=(u.hy||0)+(hy-(u.hy||0))*Math.min(1,dt*4);
+ if(Math.abs(u.hy)>.01){B.neck.rotation.y-=u.hy*.4;B.head.rotation.y-=u.hy*.6}
+ const w=u.pw;if(w<.01||!u.pn)return;
+ const t=u.t,L=(r,x,y,z)=>{r.x+=(x-r.x)*w;r.y+=(y-r.y)*w;r.z+=(z-r.z)*w},Z=(r,z)=>{r.z+=(z-r.z)*w};
+ const legs=(th,sh,ft)=>{L(B.thL.rotation,0,0,th);L(B.thR.rotation,0,0,th);Z(B.shL.rotation,sh);Z(B.shR.rotation,sh);Z(B.ftL.rotation,ft);Z(B.ftR.rotation,ft)};
+ const phone=()=>{L(B.uaL.rotation,-.3,0,.3);L(B.uaR.rotation,.3,0,.3);Z(B.faL.rotation,1.55);Z(B.faR.rotation,1.55);Z(B.haL.rotation,.25);Z(B.haR.rotation,.25)};
+ const head=(z)=>{B.head.rotation.z+=(z-B.head.rotation.z)*w};
+ switch(u.pn){
+  case'sit':case'sitphone':{const h=who.seatH||3.5,hi=h>4.5;
+   B.root.position.y+=(h+.95-B.root.position.y)*w;B.root.position.z*=1-w;L(B.root.rotation,0,0,0);
+   legs(1.5,hi?-1.15:-1.5,hi?-.3:0);L(B.spine.rotation,0,0,.1);L(B.chest.rotation,0,0,0);
+   if(u.pn==='sitphone'){phone();head(-.45)}else{L(B.uaL.rotation,0,0,.42);L(B.uaR.rotation,0,0,.42);Z(B.faL.rotation,.75);Z(B.faR.rotation,.75)}
+   break}
+  case'text':phone();head(-.45);break;
+  case'talk':L(B.uaR.rotation,-.05,0,.22+.08*Math.sin(t*1.3));Z(B.faR.rotation,.95+.55*Math.sin(t*3.1));Z(B.haR.rotation,.2);
+   L(B.uaL.rotation,.05,0,.12);Z(B.faL.rotation,.45+.35*Math.max(0,Math.sin(t*2.3+1)));
+   head(.05*Math.sin(t*2.2));L(B.chest.rotation,0,.08*Math.sin(t*.9),0);break;
+  case'lean':L(B.spine.rotation,0,0,.07);L(B.uaL.rotation,-.4,0,.5);L(B.uaR.rotation,.4,0,.55);Z(B.faL.rotation,1.45);Z(B.faR.rotation,1.45);head(.04);break;
+  case'browse':L(B.uaL.rotation,.1,0,-.3);L(B.uaR.rotation,-.1,0,-.3);Z(B.faL.rotation,.35);Z(B.faR.rotation,.35);head(-.22);break;
+  case'film':L(B.uaR.rotation,.25,0,1.3);Z(B.faR.rotation,.55);L(B.uaL.rotation,-.25,0,1.15);Z(B.faL.rotation,.75);head(.05);break;
+  case'kneel':B.root.position.y+=(3.6-B.root.position.y)*w;L(B.root.rotation,0,0,0);
+   L(B.thL.rotation,0,0,1.45);Z(B.shL.rotation,-1.5);Z(B.ftL.rotation,.05);L(B.thR.rotation,0,0,-.15);Z(B.shR.rotation,-1.45);Z(B.ftR.rotation,.9);
+   L(B.spine.rotation,0,0,-.45);L(B.uaL.rotation,0,0,.9);L(B.uaR.rotation,0,0,1.0);Z(B.faL.rotation,.3);Z(B.faR.rotation,.35);head(-.3);break;
+  case'handsup':L(B.uaL.rotation,.45,0,2.35);L(B.uaR.rotation,-.45,0,2.35);Z(B.faL.rotation,1.05);Z(B.faR.rotation,1.05);L(B.chest.rotation,0,0,0);break;
+  case'hail':L(B.uaR.rotation,0,0,2.75);Z(B.faR.rotation,.35+.3*Math.sin(t*9));Z(B.haR.rotation,0);break}}

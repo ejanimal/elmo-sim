@@ -58,7 +58,8 @@ each other's top-level names directly.
 | `core/audio.js` | WebAudio: engine, siren, rain, `burst()`, `thump()` |
 | `sim/state.js` | `S` (world/game state), `P` (player), entity lists, save/load, `say`/`toast`/`subtitle`/`puff` |
 | `sim/cars.js` | Car creation, traffic AI, cars parked at the curb (`spawnParked`, `c.street`), player driving (`playerDrive`: bicycle-model steering, tyre slip, `c.spin` yaw from hits; sets `c.yr`/`c.acc` for the body roll), crashes (`carCollisions`: box-vs-box contact with impulses at the contact point, mass per car, damage and `c.dents`; `wallHit` for walls; a hard-hit AI car slides and spins on its own while `c.crash>0`, `slideCar`), enter/exit, explosions (throw nearby cars) |
-| `sim/peds.js` | Pedestrian AI: walking, friends, fleeing, 911 calls, memory of your crimes; `hurtPed` (states `'dying'`, `'down'`, `'crawl'` after a leg hit, `'dead'`), punch stagger, blood drips and pools (`bodyDown`) |
+| `sim/peds.js` | Pedestrian AI: states (a calm one hands over to `pedThink`), spawning (some step out of a shop door), fleeing, 911 calls, memory of your crimes; `hurtPed` (states `'dying'`, `'down'`, `'crawl'` after a leg hit, `'dead'`), punch stagger, blood drips and pools (`bodyDown`) |
+| `sim/pedmind.js` | What calm people do (`pedThink`): needs (food, shopping, rest, company) pick an activity in `p.act` — stroll, errand (into a shop door: `indoors`, or into a real room as one of `R.guests`), sit on a bench (`BENCHES`, filled by `render/furniture.js`), hang out and talk (`CONVOS`); friends walk together; walking routes along the sidewalks and crosswalks (`routeTo`, waits for a gap: `roadClear`); onlookers at crashes and bodies, helping someone up, dodging cars, hands up at a pointed gun. Sets `p.pose`/`p.look` for the renderer |
 | `sim/crime.js` | `crime()` (heat + witnesses; only crimes of severity `SERIOUS` or more scare people and get reported), 911 reports (arrive after a delay), `noteTheft` (a third stolen car in a short time brings a wanted level), `addWanted()`, world events |
 | `sim/story.js` | Mission steps and Pidge's lines |
 | `sim/weapons.js` | `GUNS` table (fists, stun blaster, pistol, shotgun, SMG, rifle), `ZONES` (hits to kill: head 1, chest 3, arm 4; a leg hit makes them crawl), `bodyHit`, `punch` (6 punches knock someone down), the gun shop's place `SHOP` and `buyGun`, firing/reload/spread, bullets traced at real muzzle speed with gravity, blood drops and brass (`debris`), `markHit` (hit time/direction/force the renderer reads) |
@@ -76,12 +77,12 @@ each other's top-level names directly.
 | `render/outfits.js` | Pedestrian outfit list `ARCH`, skin tones, Pidge model |
 | `render/car-models.js` | 14 car body types, car materials, `buildCar()` |
 | `render/person-builder.js` | Skinned-body building tools (`PB`, `loft`, body profiles), `tc`, `shade` |
-| `render/person-rig.js` | Police outfits `COPS`, the gun in the hand (`addGun`), walk cycle `animPerson()` for crowd bodies |
+| `render/person-rig.js` | Police outfits `COPS`, the gun in the hand (`addGun`), walk cycle `animPerson()` for crowd bodies, their poses (`crowdPose`: sit, text, talk, lean, film, kneel, hands up, hail) and head turning |
 | `render/person-v2.js` | Rook's model (its skeleton `mkSkel2` is shared with everyone): real proportions, sculpted face, eyes/lids/jaw/finger bones, several materials with canvas textures; `buildPerson2()`, `animPerson2()` (pose blending, breathing, blinking, look-at, idle/walk/run/fall/aim plus talk/phone/flinch/wave poses not yet used by the sim) |
 | `render/person-crowd.js` | Everyone except Rook (people, police, clerks) on Rook's v2 skeleton: `crowdGeo()` sculpts a body and face from an `ARCH`/`COPS` outfit (female profile, eyes, lids, hair styles, sleeves, skirts, vests), cached per outfit and skin; `buildCrowd()`, blinking, `dropCrowd()` |
 | `render/ragdoll.js` | Hit flinch, reeling when shot dead (`'dying'`), falling as a light ragdoll (tipping under gravity, bounce, limbs on springs), lying limp, getting back up from `'down'`, crawling (`rdCrawl`) |
 | `render/sync.js` | Each frame: create/update/remove meshes to match `cars`, `peds`, particles, rain, labels; crumples a car's body where it was hit (`dentCar`, from `c.dents`) |
-| `render/interiors.js` | Draws the room you are in (one off-map box per room), its clerk, two shared room lamps; door signs and the door ring outside |
+| `render/interiors.js` | Draws the room you are in (one off-map box per room), its clerk and customers (`syncGuests`), two shared room lamps; door signs and the door ring outside |
 | `render/jobs.js` | The job ring, race start flags, hidden package boxes |
 | `render/sky-post.js` | Sky shader, `updateEnv()` (time-of-day colors), reflections, bloom + color grade |
 | `render/atmos.js` | Ground AO in shaders, blob shadows, distant skyline |
