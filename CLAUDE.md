@@ -11,21 +11,50 @@ ships as **one file, `game.html`**, built from the parts in `src/`.
   in code comments or here.
 - Keep the game a single self-contained HTML file that opens by double-click (`file://`).
   No build step beyond `build.sh`, no bundler, no npm packages in the shipped game.
-- Every change must pass `./build.sh --check` and `node tools/smoke.js` (see below).
+- Every change must pass `tools/check.sh` (build, lint, simulation tests, browser smoke and e2e; see below).
+  A change to a game rule comes with a test of that rule in `tools/test/`.
 - Behavior changes (game feel, balance, story text) are design decisions: make them only when
   asked. Refactors must keep gameplay identical.
 
 ## Build and test
 
 ```bash
-./build.sh            # writes game.html from src/
-./build.sh --check    # node syntax check of all JS + fails if game.html is stale
-node tools/smoke.js out.png   # headless Chromium: start, walk, drive, shoot; fails on any JS error
+./build.sh                    # writes game.html from src/
+tools/check.sh                # every check below, fastest first (also: npm run check)
+tools/check.sh --fast         # no browser: build, lint, simulation tests (~1 min)
 ```
 
-The smoke test needs Playwright with Chromium and network access to cdnjs/jsdelivr (Three.js).
-With a software GPU it runs at ~10 FPS and the game drops itself to LOW quality; that is normal.
-Look at the screenshot after visual changes.
+What runs, and what each catches:
+
+| Check | Command | What it proves |
+|---|---|---|
+| Build | `./build.sh --check` | All JS parses; `game.html` matches `src/` |
+| Architecture lint | `node tools/lint.js` | `sim/` uses no Three.js, DOM or name from `render/`/`ui/`; no function declared twice; no local `S`/`P`/`T`/`W`/`H`/`$`; no `console.log`; no docs files but this one |
+| Simulation tests | `node --test tools/test/*.test.js` | The game rules, in Node without a browser (below) |
+| Smoke | `node tools/smoke.js out.png` | The real page loads, starts, walks, drives, shoots with no JS error |
+| End-to-end | `node tools/e2e.js [shots/]` | Every feature drawn in a real browser without error: crash damage, gangs, bodies and the ambulance, bones, rooms, the shop and settings menus, HUD, WASTED; no blank picture at any quality |
+
+**Simulation tests** (`tools/test/`, Node's built-in runner, no npm packages). `harness.js` pastes
+`src/core` and `src/sim` together exactly as `build.sh` does and runs them in a Node `vm` with a tiny
+DOM stub and a **seeded `Math.random`**, so a run is repeatable. `render/` and `ui/` are not loaded:
+if simulation code calls the renderer, the tests fail. `loadSim({seed})` returns a world where every
+top-level name is a property (`g.S`, `g.P`, `g.hurtPed(...)`); `g.populate()` fills the streets,
+`g.step(n)` / `g.seconds(s)` advance fixed 1/60 s steps, `g.hold('w')` / `g.press('e')` are input.
+
+- `world` — golden hashes of the city (tiles, blocks, packages, race routes): **if you meant to change
+  the city, update the hashes in the same commit**; doors, rooms, turfs, routes on valid tiles.
+- `combat`, `crime`, `cars`, `bodies-gangs`, `places-jobs`, `save` — one test per rule (hits per zone,
+  six punches, 911 delay, third car theft, crash thresholds, momentum, ambulance phases, alley bodies
+  rot, gangs never call the police, robbery, races, fares, tampered saves...).
+- `system` — **soak**: a scripted random player drives, shoots and dies for minutes on several seeds
+  while invariants are checked every second (no NaN, nobody inside walls, every list bounded);
+  `SOAK_MINUTES=20` for a long run. **Determinism**: same seed and inputs give the same world.
+  **Performance**: a simulation step stays under budget.
+
+The browser tests need Playwright with Chromium and network access to cdnjs/jsdelivr (Three.js).
+With a software GPU the game runs at ~10 FPS and drops itself to LOW quality; that is normal.
+`./build.sh --test OUT.html` makes the e2e build (adds `window.__game`; never shipped).
+Look at the screenshots after visual changes. CI (`.github/workflows/ci.yml`) runs all of it.
 
 ## How the code is put together (read before editing)
 
@@ -54,11 +83,11 @@ each other's top-level names directly.
 | `core/util.js` | `$`, random helpers (`rnd`, `ri`, `pick`, seeded `rng`), `clamp`, `dist`, `angDiff` |
 | `core/viewport.js` | Canvas refs, view size `VW/VH`, `resize()` |
 | `core/input.js` | `keys` (held), `pressed` (this frame, cleared by `updatePlayer`), `mouse` |
-| `core/world.js` | Map constants (20×20 blocks; `RIVER` column, `BRIDGES` rows, `BROOKLYN` first Brooklyn row, `EL_COL` elevated-train avenue, `LANDMARKS`), block layout with parks and alleys (`b.alley`: a 1-tile walkway between a block's two rows of buildings), tile grid, `solidAt`/`hitsWorld`, `zoneName`, `crossStreet` (a corner as an address), `findFree`, `storefront` (a shop door on a sidewalk), lanes |
+| `core/world.js` | Map constants (the city's seeded generator is `cityRng`) (20×20 blocks; `RIVER` column, `BRIDGES` rows, `BROOKLYN` first Brooklyn row, `EL_COL` elevated-train avenue, `LANDMARKS`), block layout with parks and alleys (`b.alley`: a 1-tile walkway between a block's two rows of buildings), tile grid, `solidAt`/`hitsWorld`, `zoneName`, `crossStreet` (a corner as an address), `findFree`, `storefront` (a shop door on a sidewalk), lanes |
 | `core/audio.js` | WebAudio: engine, siren, rain, `burst()`, `thump()` |
-| `sim/state.js` | `S` (world/game state), `P` (player), entity lists, save/load, `say`/`toast`/`subtitle`/`puff` |
+| `sim/state.js` | `S` (world/game state), `P` (player), `LIMITS`, entity lists, save/load (`readSave` checks a save), `say` (Pidge)/`toast`/`subtitle`/`puff` |
 | `sim/cars.js` | Car creation, traffic AI, cars parked at the curb (`spawnParked`, `c.street`), player driving (`playerDrive`: bicycle-model steering, tyre slip, `c.spin` yaw from hits; sets `c.yr`/`c.acc` for the body roll), crashes (`carCollisions`: box-vs-box contact with impulses at the contact point, mass per car, damage and `c.dents`; `wallHit` for walls; a hard-hit AI car slides and spins on its own while `c.crash>0`, `slideCar`), enter/exit, explosions (throw nearby cars, kill people near); `crashFX`: a hard hit cracks then smashes the glass on that side (`c.glass`) and a very hard one tears off a door, the hood or a bumper (`c.lost`) as a flying part in `carBits` (`updateCarBits`); a big crash of yours sets `S.slow` (slow motion). Kind `'ems'` is the ambulance |
-| `sim/peds.js` | Pedestrian AI: states (a calm one hands over to `pedThink`), spawning (some step out of a shop door), fleeing, 911 calls, memory of your crimes; `hurtPed` (states `'dying'`, `'crawl'` after a leg hit, `'dead'`; nobody gets back up: knocked down, run over or hit hard means dead), punch stagger, blood drips and pools (`bodyDown`); a gang member (`p.gang`) hands over to `gangThink` |
+| `sim/peds.js` | Pedestrian AI (`pedSay`: words over a head; `upright`: can still react): states (a calm one hands over to `pedThink`), spawning (some step out of a shop door), fleeing, 911 calls, memory of your crimes; `hurtPed` (states `'dying'`, `'crawl'` after a leg hit, `'dead'`; nobody gets back up: knocked down, run over or hit hard means dead), punch stagger, blood drips and pools (`bodyDown`); a gang member (`p.gang`) hands over to `gangThink` |
 | `sim/pedmind.js` | What calm people do (`pedThink`): needs (food, shopping, rest, company) pick an activity in `p.act` — stroll, errand (into a shop door: `indoors`, or into a real room as one of `R.guests`), sit on a bench (`BENCHES`, filled by `render/furniture.js`), hang out and talk (`CONVOS`); friends walk together; walking routes along the sidewalks and crosswalks (`routeTo`, waits for a gap: `roadClear`); onlookers at crashes and bodies (a passer-by who sees a body reports it: `reportBody`), dodging cars, hands up at a pointed gun. Sets `p.pose`/`p.look` for the renderer |
 | `sim/crime.js` | `crime()` (heat + witnesses; only crimes of severity `SERIOUS` or more scare people and get reported), 911 reports (arrive after a delay), `noteTheft` (a third stolen car in a short time brings a wanted level), `addWanted()`, world events |
 | `sim/bodies.js` | The dead stay where they fell (`corpses`, at most `CORPSE_MAX`; `settleBody` turns a dead ped or officer into one). A body someone sees is reported: after a delay an ambulance (`emsCalls`) drives over, a medic and a cop kneel, carry it on a stretcher to the van and drive off. An unreported body (alleys are never found) darkens from `DECAY_START` and is bones at `BONES_AT` (30 min) |
@@ -91,11 +120,11 @@ each other's top-level names directly.
 | `render/atmos.js` | Ground AO in shaders, blob shadows, distant skyline |
 | `render/perf.js` | FPS stats (P key), quality levels (O key or the T menu, `setQuality`), auto quality, dynamic resolution |
 | `render/camera.js` | Chase camera (`roomCamera` indoors), right-drag orbit, mouse aim (`updateAim` sets `aimA/aimX/aimZ`, and `aimH` when the mouse is over a body part) |
-| `sim/player.js` | `updatePlayer()`: walking, driving, action keys (E car / door / counter, H taxi duty, R reload, 1 fists / 2 stun / 3-6 guns, B shop, T settings, G jacket, Y weather, M, O, P) |
-| `sim/step.js` | `stepOnce(dt)`: one fixed 1/60 s simulation step; spawning/despawning; audio levels |
-| `ui/hud.js` | `hud()`: health, cash, stars, clock, weapon and ammo, Pidge messages, toasts |
+| `sim/player.js` | `updatePlayer()`: walking, driving, action keys (E car / door / counter, H taxi duty, R reload, 1 fists / 2 stun / 3-6 guns, B shop, T settings, G jacket, Y weather, M sound; O and P are screen keys in `ui/settings.js`) |
+| `sim/step.js` | `stepOnce(dt)`: one fixed 1/60 s simulation step; spawning/despawning; audio levels; `populateWorld()` (the streets at boot); counts down WASTED/BUSTED to the respawn |
+| `ui/hud.js` | `hud()`: health, cash, stars, clock, weapon and ammo, Pidge messages, toasts; shows what the simulation put in state: `S.status`, `S.over`, toasts |
 | `ui/shop.js` | The gun shop menu (`S.shop` open pauses the simulation in `main.js`) |
-| `ui/settings.js` | The T settings menu: graphics AUTO/HIGH/MEDIUM/LOW (`setQuality`), sound, performance numbers (`S.settings` open pauses the simulation in `main.js`) |
+| `ui/settings.js` | `screenKeys()` (O, P). The T settings menu: graphics AUTO/HIGH/MEDIUM/LOW (`setQuality`), sound, performance numbers (`S.settings` open pauses the simulation in `main.js`) |
 | `main.js` | `frame()` game loop (fixed-step sim, then render), `boot()`, start button; slow motion (`S.slow`) and hit-stop (`S.hitstop`) |
 
 ### Data flow each frame
@@ -104,14 +133,22 @@ each other's top-level names directly.
 `updateCamera` → `updateEnv` (sky/lighting) → `syncAll` (3D meshes follow sim objects, matched
 by `id`) → `renderFrame` → `drawMini` / `hud`.
 
-Keep that split: **`sim/` should not create or touch Three.js objects**; `render/sync.js` reads
-sim state and updates meshes. (Known exceptions to remove over time: `sim/player.js` calls
-`updateAim`, `toggleQuality`, `togglePerf`; `sim/police.js` and `sim/crime.js` write HUD text
-via `$('status')`.)
+Keep that split (`tools/lint.js` enforces it): **`sim/` never touches Three.js, the DOM, or anything
+in `render/`/`ui/`**; `render/sync.js` reads sim state and updates meshes, `ui/hud.js` reads it and
+updates the page. What the simulation needs from outside, `main.js` hands it before stepping:
+`P.view` (the camera's heading; walking is relative to it) and the aim (`updateAim` sets
+`aimA/aimX/aimZ/aimH`). What the simulation wants shown, it puts in state: `S.status` (the line under
+the stars), `S.over`/`S.overKind` (WASTED/BUSTED; `S.overT` counts down to the respawn in game time,
+never `setTimeout`), `toast()` (`S.toastText`, `S.toastN`). Keys that change the screen, not the game
+(O quality, P performance), are handled in `ui/settings.js` `screenKeys()`. `LIMITS` (in
+`sim/state.js`) holds the people cap (lowered by `render/perf.js` on weak machines) and the particle cap.
+`populateWorld()` (sim/step.js) fills the streets at boot.
 
 ### Saving
 
-`localStorage['cc_save'] = {heat, cash, arms, found}` (`arms`: guns bought and their rounds; `found`: hidden packages picked up). After changing `S.heat`, `S.cash`, `P.arms` or `S.found`, call `markSave()`;
+`localStorage['cc_save'] = {heat, cash, arms, found}` (`arms`: guns bought and their rounds; `found`: hidden packages picked up).
+A save is checked field by field when loaded (`readSave`): junk is dropped, never trusted. `SAVE_GUNS` must
+list the guns the shop sells (a test checks it). After changing `S.heat`, `S.cash`, `P.arms` or `S.found`, call `markSave()`;
 `flushSave()` writes it (every heat-decay tick, ~8 s, and on `pagehide`). Don't write
 `localStorage` directly.
 
@@ -123,6 +160,9 @@ with clear names. Don't reformat files you aren't otherwise changing (it buries 
 a whole-repo reformat should be its own commit, verified by the smoke test.
 
 - `'use strict'` is on for everything.
+- Every field of `S` and `P` is declared, with a comment, in `sim/state.js`. Add new ones there.
+- Time in the simulation is game time (`S.time`, `dt`): no `setTimeout`/`setInterval` in `sim/`.
+- Three.js comes from CDNs pinned with `integrity` hashes in `src/shell.html`; recompute them if a URL changes.
 - Use the seeded `rng(seed)` for anything that shapes the city (so the city is the same every
   visit); `Math.random` is fine for gameplay.
 - Reuse geometries/materials across instances; meshes removed from the scene in `sync.js` are
@@ -141,13 +181,18 @@ Ordered roughly by value. Confirm with the user before changing game design.
 3. **Serious crimes all look like gunfire**: `crime()` pushes a `'shot'` event for every crime of
    severity `SERIOUS` or more (a robbery, a hit cop), so people flee as if from shots.
 4. Shooting a police car damages it but adds no wanted level (only `'ai'` cars call `crime`).
-5. Sim → render/DOM coupling listed under *Data flow*. Moving HUD text into `S` (e.g.
-   `S.status`) and reading it in `ui/hud.js` removes most of it.
-6. Hot-path allocations each frame (`cars.filter`, `peds.filter().sort()`, `new Set()` in
-   `render/sync.js`). Fine at current counts (~25 cars, ~60 people); fix before raising them.
+5. The number of people (`LIMITS.peds`) follows the graphics quality, so a weak machine gets a quieter
+   city: a gameplay difference by hardware. Decide whether that is wanted.
+6. Hot-path allocations each frame (`cars.filter` in `copTick` and the siren level in `stepOnce`,
+   `crew.slice().sort()` per gang member in `gangThink`, `peds.filter().sort()`, `new Set()` in
+   `render/sync.js`). Fine at current counts (`system.test.js` measures a step); fix before raising them.
    Parked cars add up to 18 more cars; street clutter is instanced in neighborhood chunks.
 7. Three.js is pinned to r128 (2021) via CDN and the game needs network on first load.
    Upgrading past r128 breaks `skinning:true` on materials and the `examples/js` post-processing
    scripts; treat it as its own project.
 8. Longer term: ES modules + a bundler (e.g. esbuild) emitting the same single `game.html` would
    replace shared-scope globals with explicit imports. Only with the user's agreement.
+9. `render/person-v2.js` is no longer a "v2" of anything (everyone uses it): `person-body.js`,
+   `buildPerson`, `animPerson` would read better. A rename touching many files; its own commit.
+10. Rendering has no automated visual check beyond "not blank": a reference-image comparison needs a
+   stable GPU (CI's software one varies). The e2e screenshots are for eyes.

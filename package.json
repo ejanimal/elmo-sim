@@ -1,0 +1,14 @@
+{
+  "name": "crimson-city",
+  "private": true,
+  "description": "Crimson City: a single-file 3D open-city game. The game itself has no dependencies; see CLAUDE.md.",
+  "scripts": {
+    "build": "./build.sh",
+    "check": "tools/check.sh",
+    "check:fast": "tools/check.sh --fast",
+    "lint": "node tools/lint.js",
+    "test": "node --test tools/test/*.test.js",
+    "test:smoke": "node tools/smoke.js",
+    "test:e2e": "node tools/e2e.js"
+  }
+}

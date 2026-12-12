@@ -1,0 +1,55 @@
+# Runs every check from tools/check.sh on each push and pull request.
+# The simulation job needs nothing but Node; the browser job installs Playwright's Chromium (test tooling only:
+# the shipped game.html has no dependencies) and needs network access to the Three.js CDNs.
+name: checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: build is current and the JS parses
+        run: ./build.sh --check
+      - name: architecture lint
+        run: node tools/lint.js
+      - name: simulation tests
+        run: node --test tools/test/*.test.js
+
+  browser:
+    needs: simulation
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: install Playwright and Chromium (tests only)
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: smoke test
+        run: node tools/smoke.js smoke.png
+      - name: end-to-end
+        run: node tools/e2e.js e2e-shots
+      - name: keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: |
+            smoke.png
+            e2e-shots/
+          if-no-files-found: ignore
