@@ -42,6 +42,14 @@ test('a door swings open as you come near and shuts again when you walk away', (
   assert.equal(R.doorOpen, 0, 'shut again');
 });
 
+test('only the doorway takes you in: standing far behind a door, on the other side of the block, does not', () => {
+  const g = fresh(); const R = room(g, 'gun');
+  for (const d of [60, 400, 2000]) {
+    g.P.x = R.door.x - Math.cos(R.door.a) * d; g.P.y = R.door.y - Math.sin(R.door.a) * d;
+    assert.equal(g.walkInDoor(), null, `${d} behind the door`);
+  }
+});
+
 test('a door does not take you in from a car', () => {
   const g = fresh(); const R = room(g, 'bodega');
   const c = g.mkCar(R.door.x, R.door.y, 0, 'ai'); g.cars.push(c); g.enterCar(c);
@@ -218,4 +226,31 @@ test('spray shop: $100 fixes the car, paints it and wipes the wanted level; once
   c.hp = 40; g.step(10); assert.equal(c.hp, 40, 'one job per visit');
   c.x += 200; g.step(1); c.x -= 200; g.S.cash = 20; g.step(1);
   assert.equal(c.hp, 40, 'no money'); assert.equal(g.S.cash, 20);
+});
+
+test('the bank: the alarm goes off as the robbery starts; 6 s at gunpoint pays $2500-6000 and three more stars', () => {
+  const g = fresh(); const R = room(g, 'bank'); walkInto(g, R);
+  g.P.gun = 'pistol'; g.P.arms.pistol = { mag: 12, res: 0 };
+  g.P.ix = R.clerk.x; g.P.iy = R.clerk.y + 26;
+  g.set('aimA', Math.atan2(R.clerk.y - g.P.iy, R.clerk.x - g.P.ix));
+  g.hold('j'); g.seconds(1);
+  assert.ok(g.S.wanted >= 1, 'the silent alarm calls the police straight away');
+  g.seconds(3.5);
+  assert.equal(g.S.cash, 0, 'a bank takes longer than a till');
+  g.seconds(2);
+  g.release();
+  assert.ok(g.S.cash >= 2500 && g.S.cash <= 6000, `took $${g.S.cash}`);
+  assert.ok(g.S.wanted >= 4, `wanted ${g.S.wanted}`);
+});
+
+test('the bomb shop: $300 for two sticky bombs, held at once; no money, no bombs; the gun shop does not sell them', () => {
+  const g = fresh(); const R = room(g, 'bombs'); walkInto(g, R); standAtSpot(g, R);
+  g.S.cash = 650;
+  g.press('e'); g.step(1); g.release();
+  assert.equal(g.S.cash, 350); assert.equal(g.P.arms.bomb.mag, 2); assert.equal(g.P.gun, 'bomb');
+  g.press('e'); g.step(1); g.release();
+  assert.equal(g.S.cash, 100); assert.equal(g.P.arms.bomb.mag, 4, 'more bombs (the price is lower once you have the kit)');
+  g.press('e'); g.step(1); g.release();
+  assert.equal(g.S.cash, 100, 'no money, no bombs'); assert.equal(g.P.arms.bomb.mag, 4);
+  assert.equal(g.GUNS.bomb.shop, 'bombs');
 });

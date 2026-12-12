@@ -24,6 +24,7 @@ function hud(dt){
 function weaponHud(){const g=GUNS[P.gun],m=P.arms[P.gun],bar=$('hv').firstElementChild;let w,txt;
  if(!g.mag){w=1-Math.max(0,P.fire)/g.rate;txt=g.melee?'':'∞'}
  else if(P.reloadT>0){w=1-P.reloadT/g.reload;txt='RELOADING'}
+ else if(g.bomb){w=1;txt=m.mag+(m.mag===1?' BOMB':' BOMBS')}                                    // bombs: just how many you carry
  else{w=m.mag/g.mag;txt=m.mag+' / '+m.res}
  bar.style.width=clamp(w*100,0,100)+'%';bar.style.background=g.mag?'#ffb547':'';
  if($('wn').textContent!==g.name)$('wn').textContent=g.name;if($('ammo').textContent!==txt)$('ammo').textContent=txt}

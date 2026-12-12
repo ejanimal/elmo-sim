@@ -49,6 +49,18 @@ function gangLook(p){const g=p.gang.gang;let fits=GANG_FITS.get(g);
   {top:'#101014',slc:c,sl:'long',pants:'#18181c',shoe:'#c8c8c8',hair:'#000',hs:'bald',band:c,bulk:1.12},
   {top:c,inner:'#141416',sl:'none',pants:'#22242a',shoe:'#e0e0e0',hair:'#0f0c0a',hs:'crop',bulk:1.08}];GANG_FITS.set(g,fits)}
  const h=Math.imul(p.id,2654435761)>>>0;return{a:fits[h%fits.length],sk:SKIN[(h>>>8)%SKIN.length],b:1+((h>>>14)%8)/100,h:.98+((h>>>20)%8)/100}}
+// Beachgoers (sim/beach.js p.beach): swim trunks and swimsuits, bare feet. bare: no shirt (a swimsuit top band
+// for women, in the top colour); sh:2: bare legs from the hip.
+const BEACH_ARCH=[
+ {top:'#2a6fd0',bare:1,sl:'none',pants:'#2a6fd0',sh:1,sandal:1,shoe:'#2a6fd0',hair:'#15110e',hs:'short'},
+ {top:'#e0442e',bare:1,sl:'none',pants:'#e0442e',sh:1,sandal:1,shoe:'#e0442e',hair:'#1a1612',hs:'bald'},
+ {top:'#1d8a6a',bare:1,sl:'none',pants:'#f2c230',sh:1,sandal:1,shoe:'#f2c230',hair:'#6a4a2a',hs:'mid'},
+ {top:'#f0f0f0',sl:'short',pants:'#3a5a8a',sh:1,sandal:1,shoe:'#3a5a8a',hair:'#22190f',hs:'cap',hat:'#e0442e'},
+ {top:'#d8306a',bare:1,sl:'none',pants:'#d8306a',sh:2,sandal:1,shoe:'#d8306a',hair:'#3a2415',hs:'long',f:1},
+ {top:'#141418',bare:1,sl:'none',pants:'#141418',sh:2,sandal:1,shoe:'#141418',hair:'#14100e',hs:'long',f:1},
+ {top:'#f2c230',bare:1,sl:'none',pants:'#f2c230',sh:2,sandal:1,shoe:'#f2c230',hair:'#d8b070',hs:'mid',f:1},
+ {top:'#35a8c8',sl:'none',pants:'#f0f0f0',sh:1,sandal:1,shoe:'#35a8c8',hair:'#1a1410',hs:'long',f:1}];
+function beachLook(id){const l=pedLook(id),h=Math.imul(id,40503)>>>0;l.a=BEACH_ARCH[h%BEACH_ARCH.length];return l}
 function pedLook(id){const h=Math.imul(id,2654435761)>>>0;return{a:ARCH[h%ARCH.length],sk:SKIN[(h>>>8)%SKIN.length],b:.94+((h>>>14)%12)/100,h:.94+((h>>>20)%13)/100}}
 function buildPidge(){const g=new THREE.Group();
  g.add(new THREE.Mesh(merge([colBox(2.6,1.9,1.8,0,0,0,'#8e95a3'),colBox(1.3,1.3,1.3,1.5,1.2,0,'#a7aebc'),colBox(.9,.35,.5,2.4,1.1,0,'#e9a33a'),colBox(.9,.9,1.6,1.1,.55,0,'#7a5aa8'),colBox(1.6,.5,1.4,-1.8,.3,0,'#6e7585'),colBox(.2,.3,.3,2.1,1.5,.5,'#111'),colBox(.2,.3,.3,2.1,1.5,-.5,'#111')]),vcMat));

@@ -31,6 +31,7 @@ function crowdGeo(a,skin){
  // torso: shirt or jacket above the waist (an open jacket shows the shirt in a V), trousers or skirt below
  const torsoCol=(x,y,z)=>{
   if(y<7.0)return tint(coat?coat:lower,x,y,z);
+  if(a.bare&&!(a.f&&y>8.55&&y<9.75))return tint(sk,x,y,z);          // a bare chest, or a swimsuit top
   if(a.belt&&y<7.25&&!coat)return a.belt;
   if(y>10.55&&!a.collar&&!a.tac)return tint(sk,x,y,z);
   const r=profAt(pr,y),front=x>r[3]+.15,open=.16+.3*sat((y-8)/2.4);
@@ -98,7 +99,7 @@ function crowdGeo(a,skin){
   {const g=ellip(.07,.25,.07,0,0,0,6,6);g.rotateZ(.55);g.rotateX(-s*.25);g.translate(.23,5.34,cz-s*.03);pb.add(g,hcol,V1('tb'+side),MAT.skin)}}
  // legs: trousers (or shorts, or bare legs under a skirt), shoes
  for(const [side,s] of [['L',-1],['R',1]]){const cz=s*HIPZ,th='th'+side,sh='sh'+side,ft='ft'+side,lk=F?.88:1;
-  const legCol=(x,y,z)=>{const bare=(a.sh&&y<4.7)||a.skirt;return tint(shade(bare?(a.skirt?a.pants:sk):a.pants,1-.1*sat((HIPZ-Math.abs(z))/.5)),x,y,z)};
+  const legCol=(x,y,z)=>{const bare=(a.sh&&y<(a.sh===2?6.6:4.7))||a.skirt;return tint(shade(bare?(a.skirt?a.pants:sk):a.pants,1-.1*sat((HIPZ-Math.abs(z))/.5)),x,y,z)};
   const mat=a.skirt||a.sh?MAT.skin:MAT.denim;
   pb.add(loftUV(dense([[3.5,.5*lk,.56*lk,0],[4.4,.57*lk,.66*lk,.03],[5.4,.66*lk,.82*lk,.05],[6.3,.74*lk,.9,0],[6.95,.76*lk,.92,-.02]],.35),12,0,cz,false,false),legCol,(x,y)=>y>6.3?VB(th,'root',(y-6.3)/.65*.6):y<3.95?VB(th,sh,(3.95-y)/.4*.5):V1(th),mat);
   pb.add(loftUV(dense([[.95,.4*lk,.46*lk,0],[1.3,.42*lk,.47*lk,0],[2.2,.45*lk,.52*lk,-.03],[3.0,.48*lk,.54*lk,-.02],[3.55,.5*lk,.56*lk,0]],.4),12,0,cz,false,false),legCol,(x,y)=>y>3.15?VB(sh,th,(y-3.15)/.4*.5):y<1.15?VB(sh,ft,(1.15-y)/.3*.4):V1(sh),mat);

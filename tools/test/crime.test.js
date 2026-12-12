@@ -113,20 +113,50 @@ test('the wanted level never goes past five stars', () => {
   assert.equal(g.S.wanted, 5);
 });
 
-test('busted: held by an officer for about 2.5 s; you respawn at home with a fine', () => {
+test('busted: an officer on foot dives and tackles you, cuffs you on the ground; you respawn at home with a fine', () => {
   const { g } = street();
   g.S.cash = 120; g.S.wanted = 1;
-  g.copsOnFoot.push({ x: g.P.x + 5, y: g.P.y, a: 0, hp: 60, maxHp: 60, stun: 0, sees: false, walk: 0 });
+  const o = { x: g.P.x + 20, y: g.P.y, a: 0, hp: 60, maxHp: 60, stun: 0, sees: false, walk: 0 };
+  g.copsOnFoot.push(o);
   let t = 0;
-  while (!g.S.over && t < 10) { g.step(1); g.P.x = g.copsOnFoot[0].x + 5; t += 1 / 60; }   // stand still next to them
-  assert.equal(g.S.over, 1);
+  while (g.P.downT <= 0 && t < 3) { g.step(1); t += 1 / 60; }
+  assert.ok(g.P.downT > 0, 'tackled');
+  assert.ok(t < 1, `the dive takes ${t.toFixed(2)} s`);
+  assert.ok(o.holding, 'the officer holds you down');
+  g.hold('w'); const x = g.P.x, y = g.P.y; g.step(30); g.hold('w', false);
+  assert.ok(Math.hypot(g.P.x - x, g.P.y - y) < 0.01, 'you cannot move while held');
+  t = 0;
+  while (!g.S.over && t < 5) { g.step(1); t += 1 / 60; }
   assert.equal(g.S.overKind, 'BUSTED');
-  assert.ok(t > 2.4 && t < 3.2, `held ${t.toFixed(2)} s`);
+  assert.ok(t > 1.4 && t < 2.4, `cuffed after ${t.toFixed(2)} more s`);
   g.seconds(3);
   assert.equal(g.S.over, 0, 'back on the street');
   assert.equal(g.S.cash, 70, 'a $50 fee');
   assert.equal(g.S.wanted, 0);
   assert.equal(g.P.hp, 100);
+  assert.equal(g.P.downT, 0, 'on your feet again');
+});
+
+test('a dive can be dodged: step out of the way and the officer needs a moment to get up', () => {
+  const { g } = street();
+  g.S.wanted = 1;
+  const o = { x: g.P.x + 20, y: g.P.y, a: 0, hp: 60, maxHp: 60, stun: 0, sees: false, walk: 0 };
+  g.copsOnFoot.push(o);
+  for (let i = 0; i < 60 && !o.dive; i++) g.step(1);
+  assert.ok(o.dive > 0, 'diving');
+  g.P.y += 30;                                                // sidestep
+  for (let i = 0; i < 40 && o.dive > 0; i++) { g.step(1); g.P.y = o.y + 30; }
+  assert.equal(g.P.downT, 0, 'missed');
+  assert.ok(o.cool > 0, 'getting up');
+});
+
+test('no tackle while you are in a car', () => {
+  const { g } = street();
+  g.S.wanted = 1;
+  const c = g.mkCar(g.P.x, g.P.y, 0, 'ai'); g.cars.push(c); g.enterCar(c); c.v = c.vx = c.vy = 0;
+  g.copsOnFoot.push({ x: g.P.x + 15, y: g.P.y, a: 0, hp: 60, maxHp: 60, stun: 0, sees: false, walk: 0 });
+  g.step(120);
+  assert.equal(g.P.downT, 0);
 });
 
 test('wasted: at zero health you respawn at home, $100 poorer', () => {

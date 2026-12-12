@@ -41,9 +41,10 @@ function syncBodies(dt){
    s.position.set(b.carry.x,groundY(b.carry.x,b.carry.y)+4.1,b.carry.y);s.rotation.y=-b.carry.a}
   // rotting: the colours fade toward grey-green and then a dark brown
   const k=clamp((b.age-DECAY_START)/(BONES_AT-DECAY_START),0,1);
-  if(k>0&&Math.abs(k-e.k)>.01){e.k=k;
+  const burned=!!b.ref.burned;                       // killed by a blast: charred black, never bloody
+  if((k>0||burned)&&Math.abs(k-e.k)>.01){e.k=k;
    if(!e.mats){e.mats=[];m.traverse(o=>{if(o.material&&!Array.isArray(o.material)){o.material=o.material.clone();e.mats.push(o.material)}})}
-   const c=k<.5?DECAY[0].clone().lerp(DECAY[1],k*2):DECAY[1].clone().lerp(DECAY[2],k*2-1);for(const mt of e.mats)mt.color.copy(c)}
+   const c=k<.5?DECAY[0].clone().lerp(DECAY[1],k*2):DECAY[1].clone().lerp(DECAY[2],k*2-1);if(burned)c.multiplyScalar(.16);for(const mt of e.mats)mt.color.copy(c)}
   if(b.age>=BONES_AT&&!b.carry){if(!e.bones){e.bones=new THREE.Mesh(bonesGeometry(),boneMat);e.bones.receiveShadow=true;scene.add(e.bones);
     const ha=b.hitA===undefined?b.a+Math.PI:b.hitA;e.bones.position.set(b.x,groundY(b.x,b.y),b.y);e.bones.rotation.y=-(ha+Math.PI)}
    m.visible=false;e.bones.visible=near}

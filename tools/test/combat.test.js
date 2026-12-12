@@ -151,6 +151,7 @@ test('every gun in the table is complete and sane', () => {
   for (const id of g.GUN_IDS) {
     const G = g.GUNS[id];
     assert.ok(typeof G.key === 'string' && G.name && G.rate > 0, id);
+    if (G.bomb) { assert.ok(G.price > 0 && G.mag > 0 && G.shop === 'bombs', id); continue; }   // thrown, not fired
     if (G.melee) continue;
     assert.ok(G.speed > 0 && G.pellets >= 1 && G.range > 0 && G.loud > 0, id);
     if (G.price) assert.ok(G.mag > 0 && G.reload > 0 && G.ammoPrice > 0 && G.power > 0, id);

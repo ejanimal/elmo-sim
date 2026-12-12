@@ -8,13 +8,13 @@ const { loadSim } = require('./harness');
 const g = loadSim();
 const hash = x => crypto.createHash('sha1').update(x).digest('hex').slice(0, 16);
 const tileOf = (x, y) => g.tileAt(Math.floor(x / g.T), Math.floor(y / g.T));
-const ROAD = 0, WALK = 1, BUILDING = 2, PARK = 3, WATER = 4;
+const ROAD = 0, WALK = 1, BUILDING = 2, PARK = 3, WATER = 4, SAND = 5;
 
 test('the city is the same every visit (golden hashes)', () => {
   // If you meant to change the city (a new park, a different seed), update these hashes in the same commit.
-  assert.equal(hash(Buffer.from(g.tile)), '1a73cc2bbfde3cc4', 'tile grid changed');
-  assert.equal(hash(JSON.stringify(g.blocks)), '67b7839b2cdc71a9', 'block layout changed');
-  assert.equal(hash(JSON.stringify(g.PACKAGES)), 'bbe0e844a535779f', 'hidden packages moved');
+  assert.equal(hash(Buffer.from(g.tile)), 'c30763cd47d6b26c', 'tile grid changed');
+  assert.equal(hash(JSON.stringify(g.blocks)), '30d72efa3769ddc2', 'block layout changed');
+  assert.equal(hash(JSON.stringify(g.PACKAGES)), '36483c3aa091251c', 'hidden packages moved');
   assert.equal(hash(JSON.stringify(g.RACES.map(r => r.route))), 'cf2c7df3057ab8e1', 'race routes changed');
 });
 
@@ -36,8 +36,8 @@ test('map shape: 20x20 blocks of 12 tiles, the river is water except the bridges
   assert.ok(g.solidAt(-10, -10));
 });
 
-test('every tile kind is one of the five', () => {
-  for (const t of g.tile) assert.ok(t >= ROAD && t <= WATER);
+test('every tile kind is one of the six', () => {
+  for (const t of g.tile) assert.ok(t >= ROAD && t <= SAND);
 });
 
 test('the start, the shop doors and the rooms are on the pavement, facing the street', () => {
@@ -121,4 +121,18 @@ test('helpers: angDiff, clamp, rng', () => {
   assert.deepEqual(sa, sb, 'same seed, same numbers');
   assert.notDeepEqual(sa, [c(), c(), c()]);
   for (const v of sa) assert.ok(v >= 0 && v < 1);
+});
+
+test('Coney Island: the south shore west of the river is street, boardwalk, sand and then the sea', () => {
+  const bj = g.BEACH_ROW, ty0 = bj * g.BS;
+  for (let bi = 0; bi < g.RIVER; bi++) {
+    const tx = bi * g.BS + 6;
+    assert.equal(g.tileAt(tx, ty0 + 1), ROAD); assert.equal(g.tileAt(tx, ty0 + 2), WALK, 'boardwalk');
+    for (let ly = g.SAND_LY; ly < g.SEA_LY; ly++) assert.equal(g.tileAt(tx, ty0 + ly), SAND);
+    for (let ly = g.SEA_LY; ly < g.BS; ly++) assert.equal(g.tileAt(tx, ty0 + ly), WATER);
+    assert.equal(g.zoneName(tx * g.T, (ty0 + 4) * g.T), 'Coney Island');
+  }
+  assert.ok(g.seaAt(500, g.SEA_Y + 50) && !g.seaAt(500, g.SEA_Y - 50), 'the sea starts at the waterline');
+  assert.ok(!g.seaAt((g.RIVER * g.BS + 5) * g.T, 3000), 'the river is not the sea');
+  assert.ok(g.beachY(g.BEACH_Y0) > g.beachY(g.SEA_Y) && g.beachY(g.SEA_Y) > g.beachY(g.SEA_Y + 200), 'the ground slopes down into the sea');
 });

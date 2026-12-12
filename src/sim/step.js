@@ -1,7 +1,7 @@
 /* ======== one fixed 1/60 s simulation step: everything that moves, spawns, despawns ======== */
 function updateCars(dt){
  for(let i=cars.length-1;i>=0;i--){const c=cars[i];
-  if(c.wreck){c.wreckT-=dt;if(c.wreckT<=0&&c!==P.car)cars.splice(i,1);continue}
+  if(c.wreck){wreckTick(c,dt);c.wreckT-=dt;if(c.wreckT<=0&&c!==P.car)cars.splice(i,1);continue}
   if(c.burn>0&&c!==P.car){c.burn-=dt;if(c.burn<=0)explode(c)}
   if(c.crash>0&&c!==P.car){slideCar(c,dt);continue}                       // knocked loose by a crash: sliding
   if(c===P.car||c.kind==='parked'||c.kind==='mine'||c.kind==='racer')continue;   // racers: sim/jobs.js drives them
@@ -23,16 +23,19 @@ function stepOnce(dt){
  updatePlayer(dt);updateDoors(dt);
  if(S.over){S.overT-=dt;if(S.overT<=0)respawn(S.overKind);return}
  updateCars(dt);carCollisions(dt);for(let i=peds.length-1;i>=0;i--)updatePed(peds[i],dt);updateIndoors(dt);updateGuests(dt);updateCarBits(dt);updateBodies(dt);updateGangs(dt);
- updateBolts(dt);updateWantedLevel(dt);copTick(dt);updateEvents(dt);updateStory();updateJobs(dt);
+ updateBolts(dt);updateBombs(dt);updateWantedLevel(dt);copTick(dt);updateEvents(dt);updateStory();updateJobs(dt);
  let nAi=0;for(const c of cars)if(c.kind==='ai')nAi++;
  let nPk=0;for(const c of cars)if(c.street)nPk++;
  if(nAi<22&&Math.random()<dt*3)spawnCar('ai',220,700);
  if(nPk<18&&Math.random()<dt*4)spawnParked(300,850);
  if(peds.length<LIMITS.peds&&Math.random()<dt*6)spawnPed(200,600);
- for(let i=peds.length-1;i>=0;i--){const p=peds[i];if(p.state==='dead'?settleBody(p,dt,false):dist(p,P)>900)peds.splice(i,1)}   // the dead become corpses (sim/bodies.js)
+ beachSpawn(dt);                    // beachgoers while you are near Coney Island (sim/beach.js)
+ for(let i=peds.length-1;i>=0;i--){const p=peds[i];if(p.state==='dead'?settleBody(p,dt,false):dist(p,P)>900){if(p.act)dropAct(p);peds.splice(i,1)}}   // the dead become corpses (sim/bodies.js)
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;p.life-=dt}
  for(let i=parts.length-1;i>=0;i--)if(parts[i].life<=0)parts.splice(i,1);
  if(parts.length>LIMITS.parts)parts.splice(0,parts.length-LIMITS.parts);
+ for(let i=blasts.length-1;i>=0;i--){blasts[i].t+=dt;if(blasts[i].t>BLAST_LIFE)blasts.splice(i,1)}
+ for(let i=scorches.length-1;i>=0;i--){scorches[i].t-=dt;if(scorches[i].t<=0)scorches.splice(i,1)}
  for(let i=decals.length-1;i>=0;i--){const d=decals[i];d.t-=dt;if(d.grow&&d.r<d.grow)d.r+=(d.grow-d.r)*Math.min(1,dt*.3);if(d.t<=0)decals.splice(i,1)}   // grow: a pool still spreading
  S.shake=Math.max(0,S.shake-dt*30);
  S.heatDecay+=dt;if(S.heatDecay>8){S.heatDecay=0;for(const k in S.heat)S.heat[k]=Math.max(0,S.heat[k]-.15);markSave();flushSave()}

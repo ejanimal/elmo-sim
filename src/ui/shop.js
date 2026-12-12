@@ -9,7 +9,8 @@ function shopUI(){
  if(S.shop!==shopShown){shopShown=S.shop;$('shop').hidden=!S.shop;if(S.shop){renderShop();$('shoplist').querySelector('button:not(:disabled)')?.focus()}}}
 function renderShop(){
  const list=$('shoplist');list.textContent='';
- for(const id of GUN_IDS){if(!GUNS[id].price)continue;const g=GUNS[id],own=!!P.arms[id],cost=own?g.ammoPrice:g.price;
+ for(const id of GUN_IDS){if(!GUNS[id].price||GUNS[id].shop)continue;   // bombs are sold at the bomb shop
+  const g=GUNS[id],own=!!P.arms[id],cost=own?g.ammoPrice:g.price;
   const row=document.createElement('div');row.className='row';
   const rate=(1/g.rate).toFixed(g.rate<.2?0:1);
   row.innerHTML='<span class="k">'+g.key+'</span><div><b></b><small>'+gunStopping(g)+' · '+rate+' SHOTS/S · MAG '+g.mag+' · '+(g.auto?'AUTO':'SEMI')+(own?' · '+P.arms[id].res+' SPARE':'')+'</small></div>';
@@ -24,4 +25,4 @@ function closeShop(){S.shop=false;for(const k in pressed)delete pressed[k];mouse
 $('shopx').addEventListener('click',closeShop);
 addEventListener('keydown',e=>{if(!S.shop)return;const k=e.key.toLowerCase();
  if(k==='escape'||k==='b'){e.preventDefault();closeShop();return}
- const id=GUN_IDS.find(i=>GUNS[i].price&&GUNS[i].key===k);if(id){e.preventDefault();buyGun(id);renderShop()}});
+ const id=GUN_IDS.find(i=>GUNS[i].price&&!GUNS[i].shop&&GUNS[i].key===k);if(id){e.preventDefault();buyGun(id);renderShop()}});

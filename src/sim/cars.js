@@ -44,9 +44,11 @@ function aiStep(c,dt){
  c.x+=hx*c.v*dt;c.y+=hy*c.v*dt;
  const id=Math.floor(c.y/T)*W+Math.floor(c.x/T);
  if(id!==c.tile){c.tile=id;const t2x=Math.floor(c.x/T),t2y=Math.floor(c.y/T);
-  if(tileAt(t2x,t2y)!==0){c.x-=hx*T;c.y-=hy*T;c.dir=(c.dir+2)%4;c.v=0}
-  else if(t2x%BS<2&&t2y%BS<2)c.dir=decide(c,t2x,t2y);
-  else if(tileAt(t2x+DX[c.dir],t2y+DY[c.dir])!==0){c.dir=(c.dir+2)%4;c.v*=.3}}
+  // off the road (knocked out of its lane): back to the last road tile it was on, turned around. (Stepping back one
+  // tile along its heading is not enough: a car pushed sideways could land inside a building.)
+  if(tileAt(t2x,t2y)!==0){if(c.lrx!==undefined){c.x=c.lrx;c.y=c.lry}else{c.x-=hx*T;c.y-=hy*T}c.tile=Math.floor(c.y/T)*W+Math.floor(c.x/T);c.dir=(c.dir+2)%4;c.v=0}
+  else if(t2x%BS<2&&t2y%BS<2){c.lrx=c.x;c.lry=c.y;c.dir=decide(c,t2x,t2y)}
+  else{c.lrx=c.x;c.lry=c.y;if(tileAt(t2x+DX[c.dir],t2y+DY[c.dir])!==0){c.dir=(c.dir+2)%4;c.v*=.3}}}
  if(c.v<3&&!c.hit)c.stuck+=dt;else c.stuck=0;
 }
 /* Driving. A simple but honest car: the engine pulls hard from a stop and runs out of push near top speed,
@@ -102,13 +104,32 @@ function wallHit(c,nx,ny,tx,ty){const p=carWallPoint(tx,ty,c.a)||[c.x,c.y],m=car
  c.hp-=(s-40)*.14;addDent(c,p[0],p[1],s/70);crashFX(c,p[0],p[1],s);if(c===P.car&&s>150)S.slow=Math.max(S.slow||0,.8);addShake(Math.min(14,s/22));thump(Math.min(.6,s/250));
  puff(p[0],p[1],Math.min(16,4+s/14),'#ffd27a',90,.35);if(s>120)puff(p[0],p[1],10,'#cfe6ff',70,.6)}
 function hurtCar(c,d,byPlayer){if(c.wreck)return;c.hp-=d;if(c.hp<=0&&!c.burn){c.burn=3.4;c.hit=999;if(byPlayer)crime(2,c.x,c.y)}}
-function explode(c){c.wreck=true;c.wreckT=70;c.burn=0;c.v=0;c.vx=c.vy=0;puff(c.x,c.y,40,'#ffb347',260,.9);puff(c.x,c.y,26,'#333',120,1.6,-20);addShake(14);thump(.9);burst(90,.6,'sawtooth',.4,.3);
- decals.push({x:c.x,y:c.y,r:30,t:60});
- for(const p of peds)if(p.state!=='dead'&&dist(p,c)<80){markHit(p,Math.atan2(p.y-c.y,p.x-c.x),1.4);p.hp=0;p.state='dead';bodyDown(p)}
- for(const o of cars)if(o!==c&&dist(o,c)<70){hurtCar(o,35,P.car===c);const k=Math.atan2(o.y-c.y,o.x-c.x),f=(70-dist(o,c))*3.2,[vx,vy]=carVel(o);   // the blast throws nearby cars
+// A car blows up: a fireball and a shock wave. The wreck is thrown up and lands burning (c.fire), people close by die
+// (burned: no blood, render/bodies.js chars them), cars near are thrown and damaged, and a black scorch mark stays
+// on the road. blastAt is the blast itself; a bomb (sim/weapons.js) uses it too.
+const BLAST_KILL=60,BLAST_HURT=110,BLAST_CARS=75;
+function explode(c){c.wreck=true;c.wreckT=70;c.burn=0;c.v=0;c.vx=c.vy=0;
+ c.vz=rnd(38,52);c.z=c.z||0;c.flipX=rnd(-2.4,2.4);c.flipZ=rnd(-1.6,1.6);c.fire=rnd(18,26);   // up in the air, then burning
+ if(P.car===c){P.hp-=55;exitCar(true)}
+ blastAt(c.x,c.y,c)}
+function blastAt(x,y,src){
+ blasts.push({x,y,t:0,id:++blastN});if(blasts.length>6)blasts.shift();
+ scorches.push({x,y,r:rnd(26,34),t:SCORCH_LIFE,rot:Math.random()*6.28});if(scorches.length>24)scorches.shift();
+ puff(x,y,22,'#ffb347',200,.7);addShake(16);thump(1);burst(70,.9,'sawtooth',.45,.25);burst(45,1.4,'triangle',.3,.2);
+ for(const p of peds){if(p.state==='dead'||p.inside)continue;const d=Math.hypot(p.x-x,p.y-y);
+  if(d<BLAST_KILL){markHit(p,Math.atan2(p.y-y,p.x-x),1.6);p.hp=0;p.state='dead';p.burned=true}
+  else if(d<BLAST_HURT&&upright(p)&&!p.gang){p.state='flee';p.t=0;p.threat={x,y}}}
+ for(const o of copsOnFoot)if(o.hp>0&&Math.hypot(o.x-x,o.y-y)<BLAST_KILL){o.hp=0;o.burned=true;o.dyT=0;o.hitA=Math.atan2(o.y-y,o.x-x)}
+ for(const o of cars)if(o!==src&&!o.wreck&&dist(o,{x,y})<BLAST_CARS){const dd=dist(o,{x,y});hurtCar(o,45*(1-dd/BLAST_CARS)+10,true);
+  const k=Math.atan2(o.y-y,o.x-x),f=(BLAST_CARS-dd)*3.2,[vx,vy]=carVel(o);
   if(o===P.car){o.vx+=Math.cos(k)*f;o.vy+=Math.sin(k)*f;o.spin=(o.spin||0)+rnd(-2,2)}else knock(o,vx+Math.cos(k)*f,vy+Math.sin(k)*f,rnd(-3,3))}
- if(dist(P,c)<75&&!P.car&&!P.inside)P.hp-=45;
- if(P.car===c){P.hp-=55;exitCar(true)}}
+ if(!P.car&&!P.inside){const d=Math.hypot(P.x-x,P.y-y);if(d<BLAST_HURT)P.hp-=Math.round(70*(1-d/BLAST_HURT));if(d<BLAST_HURT*.6)P.hurtT=.6}}
+// A blown-up car flies, lands and burns out; its fire hurts anyone standing in it.
+function wreckTick(c,dt){
+ if(c.vz||c.z>0){c.vz-=95*dt;c.z+=c.vz*dt;c.rx=(c.rx||0)+c.flipX*dt;c.rz=(c.rz||0)+c.flipZ*dt;
+  if(c.z<=0){c.z=0;c.vz=Math.abs(c.vz)>12?-c.vz*.25:0;thump(.35);
+   if(!c.vz){const r=((c.rx%(2*Math.PI))+2*Math.PI)%(2*Math.PI);c.rx=r>Math.PI/2&&r<1.5*Math.PI?Math.PI:0;c.rz=0}}}   // lands on its wheels or its roof
+ if(c.fire>0){c.fire-=dt;if(!P.car&&!P.inside&&dist(P,c)<16&&Math.random()<dt*3)P.hp-=4}}
 /* ----- crashes: cars are boxes with mass that trade momentum ------------------------------------------------
  Two cars touching are tested as rotated rectangles (separating axes). The push between them is an impulse at the
  point of contact, so a hit off the middle sets both cars spinning, a heavy car shoves a light one, and the bounce

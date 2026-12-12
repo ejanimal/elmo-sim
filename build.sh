@@ -34,6 +34,7 @@ FILES=(
   sim/police.js
   sim/interiors.js
   sim/jobs.js
+  sim/beach.js
   ui/minimap.js
   # rendering: scene, city, models, effects
   render/scene.js
@@ -53,7 +54,9 @@ FILES=(
   render/sync.js
   render/interiors.js
   render/jobs.js
+  render/beach.js
   render/bodies.js
+  render/explosions.js
   render/sky-post.js
   render/atmos.js
   render/perf.js

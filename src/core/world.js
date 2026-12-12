@@ -14,7 +14,7 @@ const DX=[1,0,-1,0],DY=[0,1,0,-1];
 
 /* ---------- world ---------- */
 const cityRng=rng(20261206);   // shapes the city: the same every visit
-const tile=new Uint8Array(W*H); // 0 road 1 sidewalk 2 building 3 park 4 water
+const tile=new Uint8Array(W*H); // 0 road 1 sidewalk 2 building 3 park 4 water 5 sand
 const blocks=[];
 const PAL=[['#7b3c35','#5a2a26'],['#34506a','#223648'],['#8a867e','#625f59'],['#223040','#151e2a'],['#2f6a6a','#1d4646'],['#6d4a7a','#47304f'],['#a9a395','#77735f']];
 for(let bj=0;bj<BW;bj++)for(let bi=0;bi<BW;bi++){
@@ -36,10 +36,21 @@ for(let bj=0;bj<BW;bj++)for(let bi=0;bi<BW;bi++){
  const alley=kind==='bld'&&!midtown&&!landmark&&cityRng()<.45;
  blocks.push({bi,bj,kind,alley,h:34+cityRng()*70+Math.max(0,mid)*95,c:p[0],d:p[1],sign:cityRng()<.8?pick(['#ff3b6b','#35e0c2','#ffb62e','#6a8bff','#d95bff']):null,hasAc:cityRng()<.7});
 }
+// Coney Island: the south shore of Brooklyn, west of the river, is a beach instead of a row of blocks. Its street
+// stays; then a boardwalk (a sidewalk row), sand (tile 5) and the sea (water you can swim in). Set after the city's
+// random draws so the rest of the city is the same as before.
+const BEACH_ROW=BW-1,SAND_LY=3,SEA_LY=7;
+for(const b of blocks)if(b.bj===BEACH_ROW&&b.bi<RIVER){b.kind='beach';b.alley=false}
+const BEACH_Y0=(BEACH_ROW*BS+SAND_LY)*T,SEA_Y=(BEACH_ROW*BS+SEA_LY)*T,BEACH_X1=RIVER*BS*T;   // where the sand starts, the waterline, the east end
+const SEA_LEVEL=-1.2;                         // the height of calm water (3D y); sim/beach.js adds the waves
+// The ground under the beach and the sea (3D y): the sand slopes gently down from the boardwalk to the waterline,
+// then the sea floor keeps going down. A swimmer is out of their depth about 100 units out.
+function beachY(y){return y<SEA_Y?1.6-2.2*(y-BEACH_Y0)/(SEA_Y-BEACH_Y0):Math.max(-34,-.6-(y-SEA_Y)*.075)}
 const blockAt=(tx,ty)=>blocks[Math.floor(ty/BS)*BW+Math.floor(tx/BS)];
 for(let ty=0;ty<H;ty++)for(let tx=0;tx<W;tx++){
  const b=blockAt(tx,ty),lx_=tx%BS,ly=ty%BS;let t;
  if(b.kind==='water')t=(BRIDGES.includes(b.bj)&&ly<2)?0:4;
+ else if(b.kind==='beach'&&ly>=2)t=ly===2?1:ly<SEA_LY?5:4;     // the boardwalk, the sand, the sea
  else if(lx_<2||ly<2)t=0;
  else if(b.kind==='park')t=3;
  else if(lx_===2||lx_===BS-1||ly===2||ly===BS-1)t=1;
@@ -48,9 +59,14 @@ for(let ty=0;ty<H;ty++)for(let tx=0;tx<W;tx++){
  tile[ty*W+tx]=t;
 }
 const tileAt=(tx,ty)=>(tx<0||ty<0||tx>=W||ty>=H)?2:tile[ty*W+tx];
+// The sea off the beach: you can swim there, out past the south edge of the map up to SEA_REACH from the shore
+// (the river you cannot swim in).
+const SEA_REACH=700;
+const seaAt=(x,y)=>y>=SEA_Y&&y<SEA_Y+SEA_REACH&&x>=0&&x<BEACH_X1&&(y>=H*T||tileAt(Math.floor(x/T),Math.floor(y/T))===4);
 const solidAt=(x,y)=>{const t=tileAt(Math.floor(x/T),Math.floor(y/T));return t===2||t===4};
 const hitsWorld=(x,y,r)=>solidAt(x-r,y-r)||solidAt(x+r,y-r)||solidAt(x-r,y+r)||solidAt(x+r,y+r);
 function zoneName(x,y){const bi=Math.floor(x/T/BS),bj=Math.floor(y/T/BS);
+ if(y>=BEACH_Y0&&x<BEACH_X1)return'Coney Island';
  if(bi===RIVER)return'East River Bridge';
  if(bi===12&&(bj===6||bj===7))return'Flushing Meadows';
  if(bi===15&&bj===2)return'Astoria Park';

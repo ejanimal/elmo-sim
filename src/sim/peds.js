@@ -9,9 +9,10 @@ function spawnPed(minD,maxD){if(Math.random()<.35){const d=spawnAtDoor(minD,maxD
  for(let i=0;i<30;i++){const [tx,ty]=pick(sidewalks);const x=tx*T+T/2,y=ty*T+T/2,d=Math.hypot(x-P.x,y-P.y);if(d<minD||d>maxD)continue;
  const p=mkPed(x,y);if(Math.random()<.5&&peds.length){const f=pick(peds);if(!f.friend&&dist(f,p)<400){p.friend=f.id;f.friend=p.id}}peds.push(p);return p}return null}
 function pedById(id){return peds.find(p=>p.id===id)}
-function pedMove(p,vx,vy,dt){const nx=p.x+vx*dt;if(!hitsWorld(nx,p.y,4)||tileAt(Math.floor(nx/T),Math.floor(p.y/T))===0)p.x=nx;const ny=p.y+vy*dt;if(!hitsWorld(p.x,ny,4)||tileAt(Math.floor(p.x/T),Math.floor(ny/T))===0)p.y=ny}
+function pedMove(p,vx,vy,dt){const blocked=p.beach?footBlocked:hitsWorld,nx=p.x+vx*dt;if(!blocked(nx,p.y,4)||tileAt(Math.floor(nx/T),Math.floor(p.y/T))===0)p.x=nx;const ny=p.y+vy*dt;if(!blocked(p.x,ny,4)||tileAt(Math.floor(p.x/T),Math.floor(ny/T))===0)p.y=ny}
 function updatePed(p,dt){
  p.sayT-=dt;if(p.sayT<=0)p.says='';
+ if(p.beach)p.swim=seaAt(p.x,p.y)&&waterDepth(p.x,p.y)>SWIM_DEPTH;   // out of their depth (sim/beach.js)
  if(p.act&&p.state!=='walk')dropAct(p);       // frightened, hurt, wary: whatever they were doing is forgotten (sim/pedmind.js)
  if(p.kvx||p.kvy)stumble(p,dt);
  if(p.state==='dead')return;

@@ -128,7 +128,7 @@ padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-
 <div id="start"><div class="card">
 <h1>CRIMSON<br><em>CITY</em></h1>
 <p>You are Rook, a courier with a bad reputation, a good memory for streets, and a pigeon named Pidge who talks too much. New York never forgets a face. Neither do its people.</p>
-<div class="keys"><div><kbd>WASD</kbd>move / drive</div><div><kbd>SHIFT</kbd>sprint</div><div><kbd>E</kbd>car, counter</div><div><kbd>Z</kbd>inventory: pick a weapon</div><div><kbd>SPACE</kbd>handbrake</div><div><kbd>CLICK / J</kbd>punch / shoot</div><div><kbd>1–6</kbd>fists, stun, guns</div><div><kbd>WALK IN</kbd>doors open as you go</div><div><kbd>R</kbd>reload</div><div><kbd>B</kbd>gun shop (orange sign)</div><div><kbd>H</kbd>taxi duty (in a taxi)</div><div><kbd>Y</kbd>weather</div><div><kbd>M</kbd>sound on / off</div><div><kbd>T</kbd>settings / graphics</div><div><kbd>G</kbd>swap jacket</div><div><kbd>Q / C</kbd>turn camera</div><div><kbd>R-DRAG</kbd>look around</div><div><kbd>WHEEL</kbd>zoom</div><div><kbd>O</kbd>graphics auto / high / medium / low</div><div><kbd>P</kbd>performance numbers</div></div>
+<div class="keys"><div><kbd>WASD</kbd>move / drive</div><div><kbd>SHIFT</kbd>sprint</div><div><kbd>E</kbd>car, counter</div><div><kbd>Z</kbd>inventory: pick a weapon</div><div><kbd>SPACE</kbd>handbrake</div><div><kbd>CLICK / J</kbd>punch / shoot</div><div><kbd>1–6</kbd>fists, stun, guns</div><div><kbd>7</kbd>sticky bomb (Boom Town)</div><div><kbd>WALK IN</kbd>doors open as you go</div><div><kbd>R</kbd>reload</div><div><kbd>B</kbd>gun shop (orange sign)</div><div><kbd>BEACH</kbd>Coney Island: walk in and swim</div><div><kbd>H</kbd>taxi duty (in a taxi)</div><div><kbd>Y</kbd>weather</div><div><kbd>M</kbd>sound on / off</div><div><kbd>T</kbd>settings / graphics</div><div><kbd>G</kbd>swap jacket</div><div><kbd>Q / C</kbd>turn camera</div><div><kbd>R-DRAG</kbd>look around</div><div><kbd>WHEEL</kbd>zoom</div><div><kbd>O</kbd>graphics auto / high / medium / low</div><div><kbd>P</kbd>performance numbers</div></div>
 <button id="go" type="button">START NIGHT SHIFT</button>
 </div></div>
 </div>
@@ -189,7 +189,7 @@ const DX=[1,0,-1,0],DY=[0,1,0,-1];
 
 /* ---------- world ---------- */
 const cityRng=rng(20261206);   // shapes the city: the same every visit
-const tile=new Uint8Array(W*H); // 0 road 1 sidewalk 2 building 3 park 4 water
+const tile=new Uint8Array(W*H); // 0 road 1 sidewalk 2 building 3 park 4 water 5 sand
 const blocks=[];
 const PAL=[['#7b3c35','#5a2a26'],['#34506a','#223648'],['#8a867e','#625f59'],['#223040','#151e2a'],['#2f6a6a','#1d4646'],['#6d4a7a','#47304f'],['#a9a395','#77735f']];
 for(let bj=0;bj<BW;bj++)for(let bi=0;bi<BW;bi++){
@@ -211,10 +211,21 @@ for(let bj=0;bj<BW;bj++)for(let bi=0;bi<BW;bi++){
  const alley=kind==='bld'&&!midtown&&!landmark&&cityRng()<.45;
  blocks.push({bi,bj,kind,alley,h:34+cityRng()*70+Math.max(0,mid)*95,c:p[0],d:p[1],sign:cityRng()<.8?pick(['#ff3b6b','#35e0c2','#ffb62e','#6a8bff','#d95bff']):null,hasAc:cityRng()<.7});
 }
+// Coney Island: the south shore of Brooklyn, west of the river, is a beach instead of a row of blocks. Its street
+// stays; then a boardwalk (a sidewalk row), sand (tile 5) and the sea (water you can swim in). Set after the city's
+// random draws so the rest of the city is the same as before.
+const BEACH_ROW=BW-1,SAND_LY=3,SEA_LY=7;
+for(const b of blocks)if(b.bj===BEACH_ROW&&b.bi<RIVER){b.kind='beach';b.alley=false}
+const BEACH_Y0=(BEACH_ROW*BS+SAND_LY)*T,SEA_Y=(BEACH_ROW*BS+SEA_LY)*T,BEACH_X1=RIVER*BS*T;   // where the sand starts, the waterline, the east end
+const SEA_LEVEL=-1.2;                         // the height of calm water (3D y); sim/beach.js adds the waves
+// The ground under the beach and the sea (3D y): the sand slopes gently down from the boardwalk to the waterline,
+// then the sea floor keeps going down. A swimmer is out of their depth about 100 units out.
+function beachY(y){return y<SEA_Y?1.6-2.2*(y-BEACH_Y0)/(SEA_Y-BEACH_Y0):Math.max(-34,-.6-(y-SEA_Y)*.075)}
 const blockAt=(tx,ty)=>blocks[Math.floor(ty/BS)*BW+Math.floor(tx/BS)];
 for(let ty=0;ty<H;ty++)for(let tx=0;tx<W;tx++){
  const b=blockAt(tx,ty),lx_=tx%BS,ly=ty%BS;let t;
  if(b.kind==='water')t=(BRIDGES.includes(b.bj)&&ly<2)?0:4;
+ else if(b.kind==='beach'&&ly>=2)t=ly===2?1:ly<SEA_LY?5:4;     // the boardwalk, the sand, the sea
  else if(lx_<2||ly<2)t=0;
  else if(b.kind==='park')t=3;
  else if(lx_===2||lx_===BS-1||ly===2||ly===BS-1)t=1;
@@ -223,9 +234,14 @@ for(let ty=0;ty<H;ty++)for(let tx=0;tx<W;tx++){
  tile[ty*W+tx]=t;
 }
 const tileAt=(tx,ty)=>(tx<0||ty<0||tx>=W||ty>=H)?2:tile[ty*W+tx];
+// The sea off the beach: you can swim there, out past the south edge of the map up to SEA_REACH from the shore
+// (the river you cannot swim in).
+const SEA_REACH=700;
+const seaAt=(x,y)=>y>=SEA_Y&&y<SEA_Y+SEA_REACH&&x>=0&&x<BEACH_X1&&(y>=H*T||tileAt(Math.floor(x/T),Math.floor(y/T))===4);
 const solidAt=(x,y)=>{const t=tileAt(Math.floor(x/T),Math.floor(y/T));return t===2||t===4};
 const hitsWorld=(x,y,r)=>solidAt(x-r,y-r)||solidAt(x+r,y-r)||solidAt(x-r,y+r)||solidAt(x+r,y+r);
 function zoneName(x,y){const bi=Math.floor(x/T/BS),bj=Math.floor(y/T/BS);
+ if(y>=BEACH_Y0&&x<BEACH_X1)return'Coney Island';
  if(bi===RIVER)return'East River Bridge';
  if(bi===12&&(bj===6||bj===7))return'Flushing Meadows';
  if(bi===15&&bj===2)return'Astoria Park';
@@ -296,6 +312,7 @@ const S={hour:16.4,weather:'clear',wt:rnd(120,200),rain:0,cash:0,time:0,paused:t
  wanted:0,unseen:0,seenNow:false,bust:0,
  status:'',                    // the line under the stars (SPOTTED, SEARCHING 9s...); ui/hud.js shows it
  overKind:'',overT:0,          // over: 1 while WASTED/BUSTED shows; overKind 'DEAD' or 'BUSTED'; overT: seconds to respawn
+ swum:false,                       // Pidge has remarked on your first swim (sim/beach.js)
  toastText:'',toastCol:'#fff',toastN:0,   // the big centre message (toast()); toastN counts them so the HUD sees a new one
 stunHeat:0,desc:{veh:0,outfit:0},reports:[],block:0,
  heat:{},heatDecay:0,          // heat: how much each block remembers your crimes, keyed by bk()
@@ -313,6 +330,8 @@ const P={x:START.x,y:START.y,a:0,hp:100,car:null,fire:0,outfit:0,
  punchT:0,punchSide:0,          // punchT: a punch is being thrown (for the arm animation); punchSide: 1 right, 0 left
  punchN:0,lastPunch:-9,punchKind:'jab',landing:null,   // the combo (sim/weapons.js punch); landing: a fist on its way to someone
  hurtT:0,                         // just hit: Rook flinches
+ downT:0,                         // tackled by an officer: Rook is on the ground this long (sim/police.js)
+ wade:false,swim:false,            // in the sea off the beach: wading, or out of his depth and swimming (sim/beach.js)
  inside:null,ix:0,iy:0,           // the room you are in and where in it (sim/interiors.js)
  duty:false};                     // taxi duty: fares wave you down
 let aimA=0,aimX=0,aimZ=0;       // where the mouse points on the ground (updateAim in render/camera.js; main.js calls it before stepping)
@@ -324,7 +343,7 @@ const OUTFITS=['#4a3a30','#2f3b4a','#5a2f2f','#3f4a36'];
 const SAVE_KEY='cc_save';
 // A save is checked field by field before it is used: a broken or hand-edited one can't put NaN cash, unknown guns
 // or junk into the game. Anything that doesn't check out is left at its new-game value.
-const SAVE_GUNS=['pistol','shotgun','smg','rifle'];   // guns you can own (sim/weapons.js GUNS)
+const SAVE_GUNS=['pistol','shotgun','smg','rifle','bomb'];   // guns you can own (sim/weapons.js GUNS)
 function readSave(text){const out={};let sv;try{sv=JSON.parse(text||'{}')}catch(e){return out}
  if(!sv||typeof sv!=='object')return out;
  const num=(v,lo,hi)=>typeof v==='number'&&Number.isFinite(v)&&v>=lo&&v<=hi;
@@ -342,8 +361,11 @@ addEventListener('pagehide',flushSave);
 
 const bk=(x,y)=>Math.floor(x/T/BS)+','+Math.floor(y/T/BS);
 const cars=[],peds=[],bolts=[],parts=[],decals=[],events=[];
+// blasts: explosions still burning or smoking ({x, y, t: seconds since, big}; render/explosions.js draws the fireball,
+// shock ring, smoke column and flying debris). scorches: black burn marks where they went off ({x, y, r, t}).
+const blasts=[],scorches=[],BLAST_LIFE=14,SCORCH_LIFE=240;
 const CARCOL=['#b83a3a','#3a64b8','#d8b53a','#3f9a66','#858b98','#dfe1e6','#7a4ac2','#2b2d33'];
-let carId=0,pedId=0;
+let carId=0,pedId=0,blastN=0;
 function say(text){S.msgs.push(text);}
 // A subtitle at the bottom of the screen for someone talking to you (a clerk, a passenger); ui/hud.js draws SUB.
 const SUB={who:'',text:'',t:0};
@@ -399,9 +421,11 @@ function aiStep(c,dt){
  c.x+=hx*c.v*dt;c.y+=hy*c.v*dt;
  const id=Math.floor(c.y/T)*W+Math.floor(c.x/T);
  if(id!==c.tile){c.tile=id;const t2x=Math.floor(c.x/T),t2y=Math.floor(c.y/T);
-  if(tileAt(t2x,t2y)!==0){c.x-=hx*T;c.y-=hy*T;c.dir=(c.dir+2)%4;c.v=0}
-  else if(t2x%BS<2&&t2y%BS<2)c.dir=decide(c,t2x,t2y);
-  else if(tileAt(t2x+DX[c.dir],t2y+DY[c.dir])!==0){c.dir=(c.dir+2)%4;c.v*=.3}}
+  // off the road (knocked out of its lane): back to the last road tile it was on, turned around. (Stepping back one
+  // tile along its heading is not enough: a car pushed sideways could land inside a building.)
+  if(tileAt(t2x,t2y)!==0){if(c.lrx!==undefined){c.x=c.lrx;c.y=c.lry}else{c.x-=hx*T;c.y-=hy*T}c.tile=Math.floor(c.y/T)*W+Math.floor(c.x/T);c.dir=(c.dir+2)%4;c.v=0}
+  else if(t2x%BS<2&&t2y%BS<2){c.lrx=c.x;c.lry=c.y;c.dir=decide(c,t2x,t2y)}
+  else{c.lrx=c.x;c.lry=c.y;if(tileAt(t2x+DX[c.dir],t2y+DY[c.dir])!==0){c.dir=(c.dir+2)%4;c.v*=.3}}}
  if(c.v<3&&!c.hit)c.stuck+=dt;else c.stuck=0;
 }
 /* Driving. A simple but honest car: the engine pulls hard from a stop and runs out of push near top speed,
@@ -457,13 +481,32 @@ function wallHit(c,nx,ny,tx,ty){const p=carWallPoint(tx,ty,c.a)||[c.x,c.y],m=car
  c.hp-=(s-40)*.14;addDent(c,p[0],p[1],s/70);crashFX(c,p[0],p[1],s);if(c===P.car&&s>150)S.slow=Math.max(S.slow||0,.8);addShake(Math.min(14,s/22));thump(Math.min(.6,s/250));
  puff(p[0],p[1],Math.min(16,4+s/14),'#ffd27a',90,.35);if(s>120)puff(p[0],p[1],10,'#cfe6ff',70,.6)}
 function hurtCar(c,d,byPlayer){if(c.wreck)return;c.hp-=d;if(c.hp<=0&&!c.burn){c.burn=3.4;c.hit=999;if(byPlayer)crime(2,c.x,c.y)}}
-function explode(c){c.wreck=true;c.wreckT=70;c.burn=0;c.v=0;c.vx=c.vy=0;puff(c.x,c.y,40,'#ffb347',260,.9);puff(c.x,c.y,26,'#333',120,1.6,-20);addShake(14);thump(.9);burst(90,.6,'sawtooth',.4,.3);
- decals.push({x:c.x,y:c.y,r:30,t:60});
- for(const p of peds)if(p.state!=='dead'&&dist(p,c)<80){markHit(p,Math.atan2(p.y-c.y,p.x-c.x),1.4);p.hp=0;p.state='dead';bodyDown(p)}
- for(const o of cars)if(o!==c&&dist(o,c)<70){hurtCar(o,35,P.car===c);const k=Math.atan2(o.y-c.y,o.x-c.x),f=(70-dist(o,c))*3.2,[vx,vy]=carVel(o);   // the blast throws nearby cars
+// A car blows up: a fireball and a shock wave. The wreck is thrown up and lands burning (c.fire), people close by die
+// (burned: no blood, render/bodies.js chars them), cars near are thrown and damaged, and a black scorch mark stays
+// on the road. blastAt is the blast itself; a bomb (sim/weapons.js) uses it too.
+const BLAST_KILL=60,BLAST_HURT=110,BLAST_CARS=75;
+function explode(c){c.wreck=true;c.wreckT=70;c.burn=0;c.v=0;c.vx=c.vy=0;
+ c.vz=rnd(38,52);c.z=c.z||0;c.flipX=rnd(-2.4,2.4);c.flipZ=rnd(-1.6,1.6);c.fire=rnd(18,26);   // up in the air, then burning
+ if(P.car===c){P.hp-=55;exitCar(true)}
+ blastAt(c.x,c.y,c)}
+function blastAt(x,y,src){
+ blasts.push({x,y,t:0,id:++blastN});if(blasts.length>6)blasts.shift();
+ scorches.push({x,y,r:rnd(26,34),t:SCORCH_LIFE,rot:Math.random()*6.28});if(scorches.length>24)scorches.shift();
+ puff(x,y,22,'#ffb347',200,.7);addShake(16);thump(1);burst(70,.9,'sawtooth',.45,.25);burst(45,1.4,'triangle',.3,.2);
+ for(const p of peds){if(p.state==='dead'||p.inside)continue;const d=Math.hypot(p.x-x,p.y-y);
+  if(d<BLAST_KILL){markHit(p,Math.atan2(p.y-y,p.x-x),1.6);p.hp=0;p.state='dead';p.burned=true}
+  else if(d<BLAST_HURT&&upright(p)&&!p.gang){p.state='flee';p.t=0;p.threat={x,y}}}
+ for(const o of copsOnFoot)if(o.hp>0&&Math.hypot(o.x-x,o.y-y)<BLAST_KILL){o.hp=0;o.burned=true;o.dyT=0;o.hitA=Math.atan2(o.y-y,o.x-x)}
+ for(const o of cars)if(o!==src&&!o.wreck&&dist(o,{x,y})<BLAST_CARS){const dd=dist(o,{x,y});hurtCar(o,45*(1-dd/BLAST_CARS)+10,true);
+  const k=Math.atan2(o.y-y,o.x-x),f=(BLAST_CARS-dd)*3.2,[vx,vy]=carVel(o);
   if(o===P.car){o.vx+=Math.cos(k)*f;o.vy+=Math.sin(k)*f;o.spin=(o.spin||0)+rnd(-2,2)}else knock(o,vx+Math.cos(k)*f,vy+Math.sin(k)*f,rnd(-3,3))}
- if(dist(P,c)<75&&!P.car&&!P.inside)P.hp-=45;
- if(P.car===c){P.hp-=55;exitCar(true)}}
+ if(!P.car&&!P.inside){const d=Math.hypot(P.x-x,P.y-y);if(d<BLAST_HURT)P.hp-=Math.round(70*(1-d/BLAST_HURT));if(d<BLAST_HURT*.6)P.hurtT=.6}}
+// A blown-up car flies, lands and burns out; its fire hurts anyone standing in it.
+function wreckTick(c,dt){
+ if(c.vz||c.z>0){c.vz-=95*dt;c.z+=c.vz*dt;c.rx=(c.rx||0)+c.flipX*dt;c.rz=(c.rz||0)+c.flipZ*dt;
+  if(c.z<=0){c.z=0;c.vz=Math.abs(c.vz)>12?-c.vz*.25:0;thump(.35);
+   if(!c.vz){const r=((c.rx%(2*Math.PI))+2*Math.PI)%(2*Math.PI);c.rx=r>Math.PI/2&&r<1.5*Math.PI?Math.PI:0;c.rz=0}}}   // lands on its wheels or its roof
+ if(c.fire>0){c.fire-=dt;if(!P.car&&!P.inside&&dist(P,c)<16&&Math.random()<dt*3)P.hp-=4}}
 /* ----- crashes: cars are boxes with mass that trade momentum ------------------------------------------------
  Two cars touching are tested as rotated rectangles (separating axes). The push between them is an impulse at the
  point of contact, so a hit off the middle sets both cars spinning, a heavy car shoves a light one, and the bounce
@@ -604,9 +647,10 @@ function spawnPed(minD,maxD){if(Math.random()<.35){const d=spawnAtDoor(minD,maxD
  for(let i=0;i<30;i++){const [tx,ty]=pick(sidewalks);const x=tx*T+T/2,y=ty*T+T/2,d=Math.hypot(x-P.x,y-P.y);if(d<minD||d>maxD)continue;
  const p=mkPed(x,y);if(Math.random()<.5&&peds.length){const f=pick(peds);if(!f.friend&&dist(f,p)<400){p.friend=f.id;f.friend=p.id}}peds.push(p);return p}return null}
 function pedById(id){return peds.find(p=>p.id===id)}
-function pedMove(p,vx,vy,dt){const nx=p.x+vx*dt;if(!hitsWorld(nx,p.y,4)||tileAt(Math.floor(nx/T),Math.floor(p.y/T))===0)p.x=nx;const ny=p.y+vy*dt;if(!hitsWorld(p.x,ny,4)||tileAt(Math.floor(p.x/T),Math.floor(ny/T))===0)p.y=ny}
+function pedMove(p,vx,vy,dt){const blocked=p.beach?footBlocked:hitsWorld,nx=p.x+vx*dt;if(!blocked(nx,p.y,4)||tileAt(Math.floor(nx/T),Math.floor(p.y/T))===0)p.x=nx;const ny=p.y+vy*dt;if(!blocked(p.x,ny,4)||tileAt(Math.floor(p.x/T),Math.floor(ny/T))===0)p.y=ny}
 function updatePed(p,dt){
  p.sayT-=dt;if(p.sayT<=0)p.says='';
+ if(p.beach)p.swim=seaAt(p.x,p.y)&&waterDepth(p.x,p.y)>SWIM_DEPTH;   // out of their depth (sim/beach.js)
  if(p.act&&p.state!=='walk')dropAct(p);       // frightened, hurt, wary: whatever they were doing is forgotten (sim/pedmind.js)
  if(p.kvx||p.kvy)stumble(p,dt);
  if(p.state==='dead')return;
@@ -703,7 +747,7 @@ const LOOK_LINES=['Did you see that?!','Is he okay?','Oh my god...','Somebody ca
 // Every block's sidewalk is a ring with four corners. People walk along a ring, and cross the street from a corner
 // to the facing corner of the next block, where the crosswalks are. Water blocks (the river) are not walked.
 function blockRing(bi,bj){
- if(bi<0||bj<0||bi>=BW||bj>=BW)return null;const b=blocks[bj*BW+bi];if(!b||b.kind==='water')return null;
+ if(bi<0||bj<0||bi>=BW||bj>=BW)return null;const b=blocks[bj*BW+bi];if(!b||b.kind==='water'||b.kind==='beach')return null;
  const x0=(bi*BS+2)*T+T/2,x1=(bi*BS+BS-1)*T+T/2,y0=(bj*BS+2)*T+T/2,y1=(bj*BS+BS-1)*T+T/2;
  return{bi,bj,x0,x1,y0,y1,open:b.kind==='park'||b.kind==='plaza'}}
 function ringCorner(r,c){return{x:c===0||c===3?r.x0:r.x1,y:c<2?r.y0:r.y1}}
@@ -824,7 +868,8 @@ function pedThink(p,dt,near){
  noticeTrouble(p,dt);
  // a friend walks with the other one of the pair (the one with the lower id leads)
  const f=p.friend&&pedById(p.friend);if(p.friend&&!f&&!indoors.some(e=>e.p.id===p.friend))p.friend=null;
- if(f&&f.id<p.id&&f.state==='walk'&&dist(p,f)<260&&(!p.act||p.act.k==='stroll'||p.act.k==='follow'))followFriend(p,f,dt);
+ if(p.beach)beachThink(p,dt);              // the beach has its own things to do (sim/beach.js)
+ else if(f&&f.id<p.id&&f.state==='walk'&&dist(p,f)<260&&(!p.act||p.act.k==='stroll'||p.act.k==='follow'))followFriend(p,f,dt);
  else{if(!p.act)chooseAct(p);doAct(p,dt)}
  // a glance at you when you walk past
  if(!p.look&&near<40&&!P.car)p.look={x:P.x,y:P.y};
@@ -912,7 +957,9 @@ const ROOM_SEATS={
  bodega:[{x:25,y:52,a:-Math.PI/2,pose:'browse',via:[{x:50,y:52}]},{x:22,y:73,a:-Math.PI/2,pose:'browse',via:[{x:50,y:73}]},
   {x:87,y:48,a:0,pose:'browse',via:[{x:60,y:48}]},{x:87,y:66,a:0,pose:'text',via:[{x:60,y:66}]}],
  gun:[{x:32,y:40,a:-Math.PI/2,pose:'browse',via:[]},{x:84,y:41,a:-Math.PI/2,pose:'browse',via:[]}],
- lobby:[{x:30,y:12,a:-Math.PI/2,pose:'text',via:[]}]};
+ lobby:[{x:30,y:12,a:-Math.PI/2,pose:'text',via:[]}],
+ bank:[{x:40,y:46,a:-Math.PI/2,pose:'browse',via:[]},{x:110,y:46,a:-Math.PI/2,pose:'text',via:[]},{x:55,y:87,a:-Math.PI/2,pose:'sit',h:4.6,via:[{x:55,y:78}]}],
+ bombs:[{x:72,y:50,a:0,pose:'browse',via:[]}]};
 function roomSeats(R){return ROOM_SEATS[R.kind]}
 function seatGuest(R,p,already){
  const seats=roomSeats(R),taken=R.guests.map(g=>g.gs),free=seats.map((s,i)=>i).filter(i=>!taken.includes(i));
@@ -1176,7 +1223,10 @@ const GUNS={
  pistol: {key:'3',name:'9MM PISTOL',   price:150,ammoPrice:20,power:1, rate:.16,auto:false,mag:12,reload:1.3,speed:2700,spread:.012,bloom:.035,bloomMax:.12,pellets:1,range:300,force:.7, kick:2.5,loud:320},
  shotgun:{key:'4',name:'PUMP SHOTGUN', price:400,ammoPrice:30,power:.34,rate:.85,auto:false,mag:6, reload:2.6,speed:2900,spread:.085,bloom:.04,bloomMax:.1, pellets:9,range:90, force:.32,kick:6,  loud:420},
  smg:    {key:'5',name:'SMG',          price:550,ammoPrice:40,power:1, rate:.075,auto:true,mag:30,reload:1.9,speed:2850,spread:.03, bloom:.018,bloomMax:.16,pellets:1,range:240,force:.5, kick:1.6,loud:340},
- rifle:  {key:'6',name:'ASSAULT RIFLE',price:900,ammoPrice:60,power:1, rate:.11,auto:true,mag:30,reload:2.3,speed:6000,spread:.006,bloom:.014,bloomMax:.08,pellets:1,range:700,force:1.25,kick:3.2,loud:520}};
+ rifle:  {key:'6',name:'ASSAULT RIFLE',price:900,ammoPrice:60,power:1, rate:.11,auto:true,mag:30,reload:2.3,speed:6000,spread:.006,bloom:.014,bloomMax:.08,pellets:1,range:700,force:1.25,kick:3.2,loud:520},
+ // a sticky bomb from the bomb shop (shop:'bombs'): fire sticks it to the car in front of you or drops it at your feet;
+ // it goes off after BOMB_FUSE. mag: how many you carry (no magazine, no reload)
+ bomb:   {key:'7',name:'STICKY BOMB',  price:300,ammoPrice:250,shop:'bombs',bomb:true,rate:.7,auto:false,mag:2,reload:0,bloom:0,bloomMax:0,force:0,kick:0,loud:0}};
 // Where a bullet lands on a body, and how many full hits there it takes to kill. A leg hit also drops them:
 // they can't stand, so they fall and crawl away.
 const ZONES={head:{hits:1,blood:1.5},chest:{hits:3,blood:1},arm:{hits:4,blood:.7},leg:{hits:5,blood:.8,cripple:true}};
@@ -1190,6 +1240,8 @@ const SHOP=(()=>{const t0=findFree(2*BS+5,2*BS+1,[1]);return storefront(Math.flo
 function nearShop(){return P.inside?P.inside.kind==='gun':!P.car&&Math.hypot(P.x-SHOP.x,P.y-SHOP.y)<34}
 function buyGun(id){const g=GUNS[id];if(!g||!g.price)return;
  const have=P.arms[id];
+ if(g.bomb){const cost=have?g.ammoPrice:g.price;if(S.cash<cost){toast('NOT ENOUGH CASH','#e0243b');burst(140,.15,'square',.08,.5);return}   // bombs: two at a time
+  S.cash-=cost;if(have)have.mag+=g.mag;else{P.arms[id]={mag:g.mag,res:0};P.gun=id}toast('+'+g.mag+' STICKY BOMBS','#ff6a3a');burst(1200,.06,'square',.06,.8);markSave();return}
  if(!have){if(S.cash<g.price){toast('NOT ENOUGH CASH','#e0243b');burst(140,.15,'square',.08,.5);return}
   S.cash-=g.price;P.arms[id]={mag:g.mag,res:g.mag*2};P.gun=id;P.reloadT=0;toast(g.name+' BOUGHT','#ffb62e')}
  else{if(S.cash<g.ammoPrice){toast('NOT ENOUGH CASH','#e0243b');burst(140,.15,'square',.08,.5);return}
@@ -1209,6 +1261,7 @@ function shoot(held){
  if(!g.auto&&P.trig)return;                      // semi-automatic: one shot per pull of the trigger
  P.trig=true;
  if(g.melee){if(!P.car)punch(g);return}
+ if(g.bomb){plantBomb();return}
  const o=P.car||P,a=P.car?P.car.a:aimA;
  if(!P.car)P.a=a;
  S.desc.outfit=P.outfit;
@@ -1357,6 +1410,26 @@ function updateDebris(dt){
  for(let i=pools.length-1;i>=0;i--){const q=pools[i];q.age+=dt;if(q.r<q.grow)q.r+=(q.grow-q.r)*Math.min(1,dt*.25);if(q.age>120)pools.splice(i,1)}
  if(pools.length>24)pools.splice(0,pools.length-24)}
 
+/* ----- sticky bombs: stuck to a car (it rides along) or lying on the ground; a fast beep, then a blast ----- */
+const bombs=[],BOMB_FUSE=4;
+function plantBomb(){const m=P.arms.bomb;if(!m||m.mag<=0)return;
+ m.mag--;P.fire=GUNS.bomb.rate;markSave();burst(1500,.05,'square',.06,1.2);
+ const o=P.car||P,a=P.car?P.car.a+Math.PI:P.a;          // from a car: dropped behind it
+ let best=null,bd=30;if(!P.car)for(const c of cars){if(c.wreck)continue;const d=dist(c,P),fa=Math.abs(angDiff(P.a,Math.atan2(c.y-P.y,c.x-P.x)));if(d<bd&&fa<1.1){bd=d;best=c}}
+ if(best){const ca=Math.cos(best.a),sa=Math.sin(best.a),dx=P.x-best.x,dy=P.y-best.y;
+  bombs.push({car:best,f:clamp(dx*ca+dy*sa,-7,7),s:clamp(-dx*sa+dy*ca,-4,4),x:best.x,y:best.y,fuse:BOMB_FUSE});toast('BOMB STUCK ON','#ff6a3a')}
+ else bombs.push({car:null,x:o.x+Math.cos(a)*(P.car?16:8),y:o.y+Math.sin(a)*(P.car?16:8),fuse:BOMB_FUSE});
+ if(m.mag===0&&P.gun==='bomb')P.gun='fists'}
+function updateBombs(dt){
+ for(let i=bombs.length-1;i>=0;i--){const b=bombs[i];
+  if(b.car){const c=b.car,ca=Math.cos(c.a),sa=Math.sin(c.a);b.x=c.x+ca*b.f-sa*b.s;b.y=c.y+sa*b.f+ca*b.s}
+  const before=b.fuse;b.fuse-=dt;
+  const beat=b.fuse>1.5?.5:.15;if(Math.floor(before/beat)!==Math.floor(b.fuse/beat)&&dist(b,here())<500)burst(1700,.03,'square',.05,1);   // the beeping speeds up
+  if(b.fuse>0)continue;
+  bombs.splice(i,1);
+  if(b.car&&!b.car.wreck)explode(b.car);else blastAt(b.x,b.y,null);
+  crime(3,b.x,b.y);addWanted(1,'EXPLOSION')}}
+
 /* ==== src/sim/police.js ==== */
 /* ---------- police ---------- */
 const copsOnFoot=[];
@@ -1409,28 +1482,45 @@ function copTick(dt){
    if(dist(o,P)>900){copsOnFoot.splice(i,1);continue}   // left behind: gone once far away
    if(o.crawlT>1.8){const ta=Math.atan2(o.y-P.y,o.x-P.x);o.a+=angDiff(o.a,ta)*Math.min(1,dt*.6);o.hitA=o.a;pedMove(o,Math.cos(o.a)*3.2,Math.sin(o.a)*3.2,dt);drip(o,dt,2.2,true)}
    continue}
-  if(o.stun>0){o.stun-=dt;continue}
+  if(o.stun>0){o.stun-=dt;o.holding=false;o.pose=null;o.dive=0;continue}
   if(o.stagger>0){o.stagger-=dt;continue}
   if(w===0){const ax=o.x-P.x,ay=o.y-P.y,d=Math.hypot(ax,ay)||1;pedMove(o,ax/d*14,ay/d*14,dt);o.a=Math.atan2(ay,ax);o.walk+=dt*4;if(d>420)copsOnFoot.splice(i,1);continue}   // off duty: they walk away
   const t=copTarget(),dx=t.x-o.x,dy=t.y-o.y,d=Math.hypot(dx,dy)||1;o.a=Math.atan2(dy,dx);
   // officers run a little slower than you sprint, so on foot you can get away
+  if(o.dive>0){tackleStep(o,dt);continue}
+  if(o.holding){o.pose='kneel';o.a=Math.atan2(P.y-o.y,P.x-o.x);
+   if(P.downT<=0||P.car||P.inside){o.holding=false;o.pose=null}
+   else{S.bust+=dt;S.status='CUFFED';if(S.bust>TACKLE_CUFF)return gameOver('BUSTED')}            // cuffed on the ground: arrested
+   continue}
+  const onFoot=!P.car&&!P.inside&&!P.swim&&P.downT<=0;   // nobody dives at a swimmer
+  if(onFoot&&d<TACKLE_RANGE&&d>6&&!o.cool){o.dive=TACKLE_DIVE;o.da=o.a;pedSay(o,pick(['Get down!','Police! Don\'t move!','Stop right there!']));continue}   // a running dive at your legs
+  if(o.cool>0)o.cool=Math.max(0,o.cool-dt);
   if(d>18){const sp=d>200?30:38;const nx=o.x+dx/d*sp*dt,ny=o.y+dy/d*sp*dt;if(!hitsWorld(nx,o.y,4))o.x=nx;if(!hitsWorld(o.x,ny,4))o.y=ny;o.walk+=dt*8}
-  else if(!P.car&&!P.inside){S.bust+=dt;if(S.bust>2.6)return gameOver('BUSTED')}   // arrested after being held ~2.5 s
   if(w>=2&&d<300&&Math.random()<dt*.2&&P.car){hurtCar(P.car,5,false);burst(300,.08,'square',.08,.5)}
  }
- if(!P.car&&!copsOnFoot.some(o=>o.hp>0&&!o.crawl&&!(o.stun>0)&&dist(o,P)<18))S.bust=Math.max(0,S.bust-dt*2);
+ if(!copsOnFoot.some(o=>o.holding&&o.hp>0))S.bust=Math.max(0,S.bust-dt*2);
  // remove flagged cars
  for(let i=cars.length-1;i>=0;i--)if(cars[i].remove&&cars[i]!==P.car)cars.splice(i,1)
 }
+/* An officer on foot who gets close dives at you: a lunge that lasts TACKLE_DIVE. If it reaches you, you go down
+ (P.downT) and they kneel on you and cuff you: held TACKLE_CUFF seconds, that is BUSTED. Dodge the dive (it goes
+ where you were) and they need a moment to get up (o.cool). Being in a car or a room is safe from it. */
+const TACKLE_RANGE=26,TACKLE_DIVE=.45,TACKLE_CUFF=2.2,TACKLE_DOWN=3.2;
+function tackleStep(o,dt){o.dive-=dt;const sp=95,nx=o.x+Math.cos(o.da)*sp*dt,ny=o.y+Math.sin(o.da)*sp*dt;
+ if(!hitsWorld(nx,o.y,4))o.x=nx;if(!hitsWorld(o.x,ny,4))o.y=ny;o.a=o.da;o.walk+=dt*14;
+ if(!P.car&&!P.inside&&P.downT<=0&&Math.hypot(P.x-o.x,P.y-o.y)<9){
+  P.downT=TACKLE_DOWN;P.hurtT=.4;P.trig=false;o.dive=0;o.holding=true;S.bust=0;addShake(6);thump(.5);
+  toast('TACKLED!','#e0243b');say('Pidge: Ow. That\'s it, they\'ve got you.');return}
+ if(o.dive<=0){o.dive=0;o.cool=1.6}}                      // missed: picks themselves up
 // WASTED or BUSTED: the message shows (ui/hud.js) and after 2.6 s you start again at home (stepOnce counts down).
 function gameOver(kind){if(S.over)return;S.over=1;S.overKind=kind;S.overT=2.6}
-function respawn(kind){const h=findFree(2*BS+1,2*BS+3,[1]);P.x=h.x;P.y=h.y;P.inside=null;P.hp=100;P.car=null;S.wanted=0;S.unseen=0;S.bust=0;S.over=0;S.desc={veh:0,outfit:0};
+function respawn(kind){const h=findFree(2*BS+1,2*BS+3,[1]);P.x=h.x;P.y=h.y;P.inside=null;P.hp=100;P.car=null;P.downT=0;S.wanted=0;S.unseen=0;S.bust=0;S.over=0;S.desc={veh:0,outfit:0};
  S.cash=Math.max(0,S.cash-(kind==='DEAD'?100:50));markSave();copsOnFoot.length=0;S.status='';
  for(const c of cars)if(c.kind==='cop'){c.mode='patrol';c.tgt=null}
  say('Pidge: You paid the fee. Back to work.')}
 
 /* ==== src/sim/interiors.js ==== */
-/* ======== buildings you can walk into: the gun shop, a bodega, a diner and an apartment lobby ========
+/* ======== buildings you can walk into: the gun shop, a bodega, a diner, an apartment lobby, a bank and a bomb shop ========
  Each room is built far off the map (render/interiors.js draws it there, at ROOM.ox/oy). While you are inside,
  P.x/P.y stay on the pavement at the street door, so traffic, people and the police carry on around that spot,
  and P.ix/P.iy is where you stand in the room. here() gives whichever of the two you are really at.
@@ -1456,7 +1546,19 @@ const ROOMS=(()=>{
   {kind:'lobby',name:'THE ALDEN',door:front(BS+6,2*BS+6),w:90,d:100,
    solid:[[8,44,16,74,6,'couch'],[54,30,82,37,8,'desk'],[0,0,90,4,30,'elevator']],
    clerk:{x:68,y:22,look:3,line:'Evening, Mr. Rook.'},
-   spots:[{x:24,y:59,r:14,act:'rest',hint:'REST A FEW HOURS'}]}];
+   spots:[{x:24,y:59,r:14,act:'rest',hint:'REST A FEW HOURS'}]},
+  // the bank: tellers behind bulletproof glass, the vault at the back. rob: how long you must keep the gun on the
+  // teller, what the bags hold, and the wanted level it brings
+  {kind:'bank',name:'FIRST CITY BANK',door:front(5*BS+4,3*BS+1),w:150,d:110,
+   solid:[[20,30,130,38,8,'teller'],[60,0,90,6,30,'vault'],[14,70,22,78,34,'pillar'],[128,70,136,78,34,'pillar'],[40,84,70,90,4,'bench'],[80,84,110,90,4,'bench']],
+   clerk:{x:75,y:20,look:31,line:'Good afternoon. How can I help?'},
+   rob:{time:6,min:2500,max:6000,stars:3,again:600,msg:'BANK ROBBED'},
+   spots:[{x:75,y:46,r:16,act:'bank',hint:'CHECK YOUR BALANCE'}]},
+  // the bomb shop: a back-street place where E buys sticky bombs (sim/weapons.js GUNS.bomb)
+  {kind:'bombs',name:'BOOM TOWN',door:front(9*BS+6,BS+6),w:90,d:80,
+   solid:[[14,24,76,31,7,'counter'],[0,0,90,7,16,'crates'],[82,30,90,70,12,'crates']],
+   clerk:{x:45,y:15,look:44,line:'Nothing here goes off by itself. Mostly.'},
+   spots:[{x:45,y:40,r:16,act:'bombs',hint:'STICKY BOMBS'}]}];
  list.forEach((R,i)=>{R.ox=ROOM_FAR-i*ROOM_GAP;R.oy=ROOM_FAR;R.id=i;R.guests=[];R.robT=0;R.robbedAt=-1e9;R.doorOpen=0;R.doorT=0;
   R.clerk.x+=R.ox;R.clerk.y+=R.oy;R.clerk.a=Math.PI/2;R.clerk.id=900000+i;R.clerk.hp=100;
   for(const s of R.spots){s.x+=R.ox;s.y+=R.oy}
@@ -1473,16 +1575,18 @@ function doorNear(){if(P.car||P.inside)return null;let best=null,bd=20;for(const
  street (R.door.a); the wall is half a tile behind it. Walking up to the wall in front of the door takes you in;
  walking out through the doorway inside takes you back out, a step onto the pavement (so you don't walk straight
  back in). Each door swings open as someone comes near (R.doorOpen, 0 shut to 1 open; render/interiors.js). */
-const DOOR_IN=6,DOOR_HALF=7;                       // how close to the wall (from the door spot) and how far to the side
+// How close to the wall (from the door spot) and how far to the side counts as the doorway; DOOR_DEEP: further in
+// than that is past the wall (16 behind the door spot), the other side of the building, not the doorway.
+const DOOR_IN=6,DOOR_HALF=7,DOOR_DEEP=24;
 function doorOffset(R,x,y){const c=Math.cos(R.door.a),s=Math.sin(R.door.a),dx=x-R.door.x,dy=y-R.door.y;
  return{toWall:-(dx*c+dy*s),side:-dx*s+dy*c}}      // toWall: how far from the door spot toward the building
 function walkInDoor(){if(P.car||P.inside||P.hp<=0)return null;
- for(const R of ROOMS){const o=doorOffset(R,P.x,P.y);if(o.toWall>DOOR_IN&&Math.abs(o.side)<DOOR_HALF)return R}return null}
+ for(const R of ROOMS){const o=doorOffset(R,P.x,P.y);if(o.toWall>DOOR_IN&&o.toWall<DOOR_DEEP&&Math.abs(o.side)<DOOR_HALF)return R}return null}
 function atRoomExit(R){return P.iy>R.oy+R.d-7&&Math.abs(P.ix-R.exit.x)<8}
 function updateDoors(dt){
  for(const R of ROOMS){let want=0;
   if(P.inside===R)want=Math.hypot(P.ix-R.exit.x,P.iy-R.exit.y)<22?1:0;
-  else if(!P.inside&&!P.car){const o=doorOffset(R,P.x,P.y);if(o.toWall>-14&&Math.abs(o.side)<14)want=1}
+  else if(!P.inside&&!P.car){const o=doorOffset(R,P.x,P.y);if(o.toWall>-14&&o.toWall<DOOR_DEEP&&Math.abs(o.side)<14)want=1}
   if(R.doorT>0){R.doorT-=dt;want=1}                 // held open a moment after someone goes through
   R.doorOpen+=clamp(want-R.doorOpen,-dt*2.2,dt*4)}}
 function clerkSay(R,t){const c=R.clerk;c.says=t;c.sayT=3;subtitle(R.kind==='diner'?'Waitress':R.kind==='lobby'?'Doorman':'Clerk',t)}
@@ -1518,25 +1622,33 @@ function useSpot(R,s){
   if(S.cash<cost){clerkSay(R,'No money, no food. Sorry.');return}
   S.cash-=cost;P.hp=Math.min(100,P.hp+heal);markSave();toast('+'+Math.round(heal)+' HEALTH','#35e0c2');
   clerkSay(R,R.kind==='diner'?pick(['Coffee\'s on the house.','Enjoy, hon.']):pick(['There you go, my friend.','Five bucks. Enjoy.']));return}
+ if(s.act==='bombs'){const g=GUNS.bomb,cost=P.arms.bomb?g.ammoPrice:g.price;
+  if(S.cash<cost){clerkSay(R,'Bombs cost $'+cost+'. Come back richer.');return}
+  buyGun('bomb');clerkSay(R,pick(['Stick it, walk away, don\'t look back.','Four seconds. Count them.','Pleasure doing business.']));return}
+ if(s.act==='bank'){clerkSay(R,'Your balance is $'+S.cash+'. Have a nice day.');return}
  if(s.act==='rest'){if(S.wanted>=1){clerkSay(R,'Not with the police outside, Mr. Rook.');return}
   P.hp=100;S.hour=(S.hour+3)%24;toast('RESTED · 3 HOURS PASS','#8fb4ff');clerkSay(R,'Sleep well, Mr. Rook.')}}
-// Pointing a real gun at the clerk of the bodega or the diner for 3 seconds empties the till. That is armed
-// robbery: a serious crime and a wanted level, and the police know where you are until you leave.
-const ROB_TIME=3;
+// Pointing a real gun at the clerk of the bodega or the diner for 3 seconds empties the till; at the bank it takes
+// longer, pays far more and brings three stars. Armed robbery is a serious crime and a wanted level, and the police
+// know where you are until you leave. R.rob overrides the till's numbers (the bank).
+const ROB_TIME=3,TILL={time:ROB_TIME,min:110,max:300,stars:1.5,again:240,msg:'ROBBED'};
 function robTill(R,dt,aiming){
- if(R.kind!=='bodega'&&R.kind!=='diner')return;
+ if(R.kind!=='bodega'&&R.kind!=='diner'&&R.kind!=='bank')return;
+ const rule=R.rob||(R.kind==='diner'?{...TILL,min:150,max:380}:TILL);
  const g=GUNS[P.gun],c=R.clerk,dx=c.x-P.ix,dy=c.y-P.iy;
- const pointing=aiming&&g.price&&Math.abs(angDiff(P.a,Math.atan2(dy,dx)))<.45&&Math.hypot(dx,dy)<95;
+ const pointing=aiming&&g.price&&!g.bomb&&Math.abs(angDiff(P.a,Math.atan2(dy,dx)))<.45&&Math.hypot(dx,dy)<(R.kind==='bank'?130:95);
  c.handsUp=pointing&&S.time-R.robbedAt>4;
  if(!pointing){R.robT=Math.max(0,R.robT-dt*.5);return}
- if(S.time-R.robbedAt<240){if(!c.says)clerkSay(R,'The register\'s empty! You already took it!');return}
- if(R.robT===0)clerkSay(R,pick(['Whoa, whoa! Okay! Okay!','Don\'t shoot! Please!','Take it easy, man!']));
- R.robT+=dt;S.hint='EMPTYING THE TILL '+Math.round(R.robT/ROB_TIME*100)+'%';
- if(R.robT<ROB_TIME)return;
- const take=R.kind==='diner'?ri(150,380):ri(110,300);
- S.cash+=take;R.robT=0;R.robbedAt=S.time;markSave();toast('ROBBED +$'+take,'#ffb62e');
+ if(S.time-R.robbedAt<rule.again){if(!c.says)clerkSay(R,R.kind==='bank'?'The vault\'s empty! You cleaned us out!':'The register\'s empty! You already took it!');return}
+ if(R.robT===0){clerkSay(R,R.kind==='bank'?pick(['Okay! Okay! Filling the bags!','Please, I have kids!','Don\'t hurt anyone!']):pick(['Whoa, whoa! Okay! Okay!','Don\'t shoot! Please!','Take it easy, man!']));
+  if(R.kind==='bank'){addWanted(1,'BANK ALARM');S.robbing=S.time}}                   // the silent alarm goes off at once
+ R.robT+=dt;S.hint=(R.kind==='bank'?'FILLING THE BAGS ':'EMPTYING THE TILL ')+Math.round(R.robT/rule.time*100)+'%';
+ if(R.robT<rule.time)return;
+ const take=ri(rule.min,rule.max);
+ S.cash+=take;R.robT=0;R.robbedAt=S.time;markSave();toast(rule.msg+' +$'+take,'#ffb62e');
  clerkSay(R,'Take it and get out!');
- crime(3,R.door.x,R.door.y);addWanted(1.5,'STORE ROBBERY');S.robbing=S.time}
+ crime(3,R.door.x,R.door.y);addWanted(rule.stars,R.kind==='bank'?'BANK ROBBERY':'STORE ROBBERY');S.robbing=S.time;
+ if(R.kind==='bank')say('Pidge: That\'s a LOT of money. And a LOT of police. Run!')}
 // Inside, the police can't see you, unless you just robbed this place.
 function hiddenInside(){return!!P.inside&&!(S.robbing&&S.time-S.robbing<60&&P.inside.robbedAt===S.robbing)}
 
@@ -1693,6 +1805,87 @@ function respray(c){
  toast(hadStars?'NEW PAINT · COPS LOST YOU':'FIXED AND RESPRAYED','#35e0c2');
  burst(300,.5,'sawtooth',.05,.6)}
 
+/* ==== src/sim/beach.js ==== */
+/* ======== the beach at Coney Island: the waves, swimming, and the people on the sand ========
+   The beach is the south shore west of the river (core/world.js: BEACH_Y0 sand, SEA_Y the waterline, beachY the
+   ground). The sea is open water for anyone on foot: past a certain depth you swim instead of wade. Cars cannot go in.
+   Beachgoers (p.beach) live here and do beach things: lie on a towel, swim out and bob in the waves, walk along the
+   waterline, stand and look at the sea. They still flee, get hurt and die like anyone else (sim/peds.js). */
+
+// The waves: a few long swells rolling in toward the shore (north, -y): [direction, height, wavelength, speed].
+// render/beach.js moves the sea's surface with these same numbers, so a swimmer bobs on the wave you see.
+const WAVES=[[-Math.PI/2+.12,.7,150,16],[-Math.PI/2-.3,.38,78,11.5],[-Math.PI/2+.45,.2,41,8.3],[-Math.PI/2-.1,.1,22,6.1]];
+const SWIM_DEPTH=6.5;          // in water deeper than this you swim; shallower, you wade
+const SWIM_SINK=9;             // a swimmer's feet are this far under the surface (only the head and shoulders show)
+const BEACH_MAX=22;            // beachgoers at most (fewer on a weak machine: a share of LIMITS.peds)
+// Near the shore the swell gets smaller (it has broken by the time it reaches the sand).
+function shoreDamp(y){return clamp((y-SEA_Y+12)/110,.25,1)}
+function waveH(x,y,t){let h=0;
+ for(const [a,amp,len,sp] of WAVES){const k=2*Math.PI/len;h+=amp*Math.sin(k*(x*Math.cos(a)+y*Math.sin(a)-sp*t))}
+ return SEA_LEVEL+h*shoreDamp(y)}
+function waterDepth(x,y){return waveH(x,y,S.time)-beachY(y)}
+// On foot the sea is open (cars and the river are not): blocked only by what is solid and not sea.
+const FOOT_CORNERS=[[-1,-1],[1,-1],[-1,1],[1,1]];
+function footBlocked(x,y,r){for(const [dx,dy] of FOOT_CORNERS){const cx=x+dx*r,cy=y+dy*r;if(solidAt(cx,cy)&&!seaAt(cx,cy))return true}return false}
+
+// You in the water: wading (slow), then swimming (slower still; no guns, no punches, no cars).
+function updateSwim(){
+ const was=P.swim;P.wade=!P.car&&!P.inside&&seaAt(P.x,P.y);P.swim=P.wade&&waterDepth(P.x,P.y)>SWIM_DEPTH;
+ if(P.swim&&!was){puff(P.x,P.y,10,'#e8f4ff',22,.7,-30);if(!S.swum){S.swum=true;say('Swimming in your clothes. Classy. No guns in the water, Rook.')}}
+ if(P.swim)S.hint='SWIMMING';else if(P.wade)S.hint='WADING'}
+function footSpeed(run){return P.swim?(run?18:9):P.wade?(run?24:11):(run?48:16)}
+
+// Towels on the sand (most with an umbrella), where sunbathers lie; render/beach.js draws them. Seeded: the
+// same beach every visit. by: the id of whoever lies there (0: free).
+const BEACH_SPOTS=[];
+{const r=rng(4242);for(let x=50;x<BEACH_X1-50;x+=34+r()*48){
+ const y=BEACH_Y0+26+r()*(SEA_Y-BEACH_Y0-50);BEACH_SPOTS.push({x,y,a:Math.PI/2+(r()-.5)*.5,umbrella:r()<.65,col:r()*6|0,by:0})}}
+
+function beachCount(){let n=0;for(const p of peds)if(p.beach)n++;return n}
+// A beachgoer appears somewhere on the sand (or already in the water) out of your sight.
+function spawnBeachPed(minD,maxD){
+ for(let i=0;i<20;i++){const swim=Math.random()<.3,x=rnd(30,BEACH_X1-30),y=swim?SEA_Y+rnd(40,170):rnd(BEACH_Y0+12,SEA_Y-8);
+  const d=Math.hypot(x-P.x,y-P.y);if(d<minD||d>maxD||footBlocked(x,y,3))continue;
+  const p=mkPed(x,y);p.beach=true;p.job='walker';if(swim)p.act={k:'swim',x,y,t:rnd(15,50)};peds.push(p);return p}
+ return null}
+// Keep the beach busy while you are near it.
+function beachSpawn(dt){
+ if(P.y<BEACH_Y0-900||P.x>BEACH_X1+700)return;
+ const cap=Math.min(BEACH_MAX,Math.round(LIMITS.peds*.4));
+ if(beachCount()<cap&&Math.random()<dt*4)spawnBeachPed(180,700)}
+
+// Straight across the sand or the water to a point; true once there.
+function beachMove(p,tx,ty,spd,dt){
+ const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy);if(d<3)return true;
+ const sp=Math.min(spd,d/dt),nx=p.x+dx/d*sp*dt,ny=p.y+dy/d*sp*dt;
+ if(!footBlocked(nx,p.y,3))p.x=nx;if(!footBlocked(p.x,ny,3))p.y=ny;
+ p.a+=angDiff(p.a,Math.atan2(dy,dx))*Math.min(1,dt*6);p.walk+=dt*sp*.3;
+ if(Math.hypot(p.x-nx,p.y-ny)>sp*dt*.5){p.stuck=(p.stuck||0)+dt;if(p.stuck>2){p.stuck=0;return true}}   // blocked: give up on that point
+ return false}
+// What a beachgoer does next.
+function beachPlan(p){const q=Math.random();
+ if(q<.38){const free=BEACH_SPOTS.filter(s=>!s.by&&Math.abs(s.x-p.x)<500);
+  if(free.length){const s=pick(free);s.by=p.id;return{k:'tan',seat:s,t:rnd(40,140)}}}
+ if(q<.62)return{k:'swim',x:clamp(p.x+rnd(-120,120),30,BEACH_X1-30),y:SEA_Y+rnd(50,180),t:rnd(15,50)};
+ if(q<.85)return{k:'shore',x:clamp(p.x+rnd(-350,350),30,BEACH_X1-30),y:SEA_Y-rnd(4,22)};
+ return{k:'look',x:clamp(p.x+rnd(-80,80),30,BEACH_X1-30),y:SEA_Y-rnd(10,40),t:rnd(10,30),film:Math.random()<.4}}
+function beachThink(p,dt){
+ const A=p.act||(p.act=beachPlan(p));
+ const spd=p.swim?7:seaAt(p.x,p.y)?8:p.spd*.8;
+ if(A.k==='tan'){
+  if(!A.here){if(beachMove(p,A.seat.x,A.seat.y,spd,dt))A.here=true;return}
+  p.x=A.seat.x;p.y=A.seat.y;p.a=A.seat.a;p.pose='lie';A.t-=dt;if(A.t<=0)dropAct(p);return}
+ if(A.k==='swim'){
+  if(!A.here){if(beachMove(p,A.x,A.y,spd,dt))A.here=true;return}
+  // bobbing out there, drifting a little, then back to the sand
+  A.t-=dt;A.dt=(A.dt||0)-dt;if(A.dt<=0){A.dt=rnd(3,7);A.dx=rnd(-4,4);A.dy=rnd(-3,3)}
+  beachMove(p,p.x+A.dx,p.y+A.dy,2,dt);
+  if(A.t<=0)p.act={k:'shore',x:p.x+rnd(-60,60),y:rnd(BEACH_Y0+20,SEA_Y-20)};return}
+ if(A.k==='shore'){if(beachMove(p,A.x,A.y,spd,dt))dropAct(p);return}
+ if(A.k==='look'){
+  if(!A.here){if(beachMove(p,A.x,A.y,spd,dt))A.here=true;return}
+  p.a+=angDiff(p.a,Math.PI/2)*Math.min(1,dt*3);p.pose=A.film?'film':null;A.t-=dt;if(A.t<=0)dropAct(p)}}
+
 /* ==== src/ui/minimap.js ==== */
 /* ---------- minimap ---------- */
 function drawMini(){
@@ -1700,7 +1893,7 @@ function drawMini(){
  m.fillStyle='#0a0c10';m.fillRect(0,0,s,s);
  const sc=.28,ctr=s/2,o=P.car||P,ox=ctr-o.x*sc,oy=ctr-o.y*sc;
  const tx0=Math.max(0,Math.floor((o.x-ctr/sc)/T)),tx1=Math.min(W-1,Math.ceil((o.x+ctr/sc)/T)),ty0=Math.max(0,Math.floor((o.y-ctr/sc)/T)),ty1=Math.min(H-1,Math.ceil((o.y+ctr/sc)/T));
- const colz=['#383d4b','#2a2e3a','#14161c','#27503a','#1d3a58'];
+ const colz=['#383d4b','#2a2e3a','#14161c','#27503a','#1d3a58','#8a7a58'];   // by tile kind; 5: sand
  for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){m.fillStyle=colz[tile[ty*W+tx]];m.fillRect(ox+tx*T*sc,oy+ty*T*sc,T*sc+.6,T*sc+.6)}
  for(const k of cars)if(k.kind==='cop'&&!k.wreck){m.fillStyle=Math.floor(S.time*4)%2?'#ff3040':'#4a60ff';m.fillRect(ox+k.x*sc-3,oy+k.y*sc-3,6,6)}
  m.fillStyle='#ff9a2e';m.fillRect(clamp(ox+SHOP.x*sc,8,s-8)-4,clamp(oy+SHOP.y*sc,8,s-8)-4,8,8);   // the gun shop
@@ -1752,7 +1945,9 @@ function addM(geo,mat,x,y,z,cast){const m=new THREE.Mesh(geo,mat);m.position.set
 /* ==== src/render/ground.js ==== */
 /* ======== ground: worn asphalt, raised sidewalks with curbs, grass, road markings, river ======== */
 const SH=.9;                                  // sidewalks sit about 12 cm above the road
-function groundY(x,z){const t=tileAt(Math.floor(x/T),Math.floor(z/T));return(t===1||t===3)?SH:0}
+function groundY(x,z){const t=tileAt(Math.floor(x/T),Math.floor(z/T));if(t===1||t===3)return SH;
+ if(t===5||(z>=SEA_Y&&x>=SEA_WEST&&x<BEACH_X1&&(t===4||z>=H*T)))return beachY(z);   // the beach and the sea floor (render/beach.js)
+ return 0}
 function cvs(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 function texOf(c){const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t}
 function asphaltTex(){const c=cvs(512,512),g=c.getContext('2d'),r=rng(31);
@@ -1781,7 +1976,7 @@ function planeXZ(x0,x1,z0,z1,y,mat,uvs){const g=new THREE.PlaneGeometry(x1-x0,z1
 function buildGround(){
  groundMat=new THREE.MeshStandardMaterial({map:asphaltTex(),roughness:.92,metalness:0});
  const rx0=RIVER*BS*T,rx1=(RIVER+1)*BS*T,WT=W*T,HT=H*T;
- planeXZ(0,rx0,0,HT,0,groundMat,96);planeXZ(rx1,WT,0,HT,0,groundMat,96);
+ planeXZ(0,rx0,0,BEACH_Y0,0,groundMat,96);                 // west of the river down to the beach (render/beach.js draws the sand)planeXZ(rx1,WT,0,HT,0,groundMat,96);
  // the river, its stone embankments and the bridge decks
  G3water=new THREE.MeshStandardMaterial({color:'#24425a',roughness:.08,metalness:.35});
  planeXZ(rx0,rx1,-200,HT+200,-9,G3water,96);
@@ -2027,7 +2222,7 @@ function tsBlock(ch,x0,z0,L){TSQ={x0,z0,L};building(ch,x0,z0,x0+L,z0+L,STORE+5*F
 const LM={};
 for(const [bi,bj,k] of LANDMARKS){const b=blocks[bj*BW+bi];if(b&&b.kind==='bld')LM[bj*BW+bi]=k}
 function buildCity(){makeMats();
- for(const b of blocks){if(b.kind==='water'||b.kind==='park'||b.kind==='plaza')continue;
+ for(const b of blocks){if(b.kind==='water'||b.kind==='park'||b.kind==='plaza'||b.kind==='beach')continue;
   const ch=chunkOf(b.bi,b.bj),x0=(b.bi*BS+3)*T,z0=(b.bj*BS+3)*T,L=(BS-4)*T,dist=districtOf(b);
   if(b.kind==='ts'){tsBlock(ch,x0,z0,L);continue}
   const lm=LM[b.bj*BW+b.bi];if(lm){landmark(ch,lm,x0,z0,L);continue}
@@ -2062,7 +2257,7 @@ function buildFurniture(){
  const r=rng(321),lamps=[],trees=[],pits=[],hyd=[],bins=[],masts=[],benches=[],papers=[],mail=[],bags=[],sheds=[];
  const dirOf=(lx,ly)=>ly===2?[0,-1]:ly===BS-1?[0,1]:lx===2?[-1,0]:[1,0];
  for(const b of blocks){if(b.kind==='water')continue;const bx=b.bi*BS,bz=b.bj*BS,park=b.kind==='park'||b.kind==='plaza';
-  for(let ly=2;ly<BS;ly++)for(let lx=2;lx<BS;lx++){const ring=lx===2||lx===BS-1||ly===2||ly===BS-1,tx=bx+lx,tz=bz+ly,cx=tx*T+16,cz=tz*T+16,t=tile[tz*W+tx];
+  for(let ly=2;ly<(b.kind==='beach'?3:BS);ly++)for(let lx=2;lx<BS;lx++){const ring=lx===2||lx===BS-1||ly===2||ly===BS-1,tx=bx+lx,tz=bz+ly,cx=tx*T+16,cz=tz*T+16,t=tile[tz*W+tx];
    if(!ring){if(b.alley&&ly===BS/2+1&&r()<.16)bins.push([cx+(r()-.5)*8,SH,cz+(r()<.5?-10:10),r()*.4,1.7]);   // dumpsters along the alley walls
     if(park&&r()<(b.kind==='park'?.4:.15))trees.push([cx+(r()-.5)*16,SH,cz+(r()-.5)*16,r()*6,1.15+r()*.5]);continue}
    const corner=(lx===2||lx===BS-1)&&(ly===2||ly===BS-1),[dx,dz]=dirOf(lx,ly),ex=cx+dx*11,ez=cz+dz*11;
@@ -2136,7 +2331,7 @@ function updateSignals(dt){sigT+=dt;const cyc=sigT%24,ph=cyc<10?0:cyc<12?1:cyc<2
  const on=['#ff3020','#ffb020','#30ff70'],off=['#3a0c08','#3a2a08','#08301a'],c=new THREE.Color();
  sigLens.cols.forEach(([axis,k],i)=>{const green=axis===1?(ph===0):(ph===2),yellow=axis===1?(ph===1):(ph===3),red=!green&&!yellow;
   const lit=(k===0&&red)||(k===1&&yellow)||(k===2&&green);c.set(lit?on[k]:off[k]);sigLens.mesh.setColorAt(i,c)});sigLens.mesh.instanceColor.needsUpdate=true}
-function buildWorld(){buildGround();buildCity();buildSquare();for(const bj of BRIDGES)buildBridge(bj);buildFurniture()}
+function buildWorld(){buildGround();buildCity();buildSquare();for(const bj of BRIDGES)buildBridge(bj);buildFurniture();buildBeach()}
 let boardT=0,blinkT=0;
 function updateCity(dt,n){
  for(const m of winMats)m.emissiveIntensity=.03+n*1.25;
@@ -2287,6 +2482,18 @@ function gangLook(p){const g=p.gang.gang;let fits=GANG_FITS.get(g);
   {top:'#101014',slc:c,sl:'long',pants:'#18181c',shoe:'#c8c8c8',hair:'#000',hs:'bald',band:c,bulk:1.12},
   {top:c,inner:'#141416',sl:'none',pants:'#22242a',shoe:'#e0e0e0',hair:'#0f0c0a',hs:'crop',bulk:1.08}];GANG_FITS.set(g,fits)}
  const h=Math.imul(p.id,2654435761)>>>0;return{a:fits[h%fits.length],sk:SKIN[(h>>>8)%SKIN.length],b:1+((h>>>14)%8)/100,h:.98+((h>>>20)%8)/100}}
+// Beachgoers (sim/beach.js p.beach): swim trunks and swimsuits, bare feet. bare: no shirt (a swimsuit top band
+// for women, in the top colour); sh:2: bare legs from the hip.
+const BEACH_ARCH=[
+ {top:'#2a6fd0',bare:1,sl:'none',pants:'#2a6fd0',sh:1,sandal:1,shoe:'#2a6fd0',hair:'#15110e',hs:'short'},
+ {top:'#e0442e',bare:1,sl:'none',pants:'#e0442e',sh:1,sandal:1,shoe:'#e0442e',hair:'#1a1612',hs:'bald'},
+ {top:'#1d8a6a',bare:1,sl:'none',pants:'#f2c230',sh:1,sandal:1,shoe:'#f2c230',hair:'#6a4a2a',hs:'mid'},
+ {top:'#f0f0f0',sl:'short',pants:'#3a5a8a',sh:1,sandal:1,shoe:'#3a5a8a',hair:'#22190f',hs:'cap',hat:'#e0442e'},
+ {top:'#d8306a',bare:1,sl:'none',pants:'#d8306a',sh:2,sandal:1,shoe:'#d8306a',hair:'#3a2415',hs:'long',f:1},
+ {top:'#141418',bare:1,sl:'none',pants:'#141418',sh:2,sandal:1,shoe:'#141418',hair:'#14100e',hs:'long',f:1},
+ {top:'#f2c230',bare:1,sl:'none',pants:'#f2c230',sh:2,sandal:1,shoe:'#f2c230',hair:'#d8b070',hs:'mid',f:1},
+ {top:'#35a8c8',sl:'none',pants:'#f0f0f0',sh:1,sandal:1,shoe:'#35a8c8',hair:'#1a1410',hs:'long',f:1}];
+function beachLook(id){const l=pedLook(id),h=Math.imul(id,40503)>>>0;l.a=BEACH_ARCH[h%BEACH_ARCH.length];return l}
 function pedLook(id){const h=Math.imul(id,2654435761)>>>0;return{a:ARCH[h%ARCH.length],sk:SKIN[(h>>>8)%SKIN.length],b:.94+((h>>>14)%12)/100,h:.94+((h>>>20)%13)/100}}
 function buildPidge(){const g=new THREE.Group();
  g.add(new THREE.Mesh(merge([colBox(2.6,1.9,1.8,0,0,0,'#8e95a3'),colBox(1.3,1.3,1.3,1.5,1.2,0,'#a7aebc'),colBox(.9,.35,.5,2.4,1.1,0,'#e9a33a'),colBox(.9,.9,1.6,1.1,.55,0,'#7a5aa8'),colBox(1.6,.5,1.4,-1.8,.3,0,'#6e7585'),colBox(.2,.3,.3,2.1,1.5,.5,'#111'),colBox(.2,.3,.3,2.1,1.5,-.5,'#111')]),vcMat));
@@ -2519,7 +2726,8 @@ function animPerson(g,x,z,dt,state,aim,who){
  if(state==='crawl'){if(u.blob)u.blob.visible=false;if(u.gun)u.gun.visible=false;rdCrawl(g,dt,who);return}
  const down=state==='down'||state==='dead';
  if(down||(u.rd&&state!=='dying')){if(u.blob)u.blob.visible=false;if(u.gun)u.gun.visible=false;rdBody(g,dt,down,who);if(u.blob&&!u.rd)u.blob.visible=true;return}
- if(u.blob)u.blob.visible=true;g.rotation.x=0;g.rotation.z=0;g.position.y=groundY(x,z);
+ const swim=!!(who&&who.swim);if(u.blob)u.blob.visible=!swim;g.rotation.x=0;g.rotation.z=0;
+ g.position.y=swim?waveH(x,z,S.time)-SWIM_SINK:groundY(x,z);   // a swimmer floats with the waves (sim/beach.js)
  const L=legPose(p,a,r),R2=legPose(p+Math.PI,a,r);
  B.thL.rotation.set(0,0,L[0]);B.shL.rotation.z=L[1];B.ftL.rotation.z=L[2];
  B.thR.rotation.set(0,0,R2[0]);B.shR.rotation.z=R2[1];B.ftR.rotation.z=R2[2];
@@ -2548,8 +2756,8 @@ function animPerson(g,x,z,dt,state,aim,who){
 // with their arms crossed, look at a shop window, film something, kneel by someone hurt, hands up, wave down a
 // taxi. The pose blends in as they slow down and out as they set off. who.look turns the head toward a point.
 function crowdPose(B,u,who,dt,idle){
- const want=who.pose||null;if(want)u.pn=want;
- u.pw=(u.pw||0)+((want?idle:0)-(u.pw||0))*Math.min(1,dt*5);
+ const want=who.swim?'swim':who.pose||null;if(want)u.pn=want;
+ u.pw=(u.pw||0)+((want?(want==='swim'?1:idle):0)-(u.pw||0))*Math.min(1,dt*5);   // swimming: the whole time, moving or not
  // the head turns toward what they are looking at (as far as a neck turns)
  let hy=0;if(who.look){hy=clamp(angDiff(who.a,Math.atan2(who.look.y-who.y,who.look.x-who.x)),-1.1,1.1)}
  u.hy=(u.hy||0)+(hy-(u.hy||0))*Math.min(1,dt*4);
@@ -2565,6 +2773,17 @@ function crowdPose(B,u,who,dt,idle){
    legs(1.5,hi?-1.15:-1.5,hi?-.3:0);L(B.spine.rotation,0,0,.1);L(B.chest.rotation,0,0,0);
    if(u.pn==='sitphone'){phone();head(-.45)}else{L(B.uaL.rotation,0,0,.42);L(B.uaR.rotation,0,0,.42);Z(B.faL.rotation,.75);Z(B.faR.rotation,.75)}
    break}
+  case'lie':{   // on the back on a beach towel, legs toward the sea; some with their hands behind the head
+   B.root.position.y+=(1.05-B.root.position.y)*w;B.root.position.z*=1-w;L(B.root.rotation,0,0,1.5708);
+   legs(.02,-.05,.55);L(B.spine.rotation,0,0,0);L(B.chest.rotation,0,0,0);head(-.25);
+   if(who.id%2){L(B.uaL.rotation,-.55,0,2.75);L(B.uaR.rotation,.55,0,2.75);Z(B.faL.rotation,2.1);Z(B.faR.rotation,2.1)}
+   else{L(B.uaL.rotation,.18,0,.05);L(B.uaR.rotation,-.18,0,.05);Z(B.faL.rotation,.1);Z(B.faR.rotation,.1)}
+   break}
+  case'swim':{const q=t*2.6+who.id;   // breaststroke arms and a frog kick, chest leaning into the water
+   L(B.spine.rotation,0,0,-.35);head(.3);
+   L(B.uaL.rotation,-.45-.45*Math.sin(q),0,1.3+.3*Math.cos(q));L(B.uaR.rotation,.45+.45*Math.sin(q),0,1.3+.3*Math.cos(q));
+   Z(B.faL.rotation,.35+.4*Math.max(0,Math.cos(q)));Z(B.faR.rotation,.35+.4*Math.max(0,Math.cos(q)));
+   legs(.5+.35*Math.sin(q),-.9+.5*Math.sin(q),.6);break}
   case'text':phone();head(-.45);break;
   case'talk':L(B.uaR.rotation,-.05,0,.22+.08*Math.sin(t*1.3));Z(B.faR.rotation,.95+.55*Math.sin(t*3.1));Z(B.haR.rotation,.2);
    L(B.uaL.rotation,.05,0,.12);Z(B.faL.rotation,.45+.35*Math.max(0,Math.sin(t*2.3+1)));
@@ -3018,6 +3237,7 @@ function crowdGeo(a,skin){
  // torso: shirt or jacket above the waist (an open jacket shows the shirt in a V), trousers or skirt below
  const torsoCol=(x,y,z)=>{
   if(y<7.0)return tint(coat?coat:lower,x,y,z);
+  if(a.bare&&!(a.f&&y>8.55&&y<9.75))return tint(sk,x,y,z);          // a bare chest, or a swimsuit top
   if(a.belt&&y<7.25&&!coat)return a.belt;
   if(y>10.55&&!a.collar&&!a.tac)return tint(sk,x,y,z);
   const r=profAt(pr,y),front=x>r[3]+.15,open=.16+.3*sat((y-8)/2.4);
@@ -3085,7 +3305,7 @@ function crowdGeo(a,skin){
   {const g=ellip(.07,.25,.07,0,0,0,6,6);g.rotateZ(.55);g.rotateX(-s*.25);g.translate(.23,5.34,cz-s*.03);pb.add(g,hcol,V1('tb'+side),MAT.skin)}}
  // legs: trousers (or shorts, or bare legs under a skirt), shoes
  for(const [side,s] of [['L',-1],['R',1]]){const cz=s*HIPZ,th='th'+side,sh='sh'+side,ft='ft'+side,lk=F?.88:1;
-  const legCol=(x,y,z)=>{const bare=(a.sh&&y<4.7)||a.skirt;return tint(shade(bare?(a.skirt?a.pants:sk):a.pants,1-.1*sat((HIPZ-Math.abs(z))/.5)),x,y,z)};
+  const legCol=(x,y,z)=>{const bare=(a.sh&&y<(a.sh===2?6.6:4.7))||a.skirt;return tint(shade(bare?(a.skirt?a.pants:sk):a.pants,1-.1*sat((HIPZ-Math.abs(z))/.5)),x,y,z)};
   const mat=a.skirt||a.sh?MAT.skin:MAT.denim;
   pb.add(loftUV(dense([[3.5,.5*lk,.56*lk,0],[4.4,.57*lk,.66*lk,.03],[5.4,.66*lk,.82*lk,.05],[6.3,.74*lk,.9,0],[6.95,.76*lk,.92,-.02]],.35),12,0,cz,false,false),legCol,(x,y)=>y>6.3?VB(th,'root',(y-6.3)/.65*.6):y<3.95?VB(th,sh,(3.95-y)/.4*.5):V1(th),mat);
   pb.add(loftUV(dense([[.95,.4*lk,.46*lk,0],[1.3,.42*lk,.47*lk,0],[2.2,.45*lk,.52*lk,-.03],[3.0,.48*lk,.54*lk,-.02],[3.55,.5*lk,.56*lk,0]],.4),12,0,cz,false,false),legCol,(x,y)=>y>3.15?VB(sh,th,(y-3.15)/.4*.5):y<1.15?VB(sh,ft,(1.15-y)/.3*.4):V1(sh),mat);
@@ -3271,6 +3491,8 @@ function syncCars(dt,n){
   const mine=c===P.car,rollTo=mine?clamp(-(c.yr||0)*(c.v||0)*.0004,-.07,.07):0,pitchTo=mine?clamp((c.acc||0)*.00012,-.06,.035):0;
   u.roll=(u.roll||0)+(rollTo-(u.roll||0))*Math.min(1,dt*6);u.pitch=(u.pitch||0)+(pitchTo-(u.pitch||0))*Math.min(1,dt*5);
   m.rotation.x=u.roll;m.rotation.z=u.pitch;
+  if(c.wreck){m.position.y+=c.z||0;u.rx=(u.rx||0)+((c.rx||0)-(u.rx||0))*Math.min(1,dt*(c.z>0?30:5));u.rz=(u.rz||0)+((c.rz||0)-(u.rz||0))*Math.min(1,dt*(c.z>0?30:5));
+   m.rotation.x+=u.rx;m.rotation.z+=u.rz;m.position.y+=(1-Math.cos(u.rx))*4.6+(1-Math.cos(u.rz))*4}   // blown into the air; rolled over, it rests on its roof
   if(c.dents&&c.dents.length!==u.dentN)dentCar(u,c);
   if((c.gv||0)!==(u.gv||0))paintDamage(u,c);
   if(c.wreck&&!u.wrecked){u.wrecked=true;u.body.material=wreckMat;u.hl.visible=false;u.tl.visible=false;u.cone.visible=false}
@@ -3334,7 +3556,7 @@ function syncCarBits(){
  for(const[b,m]of bitMesh)if(!carBits.includes(b)){scene.remove(m);bitMesh.delete(b)}}
 function syncPeds(dt){
  const seen=new Set();
- for(const p of peds){seen.add(p.id);let m=pedMesh.get(p.id);if(!m){const l=p.gang?gangLook(p):pedLook(p.id);m=buildCrowd(l.a,l.sk,l.b,l.h);if(p.armed)addGun(m);scene.add(m);pedMesh.set(p.id,m)}
+ for(const p of peds){seen.add(p.id);let m=pedMesh.get(p.id);if(!m){const l=p.gang?gangLook(p):p.beach?beachLook(p.id):pedLook(p.id);m=buildCrowd(l.a,l.sk,l.b,l.h);if(p.armed)addGun(m);scene.add(m);pedMesh.set(p.id,m)}
   const dc=Math.hypot(p.x-camera.position.x,p.y-camera.position.z);m.visible=dc<PERF.pedFar;
   if(!m.visible){m.userData.lx=null;continue}
   m.rotation.y=-p.a;const u=m.userData;u.lodT=(u.lodT||0)+dt;
@@ -3358,12 +3580,15 @@ const rookLook=new THREE.Vector3();
 function animRook(dt){const u=plyr.userData;
  const at=here();let v=0;if(u.lx!==null&&dt>0)v=Math.hypot(at.x-u.lx,at.y-u.lz)/dt;u.lx=at.x;u.lz=at.y;if(v>160)v=0;   // ignore respawn and car-exit jumps
  u.vs=(u.vs||0)+(v-(u.vs||0))*Math.min(1,dt*8);
- const mode=P.hp<=0?'fall':P.hurtT>0?'flinch':u.vs>30?'run':u.vs>2?'walk':'idle';   // flinch: hit by a gang member (sim/gangs.js)
- plyr.position.set(at.x,groundY(at.x,at.y),at.y);plyr.rotation.y=-P.a;plyr.updateMatrixWorld();
+ const mode=P.hp<=0||P.downT>0?'fall':P.swim?(u.vs>2?'walk':'idle'):P.hurtT>0?'flinch':u.vs>30?'run':u.vs>2?'walk':'idle';   // flinch: hit by a gang member (sim/gangs.js)
+ plyr.position.set(at.x,P.swim&&!P.inside?waveH(at.x,at.y,S.time)-SWIM_SINK:groundY(at.x,at.y),at.y);   // swimming: afloat on the wavesplyr.rotation.y=-P.a;plyr.updateMatrixWorld();
  rookLook.set(aimX,groundY(aimX,aimZ)+10,aimZ);
  const held=(mouse.down||keys.j)&&!P.car,fists=GUNS[P.gun].melee;
  animPerson2(plyr,dt,mode,rookLook,u.vs,held&&!fists);
  if(held&&!fists&&P.kick>0){const B=u.B,k=P.kick*P.kick*Math.min(1,GUNS[P.gun].kick/4);B.uaR.rotation.z+=.35*k;B.faR.rotation.z+=.3*k;B.chest.rotation.z+=.08*k}
+ if(P.swim){const B=u.B,q=S.time*2.6;                     // swimming: breaststroke, leaning into the water
+  B.spine.rotation.z-=.35;B.uaL.rotation.set(-.45-.45*Math.sin(q),0,1.3+.3*Math.cos(q));B.uaR.rotation.set(.45+.45*Math.sin(q),0,1.3+.3*Math.cos(q));
+  B.faL.rotation.z=B.faR.rotation.z=.35+.4*Math.max(0,Math.cos(q));return}
  rookFight(u.B,u,dt,fists&&!P.car&&P.hp>0&&(held||P.fire>-1.2))}
 // Fighting with fists: a boxer's stance (knees bent, lead shoulder forward, hands up by the chin) while fighting and
 // for a moment after, and each punch of the combo (sim/weapons.js P.punchKind) with the whole body behind it:
@@ -3478,7 +3703,7 @@ function syncLabels(){let k=0;const list=peds.filter(p=>p.says&&p.state!=='dead'
  for(const p of list){if(k>=labs.length)break;tv.set(p.x,17,p.y).project(camera);if(tv.z>1||Math.abs(tv.x)>1.1||Math.abs(tv.y)>1.1)continue;const d=labs[k++];d.hidden=false;d.textContent=p.says;d.style.left=((tv.x*.5+.5)*VW)+'px';d.style.top=((-tv.y*.5+.5)*VH)+'px'}
  for(;k<labs.length;k++)labs[k].hidden=true}
 function syncAll(dt){
- const n=NIGHT(S.hour);syncCars(dt,n);syncCarBits();syncBodies(dt);syncPeds(dt);syncParts();syncBolts();syncBullets();syncDebris();syncFlash();syncShop();syncDecals();syncPools();syncRain(dt);syncMarker();syncRooms(dt);syncDoors();syncTrain(n);syncJobs();syncSpots();syncDetail();if(PERF.frame%2===0)syncLabels();
+ const n=NIGHT(S.hour);syncCars(dt,n);syncCarBits();syncBodies(dt);syncPeds(dt);syncParts();syncBolts();syncBullets();syncDebris();syncFlash();syncShop();syncDecals();syncPools();syncRain(dt);syncMarker();syncRooms(dt);syncDoors();syncTrain(n);syncJobs();syncSpots();syncDetail();syncBlasts();syncScorches();updateBeach();if(PERF.frame%2===0)syncLabels();
  {const at=here();selfL.position.set(at.x,16,at.y)}selfL.intensity=(P.car?0:n*.9)+(P.flash>0?2.6:P.gun==='stun'&&P.fire>.1?1.6:0);
  aimRing.visible=!P.car&&!S.paused;aimDot.visible=aimRing.visible&&aimH>=0&&!GUNS[P.gun].melee;if(aimDot.visible)aimDot.position.set(aimX,groundY(aimX,aimZ)+aimH,aimZ);aimRing.position.set(aimX,groundY(aimX,aimZ)+.4,aimZ);
  updateCity(dt,n)}
@@ -3510,7 +3735,9 @@ const ROOM_LOOK={
  gun:{wall:'#3b3430',trim:'#1d1a18',sign:['IRONSIDE ARMS','LICENSED DEALER','#ffb547','#120a08']},
  bodega:{wall:'#b8ad94',trim:'#2d6a4f',sign:['DELI · GROCERY','OPEN 24 HOURS','#ffe66b','#1d3b2a']},
  diner:{wall:'#c9bda6',trim:'#b5282f',sign:['BLUE PLATE $12','PIE · COFFEE · EGGS','#ff6b8a','#1a0e14']},
- lobby:{wall:'#5e4b3c',trim:'#2a2018',sign:['THE ALDEN','EST. 1928','#e8c77a','#1b1410']}};
+ lobby:{wall:'#5e4b3c',trim:'#2a2018',sign:['THE ALDEN','EST. 1928','#e8c77a','#1b1410']},
+ bank:{wall:'#d8d0bc',trim:'#3a3226',sign:['FIRST CITY BANK','SINCE 1899 · FDIC','#e8c77a','#14213d']},
+ bombs:{wall:'#4a4438',trim:'#1a1814',sign:['BOOM TOWN','FIREWORKS · DEMOLITION','#ff6a3a','#140a06']}};
 const roomGroups=ROOMS.map(buildRoom);
 function buildRoom(R){
  const L=ROOM_LOOK[R.kind],g=new THREE.Group(),r=rng(500+R.id),box=[],glowBox=[],w=R.w,d=R.d,H=ROOM_H;
@@ -3541,6 +3768,16 @@ function buildRoom(R){
   else if(k==='booth'){B(sx,2.5,sz,cx,1.25,cz,'#8c1f26');B(sx,6,2.5,cx,5,y0+1.25,'#a3262e');B(sx,6,2.5,cx,5,y1-1.25,'#a3262e');B(sx-4,.8,sz-7,cx,6,cz,'#e8e2d8');B(1.5,5.5,1.5,cx,2.8,cz,'#9aa0a8')}
   else if(k==='couch'){B(sx,3,sz,cx,1.5,cz,'#4d2f2a');B(2.5,7,sz,x0+1.25,4,cz,'#5a3832');B(sx,4.5,2.5,cx,3,y0+1.25,'#5a3832');B(sx,4.5,2.5,cx,3,y1-1.25,'#5a3832')}
   else if(k==='desk'){B(sx,h,sz,cx,h/2,cz,'#3a2a1e');B(sx+1,.8,sz+1,cx,h+.4,cz,'#6b4a2e');glowBox.push(colBox(3,.5,2,x0+5,h+1,cz,'#ffd48a'))}
+  else if(k==='teller'){B(sx,h,sz,cx,h/2,cz,'#5a3a24');B(sx+1,1,sz+1,cx,h+.5,cz,'#2a2a2c');                 // the teller counter, bulletproof glass above
+   glowBox.push(colBox(sx,12,.4,cx,h+7,y0+.5,'#9fc4d8'));for(let x=x0;x<=x1;x+=22)B(1,13,1,x,h+6.5,y0+.5,'#b49a5a')}
+  else if(k==='vault'){B(sx,h,sz,cx,h/2,cz,'#8a8a8e');                                                         // the vault: a round steel door
+   const door=new THREE.CylinderGeometry(11,11,2.5,28).rotateX(Math.PI/2);door.translate(cx,15,y1+1);box.push(ensureC(door,'#b8bcc2'));
+   const hub=new THREE.CylinderGeometry(3,3,3.2,16).rotateX(Math.PI/2);hub.translate(cx,15,y1+1.6);box.push(ensureC(hub,'#6a6e74'));
+   for(let i=0;i<3;i++){const sp=colBox(9,.8,.8,cx,15,y1+3.3,'#d8dce0',[0,0,i*Math.PI/3]);box.push(sp)}}
+  else if(k==='pillar'){B(sx,h,sz,cx,h/2,cz,'#e8e2d4');B(sx+2,2,sz+2,cx,1,cz,'#c8c0ac');B(sx+2,2,sz+2,cx,h-1,cz,'#c8c0ac')}
+  else if(k==='bench'){B(sx,1,sz,cx,h,cz,'#5a3a24');B(1,h,sz,x0+1,h/2,cz,'#2a2a2c');B(1,h,sz,x1-1,h/2,cz,'#2a2a2c')}
+  else if(k==='crates'){for(let x=x0+3;x<x1-2;x+=6)for(let z=y0+3;z<y1-2;z+=6)for(let lv=0;lv<(r()<.5?2:1);lv++){const col=r()<.5?'#7a5a34':'#5a4a2a';
+    B(5.4,5,5.4,x,2.5+lv*5.1,z,col);if(r()<.4)B(5.5,1,1.2,x,2.5+lv*5.1,z,'#c22a1a')}}                                   // crates, some marked red
   else if(k==='elevator'){for(const ex of [w*.3,w*.7]){B(18,24,1,ex,12,.6,'#9a9a9e');B(.4,24,1.2,ex,12,.7,'#444');B(20,2,1.4,ex,25,.5,'#b49a5a');glowBox.push(colBox(4,1.2,.4,ex,27.5,1.1,'#ffb547'))}}}
  // decoration by room
  if(R.kind==='diner'){for(let x=22;x<110;x+=11){B(.8,5,.8,x,2.5,32,'#bbb');B(4,.9,4,x,5.2,32,'#c22a34')}
@@ -3548,7 +3785,10 @@ function buildRoom(R){
  if(R.kind==='bodega'){B(10,3,6,60,8.5,25.5,'#e8e3d4');glowBox.push(colBox(3,2,.3,70,9,22,'#35e0c2'))}                  // register, lottery screen
  if(R.kind==='lobby'){for(let i=0;i<5;i++)for(let j=0;j<4;j++)B(3.2,2.6,.6,86-i*3.6,10+j*3,99.4,'#b49a5a');                        // mailboxes
   B(5,6,5,80,3,88,'#5a4030');for(let i=0;i<9;i++)B(1.2,6+r()*5,1.2,80+(r()-.5)*4,9,88+(r()-.5)*4,'#2f6b3a')}                  // a potted plant
- if(R.kind==='gun'){B(6,14,4,8,7,40,'#1d1a18');B(6,14,4,102,7,40,'#1d1a18')}                                                  // ammo cabinets
+ if(R.kind==='gun'){B(6,14,4,8,7,40,'#1d1a18');B(6,14,4,102,7,40,'#1d1a18')}
+ if(R.kind==='bank'){B(w-4,.2,30,w/2,.1,60,'#8a1f26');for(let x=30;x<w;x+=30)glowBox.push(colBox(10,.6,10,x,H-.4,40,'#fff8e0'))}   // a red carpet, chandeliers
+ if(R.kind==='bombs'){for(let i=0;i<8;i++){const x=20+i*7;B(1.6,3,1.6,x,8.5,27.5,i%2?'#d83a2a':'#e8c020');B(.3,1.4,.3,x,10.6,27.5,'#222')}   // fireworks on the counter
+  glowBox.push(colBox(4,2,.3,80,20,.4,'#ff3a1a'))}                                                                  // a red warning light                                                  // ammo cabinets
  g.add(new THREE.Mesh(merge(box),roomMat));const gm=new THREE.Mesh(merge(glowBox),roomGlowMat);g.add(gm);
  g.children.forEach(m=>{m.receiveShadow=true});
  // the sign on the back wall
@@ -3662,6 +3902,112 @@ function syncSpots(){
  sprayRing.visible=!!P.car;
  if(P.car){sprayRing.position.set(SPRAY.x,groundY(SPRAY.x,SPRAY.y)+.5,SPRAY.y);const k=sprayNear()?1.1:1+Math.sin(S.time*3)*.05;sprayRing.scale.set(k,1,k)}}
 
+/* ==== src/render/beach.js ==== */
+/* ======== the beach at Coney Island: sand, the sea with rolling waves and foam, towels and umbrellas ========
+   The sea's surface moves in the vertex shader with the same waves as the simulation (sim/beach.js WAVES, waveH),
+   so swimmers bob on the waves you see. The fragment shader adds fine ripples to the light, foam on the crests,
+   lines of breaking surf rolling in, and a band of swash where the water runs up the sand. */
+let seaMat=null,ringPool=[];
+const SEA_EAST=W*T+4000,SEA_WEST=-2500,SEA_SOUTH=SEA_Y+SEA_REACH+4000;
+
+function sandTex(){const c=cvs(256,256),g=c.getContext('2d'),r=rng(515);
+ g.fillStyle='#d8c39a';g.fillRect(0,0,256,256);
+ for(let i=0;i<14000;i++){const k=r();g.fillStyle=k<.45?'rgba(255,248,230,.28)':k<.85?'rgba(120,96,60,.22)':'rgba(70,60,50,.35)';g.fillRect(r()*256,r()*256,1,1)}
+ g.strokeStyle='rgba(150,120,80,.18)';g.lineWidth=2;          // wind ripples
+ for(let y=4;y<256;y+=9){g.beginPath();g.moveTo(0,y);for(let x=0;x<=256;x+=16)g.lineTo(x,y+Math.sin(x*.05+y)*2.5);g.stroke()}
+ for(let i=0;i<40;i++){g.fillStyle='rgba(110,90,60,.25)';g.beginPath();g.ellipse(r()*256,r()*256,1.5+r()*2,1+r()*1.5,r()*3,0,6.3);g.fill()}   // footprints
+ return texOf(c)}
+function plankTex(){const c=cvs(256,128),g=c.getContext('2d'),r=rng(616);
+ for(let y=0;y<128;y+=16){const v=110+r()*40|0;g.fillStyle=`rgb(${v},${v*.72|0},${v*.5|0})`;g.fillRect(0,y,256,15);
+  g.fillStyle='rgba(30,20,12,.8)';g.fillRect(0,y+15,256,1);
+  for(let i=0;i<30;i++){g.fillStyle='rgba(40,25,15,.18)';g.fillRect(r()*256,y+r()*14,20+r()*60,1)}
+  g.fillStyle='rgba(20,20,20,.6)';for(let x=8;x<256;x+=64){g.fillRect(x,y+3,2,2);g.fillRect(x,y+10,2,2)}}
+ return texOf(c)}
+
+// The sea's material: a standard (lit, reflective) material whose shader we extend.
+function makeSeaMat(){
+ const m=new THREE.MeshStandardMaterial({color:'#1d5368',roughness:.12,metalness:.25,transparent:true});
+ const U={uTime:{value:0},uW:{value:WAVES.map(([a,amp,len])=>new THREE.Vector4(Math.cos(a),Math.sin(a),amp,len))},
+  uSp:{value:WAVES.map(w=>w[3])},uSeaY:{value:SEA_Y},uLevel:{value:SEA_LEVEL},uX1:{value:BEACH_X1},uHT:{value:H*T}};
+ const head=`uniform float uTime,uSeaY,uLevel,uX1,uHT;uniform vec4 uW[4];uniform float uSp[4];varying vec2 vWp;varying float vH;
+float shoreDamp(float y){return clamp((y-uSeaY+12.)/110.,.25,1.);}\n`;
+ m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
+  sh.vertexShader=head+sh.vertexShader.replace('#include <begin_vertex>',`vec3 transformed=vec3(position);
+   float h=0.;for(int i=0;i<4;i++){float k=6.2831853/uW[i].w;h+=uW[i].z*sin(k*(dot(uW[i].xy,position.xz)-uSp[i]*uTime));}
+   h*=shoreDamp(position.z);transformed.y=uLevel+h;vWp=position.xz;vH=h;`);
+  sh.fragmentShader=head+sh.fragmentShader
+   .replace('#include <normal_fragment_begin>',`float faceDirection=gl_FrontFacing?1.:-1.;
+    // the slope of every wave at this pixel, plus two short ripples, gives the normal the light sees
+    vec2 dh=vec2(0.);float dm=shoreDamp(vWp.y);
+    for(int i=0;i<4;i++){float k=6.2831853/uW[i].w;dh+=uW[i].z*k*cos(k*(dot(uW[i].xy,vWp)-uSp[i]*uTime))*uW[i].xy*dm;}
+    dh+=.05*vec2(cos(vWp.x*.61+uTime*2.3),cos(vWp.y*.53-uTime*1.9))+.035*vec2(cos(dot(vWp,vec2(.9,.7))+uTime*3.1));
+    vec3 nW=normalize(vec3(-dh.x,1.,-dh.y));vec3 normal=normalize((viewMatrix*vec4(nW,0.)).xyz);vec3 geometryNormal=normal;`)
+   .replace('#include <color_fragment>',`#include <color_fragment>
+    if(vWp.x>uX1-3.&&vWp.y<uHT)discard;                 // the river's mouth is the river, not the sea
+    float s=vWp.y-uSeaY;                                // distance out from the waterline
+    vec3 shallow=vec3(.22,.55,.55),deep=vec3(.07,.24,.33);
+    diffuseColor.rgb=mix(shallow,deep,smoothstep(10.,260.,s))*(.85+.3*vH);
+    float n=sin(vWp.x*.13+uTime*.7)*sin(vWp.y*.17-uTime*.5);
+    float swash=1.-smoothstep(0.,10.+7.*sin(vWp.x*.031+uTime*1.25)+3.*n,s);                     // where the wave runs up the sand
+    float surf=smoothstep(.82,1.,sin(s*.07+uTime*1.15+sin(vWp.x*.013)*.8))*(1.-smoothstep(15.,140.,s))*(.6+.4*n);   // breaking lines
+    float crest=smoothstep(.62,.95,vH)*(.5+.5*n);
+    float foam=clamp(max(swash,max(surf,crest)),0.,1.);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.96,.97),foam*.9);
+    diffuseColor.a=mix(mix(.5,.93,smoothstep(0.,70.,s)),1.,foam*.8);`)
+   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.85,foam);')};
+ m.userData.U=U;return m}
+
+// A big flat grid in world coordinates (the shader moves it).
+function seaGrid(x0,x1,z0,z1,cell){const g=new THREE.PlaneGeometry(x1-x0,z1-z0,Math.max(1,Math.round((x1-x0)/cell)),Math.max(1,Math.round((z1-z0)/cell)));
+ g.rotateX(-Math.PI/2);g.translate((x0+x1)/2,0,(z0+z1)/2);const m=new THREE.Mesh(g,seaMat);m.frustumCulled=false;m.receiveShadow=true;scene.add(m);return m}
+
+function buildBeach(){
+ const r=rng(717),sx0=SEA_WEST,sx1=BEACH_X1,sz0=BEACH_Y0,sz1=SEA_Y+SEA_REACH+400;
+ // the sand, sloping down into the sea; wet and darker near the waterline
+ const sg=new THREE.PlaneGeometry(sx1-sx0,sz1-sz0,120,90).rotateX(-Math.PI/2).translate((sx0+sx1)/2,0,(sz0+sz1)/2);
+ const pos=sg.attributes.position,uv=sg.attributes.uv,col=new Float32Array(pos.count*3);
+ for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);
+  pos.setY(i,beachY(z)+(z<SEA_Y?Math.sin(x*.07)*Math.sin(z*.11)*.12:0));uv.setXY(i,x/90,z/90);
+  const wet=clamp(1-(SEA_Y-z)/26,0,1),k=1-.42*wet;col[i*3]=k;col[i*3+1]=k*.98;col[i*3+2]=k*.95}
+ sg.setAttribute('color',new THREE.BufferAttribute(col,3));sg.computeVertexNormals();
+ const sand=new THREE.Mesh(sg,new THREE.MeshStandardMaterial({map:sandTex(),vertexColors:true,roughness:1}));sand.receiveShadow=true;scene.add(sand);
+ // the sea: a fine grid along the shore where you swim, coarse ones out to the horizon
+ seaMat=makeSeaMat();
+ const n0=SEA_Y-40,n1=SEA_Y+SEA_REACH+100,cell=10;
+ seaGrid(-600,BEACH_X1+600,n0,n1,cell);
+ seaGrid(SEA_WEST-4000,-600,n0,n1,120);seaGrid(BEACH_X1+600,SEA_EAST,n0,n1,120);seaGrid(SEA_WEST-4000,SEA_EAST,n1,SEA_SOUTH,150);
+ // the boardwalk: planks over the sidewalk row, and a railing on the sand side with gaps for the steps
+ const bz=(BEACH_ROW*BS+2)*T;planeXZ(0,BEACH_X1,bz,bz+T,SH+.04,new THREE.MeshStandardMaterial({map:plankTex(),roughness:.85}),64);
+ const wood=[];for(let x=4;x<BEACH_X1;x+=12){const gap=(x%(BS*T))>180&&(x%(BS*T))<228;if(gap)continue;
+  wood.push(colBox(.7,3.6,.7,x,SH+1.8,BEACH_Y0-.6,'#6a4a30'));wood.push(colBox(12.2,.5,.6,x+6,SH+3.4,BEACH_Y0-.6,'#7a5636'))}
+ // towels and umbrellas where sim/beach.js lets people lie, and lifeguard towers along the water
+ const TOWEL=['#e0442e','#2a6fd0','#f2c230','#1d8a6a','#d8306a','#f0f0f0'];
+ for(const s of BEACH_SPOTS){const ca=Math.cos(s.a),sa=Math.sin(s.a),y=beachY(s.y);
+  const tw=colBox(11,.12,5.4,0,0,0,TOWEL[s.col]);tw.rotateY(-s.a);tw.translate(s.x+ca*.8,y+.07,s.y+sa*.8);wood.push(tw);
+  const st=colBox(11,.13,1,0,0,0,'#f4f4f0');st.rotateY(-s.a);st.translate(s.x+ca*.8-sa*1.6,y+.08,s.y+sa*.8+ca*1.6);wood.push(st);
+  if(!s.umbrella)continue;const ux=s.x-ca*3-sa*5.5,uz=s.y-sa*3+ca*5.5;
+  const pole=new THREE.CylinderGeometry(.18,.18,11,6);pole.translate(ux,y+5.5,uz);wood.push(ensureC(pole,'#e8e8e8'));
+  const can=new THREE.ConeGeometry(7,2.4,10,1,true);can.translate(ux,y+11.2,uz);wood.push(ensureC(can,TOWEL[(s.col+2)%TOWEL.length]));
+  const top=new THREE.SphereGeometry(.45,6,4);top.translate(ux,y+12.5,uz);wood.push(ensureC(top,'#f4f4f0'))}
+ for(let x=380;x<BEACH_X1;x+=900){const z=SEA_Y-34,y=beachY(z);
+  for(const [dx,dz] of [[-3,-3],[3,-3],[-3,3],[3,3]])wood.push(colBox(.6,10,.6,x+dx,y+5,z+dz,'#f0f0ee'));
+  wood.push(colBox(8,.6,8,x,y+10,z,'#d8d4cc'),colBox(6,4.5,5,x,y+12.6,z,'#d83a2a'),colBox(7,.5,6,x,y+15.1,z,'#f4f4f0'),
+   colBox(.4,4,.4,x,y+17.3,z,'#ccc'),colBox(2.4,1.4,.15,x+1.2,y+18.6,z,'#d83a2a'));
+  for(let k=0;k<5;k++)wood.push(colBox(5,.3,1,x,y+1+k*1.9,z-4.6-k*.8,'#e0ddd5'))}           // the ladder
+ const props=new THREE.Mesh(merge(wood),vcMat);props.castShadow=true;props.receiveShadow=true;scene.add(props);
+ // ripples around swimmers
+ const rg=new THREE.RingGeometry(2.4,3.4,20).rotateX(-Math.PI/2),rm=new THREE.MeshBasicMaterial({color:'#e8f4f8',transparent:true,opacity:.5,depthWrite:false});
+ for(let i=0;i<18;i++){const m=new THREE.Mesh(rg,rm);m.visible=false;scene.add(m);ringPool.push(m)}}
+
+// Each frame: the waves' clock, and a foam ring around everyone in the water.
+function updateBeach(){
+ if(!seaMat)return;seaMat.userData.U.uTime.value=S.time;
+ let i=0;const ring=(x,y,k)=>{if(i>=ringPool.length)return;const m=ringPool[i++];m.visible=true;
+  m.position.set(x,waveH(x,y,S.time)+.08,y);m.scale.setScalar(k*(1+.12*Math.sin(S.time*3+x)))};
+ if(P.wade&&!P.inside)ring(P.x,P.y,P.swim?1.3:1);
+ for(const p of peds)if(p.beach&&p.swim&&Math.abs(p.x-P.x)<500&&Math.abs(p.y-P.y)<500)ring(p.x,p.y,1.2);
+ for(;i<ringPool.length;i++)ringPool[i].visible=false}
+
 /* ==== src/render/bodies.js ==== */
 /* ======== bodies, bones and the ambulance crew (sim/bodies.js) ========
  A corpse keeps the mesh it died in (taken over from syncPeds/syncCops, so the pose it fell into stays). From
@@ -3706,9 +4052,10 @@ function syncBodies(dt){
    s.position.set(b.carry.x,groundY(b.carry.x,b.carry.y)+4.1,b.carry.y);s.rotation.y=-b.carry.a}
   // rotting: the colours fade toward grey-green and then a dark brown
   const k=clamp((b.age-DECAY_START)/(BONES_AT-DECAY_START),0,1);
-  if(k>0&&Math.abs(k-e.k)>.01){e.k=k;
+  const burned=!!b.ref.burned;                       // killed by a blast: charred black, never bloody
+  if((k>0||burned)&&Math.abs(k-e.k)>.01){e.k=k;
    if(!e.mats){e.mats=[];m.traverse(o=>{if(o.material&&!Array.isArray(o.material)){o.material=o.material.clone();e.mats.push(o.material)}})}
-   const c=k<.5?DECAY[0].clone().lerp(DECAY[1],k*2):DECAY[1].clone().lerp(DECAY[2],k*2-1);for(const mt of e.mats)mt.color.copy(c)}
+   const c=k<.5?DECAY[0].clone().lerp(DECAY[1],k*2):DECAY[1].clone().lerp(DECAY[2],k*2-1);if(burned)c.multiplyScalar(.16);for(const mt of e.mats)mt.color.copy(c)}
   if(b.age>=BONES_AT&&!b.carry){if(!e.bones){e.bones=new THREE.Mesh(bonesGeometry(),boneMat);e.bones.receiveShadow=true;scene.add(e.bones);
     const ha=b.hitA===undefined?b.a+Math.PI:b.hitA;e.bones.position.set(b.x,groundY(b.x,b.y),b.y);e.bones.rotation.y=-(ha+Math.PI)}
    m.visible=false;e.bones.visible=near}
@@ -3721,6 +4068,96 @@ function syncBodies(dt){
   if(!m){m=w.role==='cop'?buildCrowd(COPS[0],SKIN[4],1.02,1):buildCrowd(EMS_FIT,SKIN[(emsCalls.indexOf(E)*3+2)%SKIN.length],1,1);scene.add(m);crewMesh.set(w,m)}
   m.rotation.y=-w.a;animPerson(m,w.x,w.y,dt,'walk',false,w)}
  for(const[w,m]of crewMesh)if(!crewLive.has(w)){scene.remove(m);dropCrowd(m);crewMesh.delete(w)}}
+
+/* ==== src/render/explosions.js ==== */
+/* ======== explosions: fireball, flash, shock ring, smoke column, flying debris, burning wrecks, scorch marks ========
+ The simulation lists each blast (sim/cars.js blastAt: blasts[], {x, y, t, id}) and each burn mark (scorches[]).
+ Everything here is worked out from a blast's age and id alone (a seeded hash per piece), so nothing needs to be
+ remembered between frames and the same blast looks the same however the frames fall. */
+const EX_MAX=6,EX_FIRE=12,EX_SMOKE=18,EX_CHUNKS=16,EX_EMBERS=10;
+// A puff of fire: bright middle, ragged licks of flame; a puff of smoke: soft, lumpy grey.
+function puffTex(fire){const c=cvs(128,128),g=c.getContext('2d'),r=rng(fire?303:304);
+ for(let i=0;i<(fire?26:18);i++){const a=r()*6.28,d=r()*(fire?30:26),x=64+Math.cos(a)*d,y=64+Math.sin(a)*d,rad=14+r()*22;
+  const gr=g.createRadialGradient(x,y,0,x,y,rad);
+  if(fire){gr.addColorStop(0,'rgba(255,250,220,.9)');gr.addColorStop(.35,'rgba(255,190,80,.55)');gr.addColorStop(1,'rgba(255,80,10,0)')}
+  else{const k=150+r()*60|0;gr.addColorStop(0,`rgba(${k},${k},${k},.55)`);gr.addColorStop(1,`rgba(${k},${k},${k},0)`)}
+  g.fillStyle=gr;g.fillRect(0,0,128,128)}
+ return new THREE.CanvasTexture(c)}
+const fireTex=puffTex(true),smokeTex=puffTex(false);
+const fireSpr=[],smokeSpr=[],emberSpr=[];
+function exSprite(tex,add,list){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,color:'#ffffff'}));m.visible=false;scene.add(m);list.push(m);return m}
+for(let i=0;i<EX_MAX*EX_FIRE;i++)exSprite(fireTex,true,fireSpr);
+for(let i=0;i<EX_MAX*EX_SMOKE;i++)exSprite(smokeTex,false,smokeSpr);
+for(let i=0;i<EX_MAX*EX_EMBERS;i++)exSprite(glowTex,true,emberSpr);
+const exRings=[],exFlash=new THREE.PointLight('#ffb060',0,420,1.6);scene.add(exFlash);
+for(let i=0;i<EX_MAX;i++){const m=new THREE.Mesh(new THREE.RingGeometry(.82,1,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#fff0d0',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));m.visible=false;scene.add(m);exRings.push(m)}
+// torn metal: dark chunks, some still glowing
+const exChunks=new THREE.InstancedMesh(merge([colBox(2.2,.5,1.6,0,0,0,'#2a2a2c'),colBox(.6,1.4,1.2,.9,.6,0,'#3a2c22')]),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:.5}),EX_MAX*EX_CHUNKS);
+exChunks.frustumCulled=false;exChunks.castShadow=true;scene.add(exChunks);
+const exDummy=new THREE.Object3D(),exCol=new THREE.Color();
+const h01=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};   // a fixed random number per piece
+const easeOut=t=>1-(1-t)*(1-t);
+function syncBlasts(){
+ let nf=0,ns=0,ne=0,nc=0,flash=0;
+ blasts.forEach((b,bi)=>{const t=b.t,gy=groundY(b.x,b.y),id=b.id;
+  // the fireball: a cluster of fire puffs swelling to ~24 units in half a second, burning out by ~1.6 s
+  if(t<1.8)for(let i=0;i<EX_FIRE;i++){const m=fireSpr[nf++],a=h01(id,i)*6.28,e=h01(id,i+50),up=h01(id,i+90);
+   const grow=easeOut(Math.min(1,t/.5)),R=(8+e*16)*grow;
+   m.visible=true;m.position.set(b.x+Math.cos(a)*R*.7,gy+6+up*18*grow+t*9,b.y+Math.sin(a)*R*.7);
+   m.scale.setScalar((14+e*14)*(.5+grow)*(1+t*.3));
+   const life=clamp(1-(t-.25)/1.4,0,1);m.material.opacity=life;
+   exCol.setRGB(1,.55+.45*life,.2+.6*life*life);m.material.color.copy(exCol);m.material.rotation=a+t*(e-.5)}
+  flash=Math.max(flash,clamp(1-t/.45,0,1));
+  // the shock wave: a ring of light racing out over the ground
+  const ring=exRings[bi];ring.visible=t<.5;if(ring.visible){const k=easeOut(t/.5)*85;ring.position.set(b.x,gy+.6,b.y);ring.scale.set(k,1,k);ring.material.opacity=(1-t/.5)*.7}
+  // the smoke: dark puffs rising in a column, growing, drifting with the wind, the last ones gone at BLAST_LIFE
+  for(let i=0;i<EX_SMOKE;i++){const born=.1+h01(id,i+200)*4.5,age=t-born,m=smokeSpr[ns++];
+   if(age<0||age>8){m.visible=false;continue}
+   const e=h01(id,i+300),k=age/8;m.visible=true;
+   m.position.set(b.x+(e-.5)*14+age*4,gy+10+age*(9+e*7),b.y+(h01(id,i+400)-.5)*14+age*1.5);
+   m.scale.setScalar(24+age*13*(.6+e*.6));
+   const shade=.12+k*.28;m.material.color.setRGB(shade,shade,shade*1.05);m.material.opacity=clamp(Math.min(age*2.5,1)*(1-k*k),0,1);m.material.rotation=e*6+age*.2}
+  // embers: sparks thrown up and falling
+  for(let i=0;i<EX_EMBERS;i++){const m=emberSpr[ne++];if(t>2.4){m.visible=false;continue}
+   const a=h01(id,i+500)*6.28,v=40+h01(id,i+600)*70,vz=30+h01(id,i+700)*60,z=vz*t-60*t*t;
+   if(z<0){m.visible=false;continue}
+   m.visible=true;m.position.set(b.x+Math.cos(a)*v*t,gy+3+z,b.y+Math.sin(a)*v*t);m.scale.setScalar(2.4);m.material.color.set('#ffb050');m.material.opacity=1-t/2.4}
+  // debris: chunks flung out, tumbling, bouncing once and lying where they land
+  for(let i=0;i<EX_CHUNKS;i++){const a=h01(id,i+800)*6.28,v=30+h01(id,i+900)*90,vz=25+h01(id,i+1000)*55,land=2*vz/90;
+   const tt=Math.min(t,land),z=Math.max(0,vz*tt-45*tt*tt),slide=Math.min(t,land+.4),dd=v*(slide<land?slide:land+(slide-land)*.3);
+   exDummy.position.set(b.x+Math.cos(a)*dd,gy+.3+z,b.y+Math.sin(a)*dd);
+   const spin=Math.min(t,land)*(4+h01(id,i+1100)*8);exDummy.rotation.set(spin,a,spin*.6);exDummy.scale.setScalar(.7+h01(id,i+1200)*.9);
+   exDummy.updateMatrix();exChunks.setMatrixAt(nc++,exDummy.matrix)}});
+ // burning wrecks: flames licking up from the shell and smoke above it, in the sprites the blasts left free
+ for(const c of cars){if(!(c.fire>0)||nf>=fireSpr.length-6||ns>=smokeSpr.length-4)continue;
+  if(Math.abs(c.x-camera.position.x)+Math.abs(c.y-camera.position.z)>700)continue;
+  const gy=groundY(c.x,c.y)+(c.z||0),k=Math.min(1,c.fire/6);
+  for(let i=0;i<6;i++){const m=fireSpr[nf++],f=S.time*(3+i)+i*1.7,ca=Math.cos(c.a),sa=Math.sin(c.a),off=(i/5-.5)*16;
+   m.visible=true;m.position.set(c.x+ca*off+Math.sin(f)*1.5,gy+7+Math.abs(Math.sin(f*1.3))*5,c.y+sa*off+Math.cos(f)*1.5);
+   m.scale.setScalar((9+Math.sin(f*2.1)*3)*k);m.material.opacity=.85*k;m.material.color.setRGB(1,.6,.3);m.material.rotation=f}
+  for(let i=0;i<4;i++){const m=smokeSpr[ns++],age=(S.time*.5+i/4)%1;
+   m.visible=true;m.position.set(c.x+age*8,gy+14+age*45,c.y+age*3);m.scale.setScalar(14+age*26);m.material.color.setRGB(.15,.15,.16);m.material.opacity=.6*(1-age)*k}
+  flash=Math.max(flash,.12*k)}
+ for(let i=nf;i<fireSpr.length;i++)fireSpr[i].visible=false;
+ for(let i=ns;i<smokeSpr.length;i++)smokeSpr[i].visible=false;
+ for(let i=ne;i<emberSpr.length;i++)emberSpr[i].visible=false;
+ for(let i=blasts.length;i<EX_MAX;i++)exRings[i].visible=false;
+ exChunks.count=nc;exChunks.instanceMatrix.needsUpdate=true;
+ // one light for the flash (the newest blast, or the closest wreck fire)
+ const b=blasts[blasts.length-1];
+ if(b&&b.t<.45){exFlash.position.set(b.x,groundY(b.x,b.y)+20,b.y);exFlash.intensity=6*flash}
+ else{const w=cars.find(c=>c.fire>0&&Math.abs(c.x-camera.position.x)+Math.abs(c.y-camera.position.z)<600);
+  if(w){exFlash.position.set(w.x,groundY(w.x,w.y)+10,w.y);exFlash.intensity=(1.2+Math.sin(S.time*17)*.3+Math.sin(S.time*7)*.2)*Math.min(1,w.fire/6)}else exFlash.intensity=0}}
+// Scorch marks: black, sooty, a little ragged, fading after a few minutes.
+const scorchTex=(()=>{const c=cvs(128,128),g=c.getContext('2d'),r=rng(66);
+ for(let i=0;i<30;i++){const a=r()*6.28,d=r()*34,x=64+Math.cos(a)*d,y=64+Math.sin(a)*d,rad=10+r()*20,gr=g.createRadialGradient(x,y,0,x,y,rad);
+  gr.addColorStop(0,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128)}
+ for(let i=0;i<40;i++){const a=r()*6.28,d=30+r()*30;g.fillStyle='rgba(255,255,255,.6)';g.fillRect(64+Math.cos(a)*d,64+Math.sin(a)*d,2,2)}
+ return new THREE.CanvasTexture(c)})();
+const scorchMesh=[];
+for(let i=0;i<24;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#050403',alphaMap:scorchTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));m.visible=false;scene.add(m);scorchMesh.push(m)}
+function syncScorches(){for(let i=0;i<scorchMesh.length;i++){const m=scorchMesh[i],d=scorches[i];m.visible=!!d;if(!d)continue;
+ m.position.set(d.x,groundY(d.x,d.y)+.22,d.y);m.scale.set(d.r,1,d.r);m.rotation.y=d.rot;m.material.opacity=clamp(d.t/40,0,.92)}}
 
 /* ==== src/render/sky-post.js ==== */
 /* ======== the GTA look: sky with sun and clouds, sky reflections, glow, color grade ======== */
@@ -3827,6 +4264,7 @@ const blobCar=new THREE.PlaneGeometry(40,19).rotateX(-Math.PI/2),blobPed=new THR
 function buildSkyline(){const acc=new Acc(false,true),r=rng(808),WT=W*T,HT=H*T,cx=WT/2,cz=HT/2;
  for(let i=0;i<520;i++){const a=r()*Math.PI*2,d=WT*.6+r()*1500,x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;
   if(x>-150&&x<WT+150&&z>-150&&z<HT+150)continue;
+  if(z>HT-500)continue;                         // south of the city is the open sea (render/beach.js)
   const w=60+r()*150,dd=60+r()*150,h=110+r()*(r()<.15?850:380);acc.box(x-w/2,-12,z-dd/2,x+w/2,h,z+dd/2,r()<.5?'#6a6e76':'#7a7770')}
  const m=acc.mesh(new THREE.MeshLambertMaterial({vertexColors:true}));m.castShadow=false;m.receiveShadow=false}
 
@@ -3916,13 +4354,13 @@ function aimAtBody(){
 function updateCamera(dt){
  if(P.inside)return roomCamera(dt);
  if(camRoom){camRoom=null;camT.x=P.x;camT.z=P.y;camYaw=P.a}   // just walked out: face the street
- const car=P.car,tx=car?car.x:P.x,tz=car?car.y:P.y,h=(car?8:11)+groundY(tx,tz);
+ const car=P.car,tx=car?car.x:P.x,tz=car?car.y:P.y,h=(car?8:11)+(P.wade&&!car?Math.max(groundY(tx,tz),SEA_LEVEL-1):groundY(tx,tz));   // in the sea: from the surface, not the sea floor
  if(S.paused)camYaw+=dt*.12;
  if(keys.q)camYaw-=dt*1.8;if(keys.c)camYaw+=dt*1.8;
  if(car&&car.v>35&&!drag&&S.time-lastDrag>2)camYaw+=angDiff(camYaw,car.a)*Math.min(1,dt*2.2);
  const sp=car?clamp(car.v/260,0,1):0,k=Math.min(1,dt*9);camT.x+=(tx-camT.x)*k;camT.z+=(tz-camT.z)*k;
  const dist0=(car?58+sp*26:34)*camZoom;let d=dist0;
- for(let i=0;i<8;i++){const cx=camT.x-Math.cos(camYaw)*d*Math.cos(camPitch),cz=camT.z-Math.sin(camYaw)*d*Math.cos(camPitch);if(!solidAt(cx,cz)||d<22)break;d-=dist0*.12}
+ for(let i=0;i<8;i++){const cx=camT.x-Math.cos(camYaw)*d*Math.cos(camPitch),cz=camT.z-Math.sin(camYaw)*d*Math.cos(camPitch);if(!solidAt(cx,cz)||seaAt(cx,cz)||d<22)break;d-=dist0*.12}
  const sx=(Math.random()-.5)*S.shake*.35,sy=(Math.random()-.5)*S.shake*.35;
  camera.position.set(camT.x-Math.cos(camYaw)*d*Math.cos(camPitch)+sx,h+Math.sin(camPitch)*d+sy,camT.z-Math.sin(camYaw)*d*Math.cos(camPitch));
  camera.lookAt(camT.x+Math.cos(camYaw)*(car?14:6),h+(car?3:2.5),camT.z+Math.sin(camYaw)*(car?14:6));
@@ -3945,24 +4383,26 @@ function updatePlayer(dt){
  if(P.hurtT>0)P.hurtT-=dt;                 // the flinch after a hit (render/sync.js)
  if(P.hp<=0){gameOver('DEAD');return}
  updateGun(dt);S.hint='';
+ if(P.downT>0){P.downT-=dt;P.trig=false;for(const k in pressed)delete pressed[k];return}   // tackled: on the ground, nothing works
  if(P.inside)updateInside(dt);
  else if(P.car){const c=P.car;
   if(c.wreck){exitCar(true);return}
   playerDrive(c,dt);P.x=c.x;P.y=c.y;P.a=c.a;
   if(c.burn>0){c.burn-=dt;if(c.burn<=0)explode(c)}
  }else{
-  const sp=keys.Shift?48:16,fx=Math.cos(P.view),fz=Math.sin(P.view);let ix=0,iz=0;
+  const sp=footSpeed(keys.Shift),fx=Math.cos(P.view),fz=Math.sin(P.view);let ix=0,iz=0;
   if(keys.w||keys.ArrowUp){ix+=fx;iz+=fz}if(keys.s||keys.ArrowDown){ix-=fx;iz-=fz}
   if(keys.d||keys.ArrowRight){ix-=fz;iz+=fx}if(keys.a||keys.ArrowLeft){ix+=fz;iz-=fx}
   const l=Math.hypot(ix,iz)||1;ix=ix/l*sp;iz=iz/l*sp;
-  const nx=P.x+ix*dt;if(!hitsWorld(nx,P.y,5))P.x=nx;const ny=P.y+iz*dt;if(!hitsWorld(P.x,ny,5))P.y=ny;
+  const nx=P.x+ix*dt;if(!footBlocked(nx,P.y,5))P.x=nx;const ny=P.y+iz*dt;if(!footBlocked(P.x,ny,5))P.y=ny;   // the sea is open on foot (sim/beach.js)
   const aiming=mouse.down||keys.j;
   if(aiming)P.a=aimA;else if(ix||iz){const ta=Math.atan2(iz,ix);P.a+=angDiff(P.a,ta)*Math.min(1,dt*14)}
  }
- if((mouse.down||keys.j)&&!P.inside)shoot();else P.trig=false;     // no shooting indoors (pointing a gun is how you rob a till)
+ updateSwim();
+ if((mouse.down||keys.j)&&!P.inside&&!P.swim)shoot();else P.trig=false;     // no shooting indoors (pointing a gun is how you rob a till)
  const door=walkInDoor();if(door)enterRoom(door);                          // walk up to a door and you are inside
  else if(doorNear())S.hint=doorNear().name;
- if(pressed.e&&!P.inside){let best=null,bd=46;for(const c of cars){const d=dist(c,P);if(d<bd&&!c.wreck&&c.hp>0){bd=d;best=c}}
+ if(pressed.e&&!P.inside&&!P.swim){let best=null,bd=46;for(const c of cars){const d=dist(c,P);if(d<bd&&!c.wreck&&c.hp>0){bd=d;best=c}}
   if(P.car)exitCar();else if(best)enterCar(best)}
  if(pressed.h&&P.car&&P.car.taxi){P.duty=!P.duty;toast(P.duty?'TAXI DUTY · FARES WILL WAVE YOU DOWN':'OFF DUTY','#ffb62e');if(!P.duty&&S.job&&S.job.kind==='taxi'&&S.job.stage==='pickup')S.job=null}
  if(pressed.r)startReload();
@@ -3979,7 +4419,7 @@ function updatePlayer(dt){
 /* ======== one fixed 1/60 s simulation step: everything that moves, spawns, despawns ======== */
 function updateCars(dt){
  for(let i=cars.length-1;i>=0;i--){const c=cars[i];
-  if(c.wreck){c.wreckT-=dt;if(c.wreckT<=0&&c!==P.car)cars.splice(i,1);continue}
+  if(c.wreck){wreckTick(c,dt);c.wreckT-=dt;if(c.wreckT<=0&&c!==P.car)cars.splice(i,1);continue}
   if(c.burn>0&&c!==P.car){c.burn-=dt;if(c.burn<=0)explode(c)}
   if(c.crash>0&&c!==P.car){slideCar(c,dt);continue}                       // knocked loose by a crash: sliding
   if(c===P.car||c.kind==='parked'||c.kind==='mine'||c.kind==='racer')continue;   // racers: sim/jobs.js drives them
@@ -4001,16 +4441,19 @@ function stepOnce(dt){
  updatePlayer(dt);updateDoors(dt);
  if(S.over){S.overT-=dt;if(S.overT<=0)respawn(S.overKind);return}
  updateCars(dt);carCollisions(dt);for(let i=peds.length-1;i>=0;i--)updatePed(peds[i],dt);updateIndoors(dt);updateGuests(dt);updateCarBits(dt);updateBodies(dt);updateGangs(dt);
- updateBolts(dt);updateWantedLevel(dt);copTick(dt);updateEvents(dt);updateStory();updateJobs(dt);
+ updateBolts(dt);updateBombs(dt);updateWantedLevel(dt);copTick(dt);updateEvents(dt);updateStory();updateJobs(dt);
  let nAi=0;for(const c of cars)if(c.kind==='ai')nAi++;
  let nPk=0;for(const c of cars)if(c.street)nPk++;
  if(nAi<22&&Math.random()<dt*3)spawnCar('ai',220,700);
  if(nPk<18&&Math.random()<dt*4)spawnParked(300,850);
  if(peds.length<LIMITS.peds&&Math.random()<dt*6)spawnPed(200,600);
- for(let i=peds.length-1;i>=0;i--){const p=peds[i];if(p.state==='dead'?settleBody(p,dt,false):dist(p,P)>900)peds.splice(i,1)}   // the dead become corpses (sim/bodies.js)
+ beachSpawn(dt);                    // beachgoers while you are near Coney Island (sim/beach.js)
+ for(let i=peds.length-1;i>=0;i--){const p=peds[i];if(p.state==='dead'?settleBody(p,dt,false):dist(p,P)>900){if(p.act)dropAct(p);peds.splice(i,1)}}   // the dead become corpses (sim/bodies.js)
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;p.life-=dt}
  for(let i=parts.length-1;i>=0;i--)if(parts[i].life<=0)parts.splice(i,1);
  if(parts.length>LIMITS.parts)parts.splice(0,parts.length-LIMITS.parts);
+ for(let i=blasts.length-1;i>=0;i--){blasts[i].t+=dt;if(blasts[i].t>BLAST_LIFE)blasts.splice(i,1)}
+ for(let i=scorches.length-1;i>=0;i--){scorches[i].t-=dt;if(scorches[i].t<=0)scorches.splice(i,1)}
  for(let i=decals.length-1;i>=0;i--){const d=decals[i];d.t-=dt;if(d.grow&&d.r<d.grow)d.r+=(d.grow-d.r)*Math.min(1,dt*.3);if(d.t<=0)decals.splice(i,1)}   // grow: a pool still spreading
  S.shake=Math.max(0,S.shake-dt*30);
  S.heatDecay+=dt;if(S.heatDecay>8){S.heatDecay=0;for(const k in S.heat)S.heat[k]=Math.max(0,S.heat[k]-.15);markSave();flushSave()}
@@ -4047,6 +4490,7 @@ function hud(dt){
 function weaponHud(){const g=GUNS[P.gun],m=P.arms[P.gun],bar=$('hv').firstElementChild;let w,txt;
  if(!g.mag){w=1-Math.max(0,P.fire)/g.rate;txt=g.melee?'':'∞'}
  else if(P.reloadT>0){w=1-P.reloadT/g.reload;txt='RELOADING'}
+ else if(g.bomb){w=1;txt=m.mag+(m.mag===1?' BOMB':' BOMBS')}                                    // bombs: just how many you carry
  else{w=m.mag/g.mag;txt=m.mag+' / '+m.res}
  bar.style.width=clamp(w*100,0,100)+'%';bar.style.background=g.mag?'#ffb547':'';
  if($('wn').textContent!==g.name)$('wn').textContent=g.name;if($('ammo').textContent!==txt)$('ammo').textContent=txt}
@@ -4063,7 +4507,8 @@ function shopUI(){
  if(S.shop!==shopShown){shopShown=S.shop;$('shop').hidden=!S.shop;if(S.shop){renderShop();$('shoplist').querySelector('button:not(:disabled)')?.focus()}}}
 function renderShop(){
  const list=$('shoplist');list.textContent='';
- for(const id of GUN_IDS){if(!GUNS[id].price)continue;const g=GUNS[id],own=!!P.arms[id],cost=own?g.ammoPrice:g.price;
+ for(const id of GUN_IDS){if(!GUNS[id].price||GUNS[id].shop)continue;   // bombs are sold at the bomb shop
+  const g=GUNS[id],own=!!P.arms[id],cost=own?g.ammoPrice:g.price;
   const row=document.createElement('div');row.className='row';
   const rate=(1/g.rate).toFixed(g.rate<.2?0:1);
   row.innerHTML='<span class="k">'+g.key+'</span><div><b></b><small>'+gunStopping(g)+' · '+rate+' SHOTS/S · MAG '+g.mag+' · '+(g.auto?'AUTO':'SEMI')+(own?' · '+P.arms[id].res+' SPARE':'')+'</small></div>';
@@ -4078,7 +4523,7 @@ function closeShop(){S.shop=false;for(const k in pressed)delete pressed[k];mouse
 $('shopx').addEventListener('click',closeShop);
 addEventListener('keydown',e=>{if(!S.shop)return;const k=e.key.toLowerCase();
  if(k==='escape'||k==='b'){e.preventDefault();closeShop();return}
- const id=GUN_IDS.find(i=>GUNS[i].price&&GUNS[i].key===k);if(id){e.preventDefault();buyGun(id);renderShop()}});
+ const id=GUN_IDS.find(i=>GUNS[i].price&&!GUNS[i].shop&&GUNS[i].key===k);if(id){e.preventDefault();buyGun(id);renderShop()}});
 
 /* ==== src/ui/inventory.js ==== */
 /* ======== the inventory (Z) ========
@@ -4119,6 +4564,8 @@ function drawWeaponIcon(g,id,owned){
  if(id==='pistol'){R(55,10,62,10);R(58,20,16,18);R(74,20,10,4);g.beginPath();g.arc(80,24,5,0,Math.PI);g.stroke();return}
  if(id==='shotgun'){R(18,14,140,6);R(60,20,60,5);R(18,16,36,14);g.beginPath();g.moveTo(18,16);g.lineTo(4,30);g.lineTo(18,32);g.fill();R(80,25,10,4);return}
  if(id==='smg'){R(42,11,80,11);R(122,14,22,5);R(64,22,10,16);R(88,22,9,14);R(20,13,22,4);R(20,13,4,12);return}
+ if(id==='bomb'){R(56,12,60,18);g.fillStyle=owned?'#c22a1a':'#4a2a2a';R(62,15,14,12);R(80,15,14,12);R(98,15,14,12);g.fillStyle='#1a1d26';R(70,8,30,4);   // three sticks taped together
+  g.fillStyle=owned?'#6fe36f':'#3a4a3a';R(84,6,6,4);g.strokeStyle=owned?'#d8dce6':'#5a5f6c';g.beginPath();g.moveTo(87,6);g.quadraticCurveTo(100,-2,112,8);g.stroke();return}
  if(id==='rifle'){R(30,15,110,7);R(140,17,30,3);R(70,8,40,6);R(84,22,8,14);R(100,22,10,12);g.beginPath();g.moveTo(30,15);g.lineTo(6,20);g.lineTo(6,32);g.lineTo(30,24);g.fill();return}}
 $('invx').addEventListener('click',closeInventory);
 addEventListener('keydown',e=>{if(!S.inv)return;const k=e.key.toLowerCase();

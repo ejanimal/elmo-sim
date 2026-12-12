@@ -39,7 +39,7 @@ function checkWorld(g, where) {
   assert.ok(g.P.hp <= 100, `${where}: health over 100`);
   assert.ok(Number.isFinite(g.S.cash) && g.S.cash >= 0, `${where}: cash ${g.S.cash}`);
   assert.ok(g.S.wanted >= 0 && g.S.wanted <= 5, `${where}: wanted ${g.S.wanted}`);
-  if (!g.P.car && !g.P.inside) assert.ok(!g.hitsWorld(g.P.x, g.P.y, 4.5), `${where}: player inside a wall`);
+  if (!g.P.car && !g.P.inside) assert.ok(!g.footBlocked(g.P.x, g.P.y, 4.5), `${where}: player inside a wall`);   // the sea is open on foot
   for (const c of g.cars) {
     fin(c, 'car ' + c.id);
     assert.ok(Number.isFinite(c.a) && Number.isFinite(c.hp), `${where}: car ${c.id} angle/hp`);
@@ -48,7 +48,7 @@ function checkWorld(g, where) {
   for (const p of g.peds) {
     fin(p, 'person ' + p.id);
     assert.ok(Number.isFinite(p.hp), `${where}: person ${p.id} hp`);
-    assert.ok(!(p.state === 'walk' && g.solidAt(p.x, p.y) && !p.gang), `${where}: person ${p.id} walking inside a building`);
+    assert.ok(!(p.state === 'walk' && g.solidAt(p.x, p.y) && !g.seaAt(p.x, p.y) && !p.gang), `${where}: person ${p.id} walking inside a building`);
   }
   for (const b of g.corpses) fin(b, 'body ' + b.id);
   for (const b of g.carBits) { fin(b, 'car part'); assert.ok(Number.isFinite(b.z)); }

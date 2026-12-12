@@ -1,6 +1,8 @@
 /* ======== ground: worn asphalt, raised sidewalks with curbs, grass, road markings, river ======== */
 const SH=.9;                                  // sidewalks sit about 12 cm above the road
-function groundY(x,z){const t=tileAt(Math.floor(x/T),Math.floor(z/T));return(t===1||t===3)?SH:0}
+function groundY(x,z){const t=tileAt(Math.floor(x/T),Math.floor(z/T));if(t===1||t===3)return SH;
+ if(t===5||(z>=SEA_Y&&x>=SEA_WEST&&x<BEACH_X1&&(t===4||z>=H*T)))return beachY(z);   // the beach and the sea floor (render/beach.js)
+ return 0}
 function cvs(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 function texOf(c){const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t}
 function asphaltTex(){const c=cvs(512,512),g=c.getContext('2d'),r=rng(31);
@@ -29,7 +31,7 @@ function planeXZ(x0,x1,z0,z1,y,mat,uvs){const g=new THREE.PlaneGeometry(x1-x0,z1
 function buildGround(){
  groundMat=new THREE.MeshStandardMaterial({map:asphaltTex(),roughness:.92,metalness:0});
  const rx0=RIVER*BS*T,rx1=(RIVER+1)*BS*T,WT=W*T,HT=H*T;
- planeXZ(0,rx0,0,HT,0,groundMat,96);planeXZ(rx1,WT,0,HT,0,groundMat,96);
+ planeXZ(0,rx0,0,BEACH_Y0,0,groundMat,96);                 // west of the river down to the beach (render/beach.js draws the sand)planeXZ(rx1,WT,0,HT,0,groundMat,96);
  // the river, its stone embankments and the bridge decks
  G3water=new THREE.MeshStandardMaterial({color:'#24425a',roughness:.08,metalness:.35});
  planeXZ(rx0,rx1,-200,HT+200,-9,G3water,96);

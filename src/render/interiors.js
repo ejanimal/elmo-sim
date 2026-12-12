@@ -24,7 +24,9 @@ const ROOM_LOOK={
  gun:{wall:'#3b3430',trim:'#1d1a18',sign:['IRONSIDE ARMS','LICENSED DEALER','#ffb547','#120a08']},
  bodega:{wall:'#b8ad94',trim:'#2d6a4f',sign:['DELI · GROCERY','OPEN 24 HOURS','#ffe66b','#1d3b2a']},
  diner:{wall:'#c9bda6',trim:'#b5282f',sign:['BLUE PLATE $12','PIE · COFFEE · EGGS','#ff6b8a','#1a0e14']},
- lobby:{wall:'#5e4b3c',trim:'#2a2018',sign:['THE ALDEN','EST. 1928','#e8c77a','#1b1410']}};
+ lobby:{wall:'#5e4b3c',trim:'#2a2018',sign:['THE ALDEN','EST. 1928','#e8c77a','#1b1410']},
+ bank:{wall:'#d8d0bc',trim:'#3a3226',sign:['FIRST CITY BANK','SINCE 1899 · FDIC','#e8c77a','#14213d']},
+ bombs:{wall:'#4a4438',trim:'#1a1814',sign:['BOOM TOWN','FIREWORKS · DEMOLITION','#ff6a3a','#140a06']}};
 const roomGroups=ROOMS.map(buildRoom);
 function buildRoom(R){
  const L=ROOM_LOOK[R.kind],g=new THREE.Group(),r=rng(500+R.id),box=[],glowBox=[],w=R.w,d=R.d,H=ROOM_H;
@@ -55,6 +57,16 @@ function buildRoom(R){
   else if(k==='booth'){B(sx,2.5,sz,cx,1.25,cz,'#8c1f26');B(sx,6,2.5,cx,5,y0+1.25,'#a3262e');B(sx,6,2.5,cx,5,y1-1.25,'#a3262e');B(sx-4,.8,sz-7,cx,6,cz,'#e8e2d8');B(1.5,5.5,1.5,cx,2.8,cz,'#9aa0a8')}
   else if(k==='couch'){B(sx,3,sz,cx,1.5,cz,'#4d2f2a');B(2.5,7,sz,x0+1.25,4,cz,'#5a3832');B(sx,4.5,2.5,cx,3,y0+1.25,'#5a3832');B(sx,4.5,2.5,cx,3,y1-1.25,'#5a3832')}
   else if(k==='desk'){B(sx,h,sz,cx,h/2,cz,'#3a2a1e');B(sx+1,.8,sz+1,cx,h+.4,cz,'#6b4a2e');glowBox.push(colBox(3,.5,2,x0+5,h+1,cz,'#ffd48a'))}
+  else if(k==='teller'){B(sx,h,sz,cx,h/2,cz,'#5a3a24');B(sx+1,1,sz+1,cx,h+.5,cz,'#2a2a2c');                 // the teller counter, bulletproof glass above
+   glowBox.push(colBox(sx,12,.4,cx,h+7,y0+.5,'#9fc4d8'));for(let x=x0;x<=x1;x+=22)B(1,13,1,x,h+6.5,y0+.5,'#b49a5a')}
+  else if(k==='vault'){B(sx,h,sz,cx,h/2,cz,'#8a8a8e');                                                         // the vault: a round steel door
+   const door=new THREE.CylinderGeometry(11,11,2.5,28).rotateX(Math.PI/2);door.translate(cx,15,y1+1);box.push(ensureC(door,'#b8bcc2'));
+   const hub=new THREE.CylinderGeometry(3,3,3.2,16).rotateX(Math.PI/2);hub.translate(cx,15,y1+1.6);box.push(ensureC(hub,'#6a6e74'));
+   for(let i=0;i<3;i++){const sp=colBox(9,.8,.8,cx,15,y1+3.3,'#d8dce0',[0,0,i*Math.PI/3]);box.push(sp)}}
+  else if(k==='pillar'){B(sx,h,sz,cx,h/2,cz,'#e8e2d4');B(sx+2,2,sz+2,cx,1,cz,'#c8c0ac');B(sx+2,2,sz+2,cx,h-1,cz,'#c8c0ac')}
+  else if(k==='bench'){B(sx,1,sz,cx,h,cz,'#5a3a24');B(1,h,sz,x0+1,h/2,cz,'#2a2a2c');B(1,h,sz,x1-1,h/2,cz,'#2a2a2c')}
+  else if(k==='crates'){for(let x=x0+3;x<x1-2;x+=6)for(let z=y0+3;z<y1-2;z+=6)for(let lv=0;lv<(r()<.5?2:1);lv++){const col=r()<.5?'#7a5a34':'#5a4a2a';
+    B(5.4,5,5.4,x,2.5+lv*5.1,z,col);if(r()<.4)B(5.5,1,1.2,x,2.5+lv*5.1,z,'#c22a1a')}}                                   // crates, some marked red
   else if(k==='elevator'){for(const ex of [w*.3,w*.7]){B(18,24,1,ex,12,.6,'#9a9a9e');B(.4,24,1.2,ex,12,.7,'#444');B(20,2,1.4,ex,25,.5,'#b49a5a');glowBox.push(colBox(4,1.2,.4,ex,27.5,1.1,'#ffb547'))}}}
  // decoration by room
  if(R.kind==='diner'){for(let x=22;x<110;x+=11){B(.8,5,.8,x,2.5,32,'#bbb');B(4,.9,4,x,5.2,32,'#c22a34')}
@@ -62,7 +74,10 @@ function buildRoom(R){
  if(R.kind==='bodega'){B(10,3,6,60,8.5,25.5,'#e8e3d4');glowBox.push(colBox(3,2,.3,70,9,22,'#35e0c2'))}                  // register, lottery screen
  if(R.kind==='lobby'){for(let i=0;i<5;i++)for(let j=0;j<4;j++)B(3.2,2.6,.6,86-i*3.6,10+j*3,99.4,'#b49a5a');                        // mailboxes
   B(5,6,5,80,3,88,'#5a4030');for(let i=0;i<9;i++)B(1.2,6+r()*5,1.2,80+(r()-.5)*4,9,88+(r()-.5)*4,'#2f6b3a')}                  // a potted plant
- if(R.kind==='gun'){B(6,14,4,8,7,40,'#1d1a18');B(6,14,4,102,7,40,'#1d1a18')}                                                  // ammo cabinets
+ if(R.kind==='gun'){B(6,14,4,8,7,40,'#1d1a18');B(6,14,4,102,7,40,'#1d1a18')}
+ if(R.kind==='bank'){B(w-4,.2,30,w/2,.1,60,'#8a1f26');for(let x=30;x<w;x+=30)glowBox.push(colBox(10,.6,10,x,H-.4,40,'#fff8e0'))}   // a red carpet, chandeliers
+ if(R.kind==='bombs'){for(let i=0;i<8;i++){const x=20+i*7;B(1.6,3,1.6,x,8.5,27.5,i%2?'#d83a2a':'#e8c020');B(.3,1.4,.3,x,10.6,27.5,'#222')}   // fireworks on the counter
+  glowBox.push(colBox(4,2,.3,80,20,.4,'#ff3a1a'))}                                                                  // a red warning light                                                  // ammo cabinets
  g.add(new THREE.Mesh(merge(box),roomMat));const gm=new THREE.Mesh(merge(glowBox),roomGlowMat);g.add(gm);
  g.children.forEach(m=>{m.receiveShadow=true});
  // the sign on the back wall

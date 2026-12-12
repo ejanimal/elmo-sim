@@ -120,7 +120,7 @@ function tsBlock(ch,x0,z0,L){TSQ={x0,z0,L};building(ch,x0,z0,x0+L,z0+L,STORE+5*F
 const LM={};
 for(const [bi,bj,k] of LANDMARKS){const b=blocks[bj*BW+bi];if(b&&b.kind==='bld')LM[bj*BW+bi]=k}
 function buildCity(){makeMats();
- for(const b of blocks){if(b.kind==='water'||b.kind==='park'||b.kind==='plaza')continue;
+ for(const b of blocks){if(b.kind==='water'||b.kind==='park'||b.kind==='plaza'||b.kind==='beach')continue;
   const ch=chunkOf(b.bi,b.bj),x0=(b.bi*BS+3)*T,z0=(b.bj*BS+3)*T,L=(BS-4)*T,dist=districtOf(b);
   if(b.kind==='ts'){tsBlock(ch,x0,z0,L);continue}
   const lm=LM[b.bj*BW+b.bi];if(lm){landmark(ch,lm,x0,z0,L);continue}

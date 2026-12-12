@@ -49,22 +49,39 @@ function copTick(dt){
    if(dist(o,P)>900){copsOnFoot.splice(i,1);continue}   // left behind: gone once far away
    if(o.crawlT>1.8){const ta=Math.atan2(o.y-P.y,o.x-P.x);o.a+=angDiff(o.a,ta)*Math.min(1,dt*.6);o.hitA=o.a;pedMove(o,Math.cos(o.a)*3.2,Math.sin(o.a)*3.2,dt);drip(o,dt,2.2,true)}
    continue}
-  if(o.stun>0){o.stun-=dt;continue}
+  if(o.stun>0){o.stun-=dt;o.holding=false;o.pose=null;o.dive=0;continue}
   if(o.stagger>0){o.stagger-=dt;continue}
   if(w===0){const ax=o.x-P.x,ay=o.y-P.y,d=Math.hypot(ax,ay)||1;pedMove(o,ax/d*14,ay/d*14,dt);o.a=Math.atan2(ay,ax);o.walk+=dt*4;if(d>420)copsOnFoot.splice(i,1);continue}   // off duty: they walk away
   const t=copTarget(),dx=t.x-o.x,dy=t.y-o.y,d=Math.hypot(dx,dy)||1;o.a=Math.atan2(dy,dx);
   // officers run a little slower than you sprint, so on foot you can get away
+  if(o.dive>0){tackleStep(o,dt);continue}
+  if(o.holding){o.pose='kneel';o.a=Math.atan2(P.y-o.y,P.x-o.x);
+   if(P.downT<=0||P.car||P.inside){o.holding=false;o.pose=null}
+   else{S.bust+=dt;S.status='CUFFED';if(S.bust>TACKLE_CUFF)return gameOver('BUSTED')}            // cuffed on the ground: arrested
+   continue}
+  const onFoot=!P.car&&!P.inside&&!P.swim&&P.downT<=0;   // nobody dives at a swimmer
+  if(onFoot&&d<TACKLE_RANGE&&d>6&&!o.cool){o.dive=TACKLE_DIVE;o.da=o.a;pedSay(o,pick(['Get down!','Police! Don\'t move!','Stop right there!']));continue}   // a running dive at your legs
+  if(o.cool>0)o.cool=Math.max(0,o.cool-dt);
   if(d>18){const sp=d>200?30:38;const nx=o.x+dx/d*sp*dt,ny=o.y+dy/d*sp*dt;if(!hitsWorld(nx,o.y,4))o.x=nx;if(!hitsWorld(o.x,ny,4))o.y=ny;o.walk+=dt*8}
-  else if(!P.car&&!P.inside){S.bust+=dt;if(S.bust>2.6)return gameOver('BUSTED')}   // arrested after being held ~2.5 s
   if(w>=2&&d<300&&Math.random()<dt*.2&&P.car){hurtCar(P.car,5,false);burst(300,.08,'square',.08,.5)}
  }
- if(!P.car&&!copsOnFoot.some(o=>o.hp>0&&!o.crawl&&!(o.stun>0)&&dist(o,P)<18))S.bust=Math.max(0,S.bust-dt*2);
+ if(!copsOnFoot.some(o=>o.holding&&o.hp>0))S.bust=Math.max(0,S.bust-dt*2);
  // remove flagged cars
  for(let i=cars.length-1;i>=0;i--)if(cars[i].remove&&cars[i]!==P.car)cars.splice(i,1)
 }
+/* An officer on foot who gets close dives at you: a lunge that lasts TACKLE_DIVE. If it reaches you, you go down
+ (P.downT) and they kneel on you and cuff you: held TACKLE_CUFF seconds, that is BUSTED. Dodge the dive (it goes
+ where you were) and they need a moment to get up (o.cool). Being in a car or a room is safe from it. */
+const TACKLE_RANGE=26,TACKLE_DIVE=.45,TACKLE_CUFF=2.2,TACKLE_DOWN=3.2;
+function tackleStep(o,dt){o.dive-=dt;const sp=95,nx=o.x+Math.cos(o.da)*sp*dt,ny=o.y+Math.sin(o.da)*sp*dt;
+ if(!hitsWorld(nx,o.y,4))o.x=nx;if(!hitsWorld(o.x,ny,4))o.y=ny;o.a=o.da;o.walk+=dt*14;
+ if(!P.car&&!P.inside&&P.downT<=0&&Math.hypot(P.x-o.x,P.y-o.y)<9){
+  P.downT=TACKLE_DOWN;P.hurtT=.4;P.trig=false;o.dive=0;o.holding=true;S.bust=0;addShake(6);thump(.5);
+  toast('TACKLED!','#e0243b');say('Pidge: Ow. That\'s it, they\'ve got you.');return}
+ if(o.dive<=0){o.dive=0;o.cool=1.6}}                      // missed: picks themselves up
 // WASTED or BUSTED: the message shows (ui/hud.js) and after 2.6 s you start again at home (stepOnce counts down).
 function gameOver(kind){if(S.over)return;S.over=1;S.overKind=kind;S.overT=2.6}
-function respawn(kind){const h=findFree(2*BS+1,2*BS+3,[1]);P.x=h.x;P.y=h.y;P.inside=null;P.hp=100;P.car=null;S.wanted=0;S.unseen=0;S.bust=0;S.over=0;S.desc={veh:0,outfit:0};
+function respawn(kind){const h=findFree(2*BS+1,2*BS+3,[1]);P.x=h.x;P.y=h.y;P.inside=null;P.hp=100;P.car=null;P.downT=0;S.wanted=0;S.unseen=0;S.bust=0;S.over=0;S.desc={veh:0,outfit:0};
  S.cash=Math.max(0,S.cash-(kind==='DEAD'?100:50));markSave();copsOnFoot.length=0;S.status='';
  for(const c of cars)if(c.kind==='cop'){c.mode='patrol';c.tgt=null}
  say('Pidge: You paid the fee. Back to work.')}

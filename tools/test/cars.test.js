@@ -161,3 +161,35 @@ test('enter and exit: in at a standstill, out to the side; not while going fast'
   assert.ok(!g.hitsWorld(g.P.x, g.P.y, 6), 'standing somewhere free');
   assert.ok(Math.hypot(g.P.x - c.x, g.P.y - c.y) > 10, 'beside the car');
 });
+
+test('a car explosion leaves a scorch mark, not blood; the dead are burned; the wreck is thrown up and lands', () => {
+  const g = road(); clear(g);
+  const c = g.mkCar(g.P.x + 200, g.P.y, 0, 'ai'), near = g.mkPed(c.x + 20, c.y);
+  g.cars.push(c); g.peds.push(near);
+  const decals0 = g.decals.length, pools0 = g.pools.length;
+  g.explode(c);
+  assert.equal(g.decals.length, decals0, 'no blood decal'); assert.equal(g.pools.length, pools0, 'no blood pools');
+  assert.ok(g.scorches.length >= 1 && g.blasts.length >= 1);
+  assert.ok(near.burned && near.state === 'dead');
+  let top = 0; for (let i = 0; i < 120; i++) { g.step(1); top = Math.max(top, c.z || 0); }
+  assert.ok(top > 8, `thrown up ${top.toFixed(1)}`);
+  g.seconds(4);
+  assert.ok((c.z || 0) < 0.5, 'and lands');
+  assert.ok(Math.abs(c.rx) < 1e-6 || Math.abs(Math.abs(c.rx) - Math.PI) < 1e-6, 'on its wheels or its roof');
+});
+
+test('a sticky bomb sticks to a car, rides with it and goes off after the fuse, bringing the police', () => {
+  const g = road(); clear(g);
+  const c = g.mkCar(g.P.x + 20, g.P.y, 0, 'parked'); c.parked = true; g.cars.push(c);
+  g.P.a = 0; g.P.arms.bomb = { mag: 1, res: 0 }; g.P.gun = 'bomb';
+  g.plantBomb();
+  assert.equal(g.bombs.length, 1); assert.ok(g.bombs[0].car === c);
+  assert.equal(g.P.gun, 'fists', 'out of bombs');
+  c.x += 30; g.step(1);
+  assert.ok(Math.abs(g.bombs[0].x - c.x) < 10, 'the bomb rides along');
+  g.seconds(3);
+  assert.ok(!c.wreck, 'not yet');
+  g.seconds(1.2);
+  assert.ok(c.wreck, 'boom'); assert.equal(g.bombs.length, 0);
+  assert.ok(g.S.wanted >= 1);
+});

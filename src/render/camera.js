@@ -28,13 +28,13 @@ function aimAtBody(){
 function updateCamera(dt){
  if(P.inside)return roomCamera(dt);
  if(camRoom){camRoom=null;camT.x=P.x;camT.z=P.y;camYaw=P.a}   // just walked out: face the street
- const car=P.car,tx=car?car.x:P.x,tz=car?car.y:P.y,h=(car?8:11)+groundY(tx,tz);
+ const car=P.car,tx=car?car.x:P.x,tz=car?car.y:P.y,h=(car?8:11)+(P.wade&&!car?Math.max(groundY(tx,tz),SEA_LEVEL-1):groundY(tx,tz));   // in the sea: from the surface, not the sea floor
  if(S.paused)camYaw+=dt*.12;
  if(keys.q)camYaw-=dt*1.8;if(keys.c)camYaw+=dt*1.8;
  if(car&&car.v>35&&!drag&&S.time-lastDrag>2)camYaw+=angDiff(camYaw,car.a)*Math.min(1,dt*2.2);
  const sp=car?clamp(car.v/260,0,1):0,k=Math.min(1,dt*9);camT.x+=(tx-camT.x)*k;camT.z+=(tz-camT.z)*k;
  const dist0=(car?58+sp*26:34)*camZoom;let d=dist0;
- for(let i=0;i<8;i++){const cx=camT.x-Math.cos(camYaw)*d*Math.cos(camPitch),cz=camT.z-Math.sin(camYaw)*d*Math.cos(camPitch);if(!solidAt(cx,cz)||d<22)break;d-=dist0*.12}
+ for(let i=0;i<8;i++){const cx=camT.x-Math.cos(camYaw)*d*Math.cos(camPitch),cz=camT.z-Math.sin(camYaw)*d*Math.cos(camPitch);if(!solidAt(cx,cz)||seaAt(cx,cz)||d<22)break;d-=dist0*.12}
  const sx=(Math.random()-.5)*S.shake*.35,sy=(Math.random()-.5)*S.shake*.35;
  camera.position.set(camT.x-Math.cos(camYaw)*d*Math.cos(camPitch)+sx,h+Math.sin(camPitch)*d+sy,camT.z-Math.sin(camYaw)*d*Math.cos(camPitch));
  camera.lookAt(camT.x+Math.cos(camYaw)*(car?14:6),h+(car?3:2.5),camT.z+Math.sin(camYaw)*(car?14:6));

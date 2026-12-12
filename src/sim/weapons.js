@@ -15,7 +15,10 @@ const GUNS={
  pistol: {key:'3',name:'9MM PISTOL',   price:150,ammoPrice:20,power:1, rate:.16,auto:false,mag:12,reload:1.3,speed:2700,spread:.012,bloom:.035,bloomMax:.12,pellets:1,range:300,force:.7, kick:2.5,loud:320},
  shotgun:{key:'4',name:'PUMP SHOTGUN', price:400,ammoPrice:30,power:.34,rate:.85,auto:false,mag:6, reload:2.6,speed:2900,spread:.085,bloom:.04,bloomMax:.1, pellets:9,range:90, force:.32,kick:6,  loud:420},
  smg:    {key:'5',name:'SMG',          price:550,ammoPrice:40,power:1, rate:.075,auto:true,mag:30,reload:1.9,speed:2850,spread:.03, bloom:.018,bloomMax:.16,pellets:1,range:240,force:.5, kick:1.6,loud:340},
- rifle:  {key:'6',name:'ASSAULT RIFLE',price:900,ammoPrice:60,power:1, rate:.11,auto:true,mag:30,reload:2.3,speed:6000,spread:.006,bloom:.014,bloomMax:.08,pellets:1,range:700,force:1.25,kick:3.2,loud:520}};
+ rifle:  {key:'6',name:'ASSAULT RIFLE',price:900,ammoPrice:60,power:1, rate:.11,auto:true,mag:30,reload:2.3,speed:6000,spread:.006,bloom:.014,bloomMax:.08,pellets:1,range:700,force:1.25,kick:3.2,loud:520},
+ // a sticky bomb from the bomb shop (shop:'bombs'): fire sticks it to the car in front of you or drops it at your feet;
+ // it goes off after BOMB_FUSE. mag: how many you carry (no magazine, no reload)
+ bomb:   {key:'7',name:'STICKY BOMB',  price:300,ammoPrice:250,shop:'bombs',bomb:true,rate:.7,auto:false,mag:2,reload:0,bloom:0,bloomMax:0,force:0,kick:0,loud:0}};
 // Where a bullet lands on a body, and how many full hits there it takes to kill. A leg hit also drops them:
 // they can't stand, so they fall and crawl away.
 const ZONES={head:{hits:1,blood:1.5},chest:{hits:3,blood:1},arm:{hits:4,blood:.7},leg:{hits:5,blood:.8,cripple:true}};
@@ -29,6 +32,8 @@ const SHOP=(()=>{const t0=findFree(2*BS+5,2*BS+1,[1]);return storefront(Math.flo
 function nearShop(){return P.inside?P.inside.kind==='gun':!P.car&&Math.hypot(P.x-SHOP.x,P.y-SHOP.y)<34}
 function buyGun(id){const g=GUNS[id];if(!g||!g.price)return;
  const have=P.arms[id];
+ if(g.bomb){const cost=have?g.ammoPrice:g.price;if(S.cash<cost){toast('NOT ENOUGH CASH','#e0243b');burst(140,.15,'square',.08,.5);return}   // bombs: two at a time
+  S.cash-=cost;if(have)have.mag+=g.mag;else{P.arms[id]={mag:g.mag,res:0};P.gun=id}toast('+'+g.mag+' STICKY BOMBS','#ff6a3a');burst(1200,.06,'square',.06,.8);markSave();return}
  if(!have){if(S.cash<g.price){toast('NOT ENOUGH CASH','#e0243b');burst(140,.15,'square',.08,.5);return}
   S.cash-=g.price;P.arms[id]={mag:g.mag,res:g.mag*2};P.gun=id;P.reloadT=0;toast(g.name+' BOUGHT','#ffb62e')}
  else{if(S.cash<g.ammoPrice){toast('NOT ENOUGH CASH','#e0243b');burst(140,.15,'square',.08,.5);return}
@@ -48,6 +53,7 @@ function shoot(held){
  if(!g.auto&&P.trig)return;                      // semi-automatic: one shot per pull of the trigger
  P.trig=true;
  if(g.melee){if(!P.car)punch(g);return}
+ if(g.bomb){plantBomb();return}
  const o=P.car||P,a=P.car?P.car.a:aimA;
  if(!P.car)P.a=a;
  S.desc.outfit=P.outfit;
@@ -195,3 +201,23 @@ function updateDebris(dt){
  // pools under bodies spread for a while (blood keeps coming), and slowly darken as they dry (the renderer reads age)
  for(let i=pools.length-1;i>=0;i--){const q=pools[i];q.age+=dt;if(q.r<q.grow)q.r+=(q.grow-q.r)*Math.min(1,dt*.25);if(q.age>120)pools.splice(i,1)}
  if(pools.length>24)pools.splice(0,pools.length-24)}
+
+/* ----- sticky bombs: stuck to a car (it rides along) or lying on the ground; a fast beep, then a blast ----- */
+const bombs=[],BOMB_FUSE=4;
+function plantBomb(){const m=P.arms.bomb;if(!m||m.mag<=0)return;
+ m.mag--;P.fire=GUNS.bomb.rate;markSave();burst(1500,.05,'square',.06,1.2);
+ const o=P.car||P,a=P.car?P.car.a+Math.PI:P.a;          // from a car: dropped behind it
+ let best=null,bd=30;if(!P.car)for(const c of cars){if(c.wreck)continue;const d=dist(c,P),fa=Math.abs(angDiff(P.a,Math.atan2(c.y-P.y,c.x-P.x)));if(d<bd&&fa<1.1){bd=d;best=c}}
+ if(best){const ca=Math.cos(best.a),sa=Math.sin(best.a),dx=P.x-best.x,dy=P.y-best.y;
+  bombs.push({car:best,f:clamp(dx*ca+dy*sa,-7,7),s:clamp(-dx*sa+dy*ca,-4,4),x:best.x,y:best.y,fuse:BOMB_FUSE});toast('BOMB STUCK ON','#ff6a3a')}
+ else bombs.push({car:null,x:o.x+Math.cos(a)*(P.car?16:8),y:o.y+Math.sin(a)*(P.car?16:8),fuse:BOMB_FUSE});
+ if(m.mag===0&&P.gun==='bomb')P.gun='fists'}
+function updateBombs(dt){
+ for(let i=bombs.length-1;i>=0;i--){const b=bombs[i];
+  if(b.car){const c=b.car,ca=Math.cos(c.a),sa=Math.sin(c.a);b.x=c.x+ca*b.f-sa*b.s;b.y=c.y+sa*b.f+ca*b.s}
+  const before=b.fuse;b.fuse-=dt;
+  const beat=b.fuse>1.5?.5:.15;if(Math.floor(before/beat)!==Math.floor(b.fuse/beat)&&dist(b,here())<500)burst(1700,.03,'square',.05,1);   // the beeping speeds up
+  if(b.fuse>0)continue;
+  bombs.splice(i,1);
+  if(b.car&&!b.car.wreck)explode(b.car);else blastAt(b.x,b.y,null);
+  crime(3,b.x,b.y);addWanted(1,'EXPLOSION')}}

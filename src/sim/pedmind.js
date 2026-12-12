@@ -31,7 +31,7 @@ const LOOK_LINES=['Did you see that?!','Is he okay?','Oh my god...','Somebody ca
 // Every block's sidewalk is a ring with four corners. People walk along a ring, and cross the street from a corner
 // to the facing corner of the next block, where the crosswalks are. Water blocks (the river) are not walked.
 function blockRing(bi,bj){
- if(bi<0||bj<0||bi>=BW||bj>=BW)return null;const b=blocks[bj*BW+bi];if(!b||b.kind==='water')return null;
+ if(bi<0||bj<0||bi>=BW||bj>=BW)return null;const b=blocks[bj*BW+bi];if(!b||b.kind==='water'||b.kind==='beach')return null;
  const x0=(bi*BS+2)*T+T/2,x1=(bi*BS+BS-1)*T+T/2,y0=(bj*BS+2)*T+T/2,y1=(bj*BS+BS-1)*T+T/2;
  return{bi,bj,x0,x1,y0,y1,open:b.kind==='park'||b.kind==='plaza'}}
 function ringCorner(r,c){return{x:c===0||c===3?r.x0:r.x1,y:c<2?r.y0:r.y1}}
@@ -152,7 +152,8 @@ function pedThink(p,dt,near){
  noticeTrouble(p,dt);
  // a friend walks with the other one of the pair (the one with the lower id leads)
  const f=p.friend&&pedById(p.friend);if(p.friend&&!f&&!indoors.some(e=>e.p.id===p.friend))p.friend=null;
- if(f&&f.id<p.id&&f.state==='walk'&&dist(p,f)<260&&(!p.act||p.act.k==='stroll'||p.act.k==='follow'))followFriend(p,f,dt);
+ if(p.beach)beachThink(p,dt);              // the beach has its own things to do (sim/beach.js)
+ else if(f&&f.id<p.id&&f.state==='walk'&&dist(p,f)<260&&(!p.act||p.act.k==='stroll'||p.act.k==='follow'))followFriend(p,f,dt);
  else{if(!p.act)chooseAct(p);doAct(p,dt)}
  // a glance at you when you walk past
  if(!p.look&&near<40&&!P.car)p.look={x:P.x,y:P.y};
@@ -240,7 +241,9 @@ const ROOM_SEATS={
  bodega:[{x:25,y:52,a:-Math.PI/2,pose:'browse',via:[{x:50,y:52}]},{x:22,y:73,a:-Math.PI/2,pose:'browse',via:[{x:50,y:73}]},
   {x:87,y:48,a:0,pose:'browse',via:[{x:60,y:48}]},{x:87,y:66,a:0,pose:'text',via:[{x:60,y:66}]}],
  gun:[{x:32,y:40,a:-Math.PI/2,pose:'browse',via:[]},{x:84,y:41,a:-Math.PI/2,pose:'browse',via:[]}],
- lobby:[{x:30,y:12,a:-Math.PI/2,pose:'text',via:[]}]};
+ lobby:[{x:30,y:12,a:-Math.PI/2,pose:'text',via:[]}],
+ bank:[{x:40,y:46,a:-Math.PI/2,pose:'browse',via:[]},{x:110,y:46,a:-Math.PI/2,pose:'text',via:[]},{x:55,y:87,a:-Math.PI/2,pose:'sit',h:4.6,via:[{x:55,y:78}]}],
+ bombs:[{x:72,y:50,a:0,pose:'browse',via:[]}]};
 function roomSeats(R){return ROOM_SEATS[R.kind]}
 function seatGuest(R,p,already){
  const seats=roomSeats(R),taken=R.guests.map(g=>g.gs),free=seats.map((s,i)=>i).filter(i=>!taken.includes(i));

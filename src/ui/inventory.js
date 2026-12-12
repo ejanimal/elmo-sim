@@ -36,6 +36,8 @@ function drawWeaponIcon(g,id,owned){
  if(id==='pistol'){R(55,10,62,10);R(58,20,16,18);R(74,20,10,4);g.beginPath();g.arc(80,24,5,0,Math.PI);g.stroke();return}
  if(id==='shotgun'){R(18,14,140,6);R(60,20,60,5);R(18,16,36,14);g.beginPath();g.moveTo(18,16);g.lineTo(4,30);g.lineTo(18,32);g.fill();R(80,25,10,4);return}
  if(id==='smg'){R(42,11,80,11);R(122,14,22,5);R(64,22,10,16);R(88,22,9,14);R(20,13,22,4);R(20,13,4,12);return}
+ if(id==='bomb'){R(56,12,60,18);g.fillStyle=owned?'#c22a1a':'#4a2a2a';R(62,15,14,12);R(80,15,14,12);R(98,15,14,12);g.fillStyle='#1a1d26';R(70,8,30,4);   // three sticks taped together
+  g.fillStyle=owned?'#6fe36f':'#3a4a3a';R(84,6,6,4);g.strokeStyle=owned?'#d8dce6':'#5a5f6c';g.beginPath();g.moveTo(87,6);g.quadraticCurveTo(100,-2,112,8);g.stroke();return}
  if(id==='rifle'){R(30,15,110,7);R(140,17,30,3);R(70,8,40,6);R(84,22,8,14);R(100,22,10,12);g.beginPath();g.moveTo(30,15);g.lineTo(6,20);g.lineTo(6,32);g.lineTo(30,24);g.fill();return}}
 $('invx').addEventListener('click',closeInventory);
 addEventListener('keydown',e=>{if(!S.inv)return;const k=e.key.toLowerCase();

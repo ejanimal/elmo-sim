@@ -33,7 +33,8 @@ function animPerson(g,x,z,dt,state,aim,who){
  if(state==='crawl'){if(u.blob)u.blob.visible=false;if(u.gun)u.gun.visible=false;rdCrawl(g,dt,who);return}
  const down=state==='down'||state==='dead';
  if(down||(u.rd&&state!=='dying')){if(u.blob)u.blob.visible=false;if(u.gun)u.gun.visible=false;rdBody(g,dt,down,who);if(u.blob&&!u.rd)u.blob.visible=true;return}
- if(u.blob)u.blob.visible=true;g.rotation.x=0;g.rotation.z=0;g.position.y=groundY(x,z);
+ const swim=!!(who&&who.swim);if(u.blob)u.blob.visible=!swim;g.rotation.x=0;g.rotation.z=0;
+ g.position.y=swim?waveH(x,z,S.time)-SWIM_SINK:groundY(x,z);   // a swimmer floats with the waves (sim/beach.js)
  const L=legPose(p,a,r),R2=legPose(p+Math.PI,a,r);
  B.thL.rotation.set(0,0,L[0]);B.shL.rotation.z=L[1];B.ftL.rotation.z=L[2];
  B.thR.rotation.set(0,0,R2[0]);B.shR.rotation.z=R2[1];B.ftR.rotation.z=R2[2];
@@ -62,8 +63,8 @@ function animPerson(g,x,z,dt,state,aim,who){
 // with their arms crossed, look at a shop window, film something, kneel by someone hurt, hands up, wave down a
 // taxi. The pose blends in as they slow down and out as they set off. who.look turns the head toward a point.
 function crowdPose(B,u,who,dt,idle){
- const want=who.pose||null;if(want)u.pn=want;
- u.pw=(u.pw||0)+((want?idle:0)-(u.pw||0))*Math.min(1,dt*5);
+ const want=who.swim?'swim':who.pose||null;if(want)u.pn=want;
+ u.pw=(u.pw||0)+((want?(want==='swim'?1:idle):0)-(u.pw||0))*Math.min(1,dt*5);   // swimming: the whole time, moving or not
  // the head turns toward what they are looking at (as far as a neck turns)
  let hy=0;if(who.look){hy=clamp(angDiff(who.a,Math.atan2(who.look.y-who.y,who.look.x-who.x)),-1.1,1.1)}
  u.hy=(u.hy||0)+(hy-(u.hy||0))*Math.min(1,dt*4);
@@ -79,6 +80,17 @@ function crowdPose(B,u,who,dt,idle){
    legs(1.5,hi?-1.15:-1.5,hi?-.3:0);L(B.spine.rotation,0,0,.1);L(B.chest.rotation,0,0,0);
    if(u.pn==='sitphone'){phone();head(-.45)}else{L(B.uaL.rotation,0,0,.42);L(B.uaR.rotation,0,0,.42);Z(B.faL.rotation,.75);Z(B.faR.rotation,.75)}
    break}
+  case'lie':{   // on the back on a beach towel, legs toward the sea; some with their hands behind the head
+   B.root.position.y+=(1.05-B.root.position.y)*w;B.root.position.z*=1-w;L(B.root.rotation,0,0,1.5708);
+   legs(.02,-.05,.55);L(B.spine.rotation,0,0,0);L(B.chest.rotation,0,0,0);head(-.25);
+   if(who.id%2){L(B.uaL.rotation,-.55,0,2.75);L(B.uaR.rotation,.55,0,2.75);Z(B.faL.rotation,2.1);Z(B.faR.rotation,2.1)}
+   else{L(B.uaL.rotation,.18,0,.05);L(B.uaR.rotation,-.18,0,.05);Z(B.faL.rotation,.1);Z(B.faR.rotation,.1)}
+   break}
+  case'swim':{const q=t*2.6+who.id;   // breaststroke arms and a frog kick, chest leaning into the water
+   L(B.spine.rotation,0,0,-.35);head(.3);
+   L(B.uaL.rotation,-.45-.45*Math.sin(q),0,1.3+.3*Math.cos(q));L(B.uaR.rotation,.45+.45*Math.sin(q),0,1.3+.3*Math.cos(q));
+   Z(B.faL.rotation,.35+.4*Math.max(0,Math.cos(q)));Z(B.faR.rotation,.35+.4*Math.max(0,Math.cos(q)));
+   legs(.5+.35*Math.sin(q),-.9+.5*Math.sin(q),.6);break}
   case'text':phone();head(-.45);break;
   case'talk':L(B.uaR.rotation,-.05,0,.22+.08*Math.sin(t*1.3));Z(B.faR.rotation,.95+.55*Math.sin(t*3.1));Z(B.haR.rotation,.2);
    L(B.uaL.rotation,.05,0,.12);Z(B.faL.rotation,.45+.35*Math.max(0,Math.sin(t*2.3+1)));

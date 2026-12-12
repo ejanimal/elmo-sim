@@ -21,6 +21,7 @@ const blobCar=new THREE.PlaneGeometry(40,19).rotateX(-Math.PI/2),blobPed=new THR
 function buildSkyline(){const acc=new Acc(false,true),r=rng(808),WT=W*T,HT=H*T,cx=WT/2,cz=HT/2;
  for(let i=0;i<520;i++){const a=r()*Math.PI*2,d=WT*.6+r()*1500,x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;
   if(x>-150&&x<WT+150&&z>-150&&z<HT+150)continue;
+  if(z>HT-500)continue;                         // south of the city is the open sea (render/beach.js)
   const w=60+r()*150,dd=60+r()*150,h=110+r()*(r()<.15?850:380);acc.box(x-w/2,-12,z-dd/2,x+w/2,h,z+dd/2,r()<.5?'#6a6e76':'#7a7770')}
  const m=acc.mesh(new THREE.MeshLambertMaterial({vertexColors:true}));m.castShadow=false;m.receiveShadow=false}
 

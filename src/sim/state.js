@@ -10,6 +10,7 @@ const S={hour:16.4,weather:'clear',wt:rnd(120,200),rain:0,cash:0,time:0,paused:t
  wanted:0,unseen:0,seenNow:false,bust:0,
  status:'',                    // the line under the stars (SPOTTED, SEARCHING 9s...); ui/hud.js shows it
  overKind:'',overT:0,          // over: 1 while WASTED/BUSTED shows; overKind 'DEAD' or 'BUSTED'; overT: seconds to respawn
+ swum:false,                       // Pidge has remarked on your first swim (sim/beach.js)
  toastText:'',toastCol:'#fff',toastN:0,   // the big centre message (toast()); toastN counts them so the HUD sees a new one
 stunHeat:0,desc:{veh:0,outfit:0},reports:[],block:0,
  heat:{},heatDecay:0,          // heat: how much each block remembers your crimes, keyed by bk()
@@ -27,6 +28,8 @@ const P={x:START.x,y:START.y,a:0,hp:100,car:null,fire:0,outfit:0,
  punchT:0,punchSide:0,          // punchT: a punch is being thrown (for the arm animation); punchSide: 1 right, 0 left
  punchN:0,lastPunch:-9,punchKind:'jab',landing:null,   // the combo (sim/weapons.js punch); landing: a fist on its way to someone
  hurtT:0,                         // just hit: Rook flinches
+ downT:0,                         // tackled by an officer: Rook is on the ground this long (sim/police.js)
+ wade:false,swim:false,            // in the sea off the beach: wading, or out of his depth and swimming (sim/beach.js)
  inside:null,ix:0,iy:0,           // the room you are in and where in it (sim/interiors.js)
  duty:false};                     // taxi duty: fares wave you down
 let aimA=0,aimX=0,aimZ=0;       // where the mouse points on the ground (updateAim in render/camera.js; main.js calls it before stepping)
@@ -38,7 +41,7 @@ const OUTFITS=['#4a3a30','#2f3b4a','#5a2f2f','#3f4a36'];
 const SAVE_KEY='cc_save';
 // A save is checked field by field before it is used: a broken or hand-edited one can't put NaN cash, unknown guns
 // or junk into the game. Anything that doesn't check out is left at its new-game value.
-const SAVE_GUNS=['pistol','shotgun','smg','rifle'];   // guns you can own (sim/weapons.js GUNS)
+const SAVE_GUNS=['pistol','shotgun','smg','rifle','bomb'];   // guns you can own (sim/weapons.js GUNS)
 function readSave(text){const out={};let sv;try{sv=JSON.parse(text||'{}')}catch(e){return out}
  if(!sv||typeof sv!=='object')return out;
  const num=(v,lo,hi)=>typeof v==='number'&&Number.isFinite(v)&&v>=lo&&v<=hi;
@@ -56,8 +59,11 @@ addEventListener('pagehide',flushSave);
 
 const bk=(x,y)=>Math.floor(x/T/BS)+','+Math.floor(y/T/BS);
 const cars=[],peds=[],bolts=[],parts=[],decals=[],events=[];
+// blasts: explosions still burning or smoking ({x, y, t: seconds since, big}; render/explosions.js draws the fireball,
+// shock ring, smoke column and flying debris). scorches: black burn marks where they went off ({x, y, r, t}).
+const blasts=[],scorches=[],BLAST_LIFE=14,SCORCH_LIFE=240;
 const CARCOL=['#b83a3a','#3a64b8','#d8b53a','#3f9a66','#858b98','#dfe1e6','#7a4ac2','#2b2d33'];
-let carId=0,pedId=0;
+let carId=0,pedId=0,blastN=0;
 function say(text){S.msgs.push(text);}
 // A subtitle at the bottom of the screen for someone talking to you (a clerk, a passenger); ui/hud.js draws SUB.
 const SUB={who:'',text:'',t:0};

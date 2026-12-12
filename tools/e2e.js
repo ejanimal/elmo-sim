@@ -195,9 +195,9 @@ async function pictureVariety() {
     expect(await visible('inv'), 'inventory open');
     expect(await game(() => window.__game.S.inv), 'the game waits');
     const n = await page.evaluate(() => document.querySelectorAll('#invlist button').length);
-    expect(n === 6, 'six slots: ' + n);
+    expect(n === 7, 'seven slots: ' + n);
     const locked = await page.evaluate(() => document.querySelectorAll('#invlist button:disabled').length);
-    expect(locked === 3, 'guns not bought are locked: ' + locked);
+    expect(locked === 4, 'weapons not bought are locked: ' + locked);
     expect(!/undefined|NaN/.test(await text('invlist')), 'no undefined text');
     await page.click('#invlist button:nth-child(3)');                      // the pistol
     await frames(3);
@@ -236,6 +236,67 @@ async function pictureVariety() {
       const w = await pictureVariety();
       expect(w > 8, `${q}: the picture is not blank (variety ${w.toFixed(1)})`);
     }
+  });
+
+  await scenario('a car explosion: fireball, smoke, a wreck thrown up, scorch, no blood', async () => {
+    const pools0 = await game(() => { const g = window.__game, c = g.mkCar(g.P.x + 90, g.P.y, 0, 'parked'); c.parked = true; g.cars.push(c);
+      g.camYaw = 0; const n = g.pools.length; g.explode(c); return n; });
+    await frames(6);
+    expect(await game(() => window.__game.blasts.length > 0 && window.__game.scorches.length > 0), 'a blast and a scorch mark');
+    expect(await game(() => window.__game.cars.some(c => c.wreck && c.z > 0)), 'the wreck is in the air');
+    expect(await game(n => window.__game.pools.length === n, pools0), 'no blood');
+    const v = await pictureVariety();
+    expect(v > 8, `drawn (variety ${v.toFixed(1)})`);
+    await game(() => { const g = window.__game; for (let i = 0; i < 60 * 6; i++) g.stepOnce(1 / 60); g.P.hp = 100; });
+    await frames(5);
+  });
+
+  await scenario('an officer tackles you and cuffs you: BUSTED', async () => {
+    await game(() => { const g = window.__game; g.S.wanted = 2; g.P.hp = 100;
+      g.copsOnFoot.push({ x: g.P.x + 20, y: g.P.y, a: Math.PI, hp: 60, maxHp: 60, stun: 0, sees: true, walk: 0 }); });
+    expect(await waitFor(() => window.__game.P.downT > 0), 'tackled');
+    await frames(3);
+    expect(/TACKLED|CUFFED/.test(await text('status')) || (await game(() => window.__game.S.bust > 0)), 'held down');
+    await game(() => { const g = window.__game; for (let i = 0; i < 60 * 3; i++) g.stepOnce(1 / 60); });
+    await frames(3);
+    expect(await text('over') === 'BUSTED', 'BUSTED shows');
+    await game(() => { const g = window.__game; for (let i = 0; i < 60 * 4; i++) g.stepOnce(1 / 60); });
+    await frames(3);
+    expect(await game(() => window.__game.S.over === 0 && window.__game.P.downT <= 0), 'back on your feet');
+  });
+
+  await scenario('the bank and the bomb shop', async () => {
+    await game(() => { const g = window.__game; g.copsOnFoot.length = 0; g.S.wanted = 0; g.enterRoom(g.ROOMS.find(r => r.kind === 'bank')); });
+    await frames(10);
+    let v = await pictureVariety();
+    expect(v > 8, `the bank is drawn (variety ${v.toFixed(1)})`);
+    await game(() => { const g = window.__game; g.leaveRoom(); const R = g.ROOMS.find(r => r.kind === 'bombs'); g.enterRoom(R); g.P.ix = R.spots[0].x; g.P.iy = R.spots[0].y; g.S.cash = 400; });
+    await frames(5);
+    await page.keyboard.press('e');
+    expect(await waitFor(() => !!window.__game.P.arms.bomb), 'bought sticky bombs');
+    v = await pictureVariety();
+    expect(v > 8, `the bomb shop is drawn (variety ${v.toFixed(1)})`);
+    await game(() => window.__game.leaveRoom());
+    await page.keyboard.press('z');
+    await frames(4);
+    expect(/STICKY BOMB/.test(await text('invlist')), 'the bombs are in the inventory');
+    await page.keyboard.press('z');
+    await frames(3);
+  });
+
+  await scenario('Coney Island: beachgoers, the waves and a swim', async () => {
+    await game(() => { const g = window.__game; g.P.x = 900; g.P.y = g.SEA_Y - 40; g.camT.x = g.P.x; g.camT.z = g.P.y; g.camYaw = Math.PI / 2;
+      for (let i = 0; i < 60 * 20; i++) g.stepOnce(1 / 60); });
+    await frames(5);
+    expect(await game(() => window.__game.peds.filter(p => p.beach).length > 0), 'people on the beach');
+    expect(/Coney Island/i.test(await text('zn')), 'the zone is Coney Island');
+    await game(() => { const g = window.__game; g.P.y = g.SEA_Y + 150; g.camT.z = g.P.y; g.camYaw = -Math.PI / 2; g.stepOnce(1 / 60); });
+    expect(await waitFor(() => window.__game.P.swim), 'swimming');
+    await frames(10);
+    const v = await pictureVariety();
+    expect(v > 8, `the sea is drawn (variety ${v.toFixed(1)})`);
+    await game(() => { const g = window.__game; g.P.x = g.START.x; g.P.y = g.START.y; g.camT.x = g.P.x; g.camT.z = g.P.y; });
+    await frames(5);
   });
 
   await scenario('wanted level, status line and the WASTED screen', async () => {

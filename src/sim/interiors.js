@@ -1,4 +1,4 @@
-/* ======== buildings you can walk into: the gun shop, a bodega, a diner and an apartment lobby ========
+/* ======== buildings you can walk into: the gun shop, a bodega, a diner, an apartment lobby, a bank and a bomb shop ========
  Each room is built far off the map (render/interiors.js draws it there, at ROOM.ox/oy). While you are inside,
  P.x/P.y stay on the pavement at the street door, so traffic, people and the police carry on around that spot,
  and P.ix/P.iy is where you stand in the room. here() gives whichever of the two you are really at.
@@ -24,7 +24,19 @@ const ROOMS=(()=>{
   {kind:'lobby',name:'THE ALDEN',door:front(BS+6,2*BS+6),w:90,d:100,
    solid:[[8,44,16,74,6,'couch'],[54,30,82,37,8,'desk'],[0,0,90,4,30,'elevator']],
    clerk:{x:68,y:22,look:3,line:'Evening, Mr. Rook.'},
-   spots:[{x:24,y:59,r:14,act:'rest',hint:'REST A FEW HOURS'}]}];
+   spots:[{x:24,y:59,r:14,act:'rest',hint:'REST A FEW HOURS'}]},
+  // the bank: tellers behind bulletproof glass, the vault at the back. rob: how long you must keep the gun on the
+  // teller, what the bags hold, and the wanted level it brings
+  {kind:'bank',name:'FIRST CITY BANK',door:front(5*BS+4,3*BS+1),w:150,d:110,
+   solid:[[20,30,130,38,8,'teller'],[60,0,90,6,30,'vault'],[14,70,22,78,34,'pillar'],[128,70,136,78,34,'pillar'],[40,84,70,90,4,'bench'],[80,84,110,90,4,'bench']],
+   clerk:{x:75,y:20,look:31,line:'Good afternoon. How can I help?'},
+   rob:{time:6,min:2500,max:6000,stars:3,again:600,msg:'BANK ROBBED'},
+   spots:[{x:75,y:46,r:16,act:'bank',hint:'CHECK YOUR BALANCE'}]},
+  // the bomb shop: a back-street place where E buys sticky bombs (sim/weapons.js GUNS.bomb)
+  {kind:'bombs',name:'BOOM TOWN',door:front(9*BS+6,BS+6),w:90,d:80,
+   solid:[[14,24,76,31,7,'counter'],[0,0,90,7,16,'crates'],[82,30,90,70,12,'crates']],
+   clerk:{x:45,y:15,look:44,line:'Nothing here goes off by itself. Mostly.'},
+   spots:[{x:45,y:40,r:16,act:'bombs',hint:'STICKY BOMBS'}]}];
  list.forEach((R,i)=>{R.ox=ROOM_FAR-i*ROOM_GAP;R.oy=ROOM_FAR;R.id=i;R.guests=[];R.robT=0;R.robbedAt=-1e9;R.doorOpen=0;R.doorT=0;
   R.clerk.x+=R.ox;R.clerk.y+=R.oy;R.clerk.a=Math.PI/2;R.clerk.id=900000+i;R.clerk.hp=100;
   for(const s of R.spots){s.x+=R.ox;s.y+=R.oy}
@@ -41,16 +53,18 @@ function doorNear(){if(P.car||P.inside)return null;let best=null,bd=20;for(const
  street (R.door.a); the wall is half a tile behind it. Walking up to the wall in front of the door takes you in;
  walking out through the doorway inside takes you back out, a step onto the pavement (so you don't walk straight
  back in). Each door swings open as someone comes near (R.doorOpen, 0 shut to 1 open; render/interiors.js). */
-const DOOR_IN=6,DOOR_HALF=7;                       // how close to the wall (from the door spot) and how far to the side
+// How close to the wall (from the door spot) and how far to the side counts as the doorway; DOOR_DEEP: further in
+// than that is past the wall (16 behind the door spot), the other side of the building, not the doorway.
+const DOOR_IN=6,DOOR_HALF=7,DOOR_DEEP=24;
 function doorOffset(R,x,y){const c=Math.cos(R.door.a),s=Math.sin(R.door.a),dx=x-R.door.x,dy=y-R.door.y;
  return{toWall:-(dx*c+dy*s),side:-dx*s+dy*c}}      // toWall: how far from the door spot toward the building
 function walkInDoor(){if(P.car||P.inside||P.hp<=0)return null;
- for(const R of ROOMS){const o=doorOffset(R,P.x,P.y);if(o.toWall>DOOR_IN&&Math.abs(o.side)<DOOR_HALF)return R}return null}
+ for(const R of ROOMS){const o=doorOffset(R,P.x,P.y);if(o.toWall>DOOR_IN&&o.toWall<DOOR_DEEP&&Math.abs(o.side)<DOOR_HALF)return R}return null}
 function atRoomExit(R){return P.iy>R.oy+R.d-7&&Math.abs(P.ix-R.exit.x)<8}
 function updateDoors(dt){
  for(const R of ROOMS){let want=0;
   if(P.inside===R)want=Math.hypot(P.ix-R.exit.x,P.iy-R.exit.y)<22?1:0;
-  else if(!P.inside&&!P.car){const o=doorOffset(R,P.x,P.y);if(o.toWall>-14&&Math.abs(o.side)<14)want=1}
+  else if(!P.inside&&!P.car){const o=doorOffset(R,P.x,P.y);if(o.toWall>-14&&o.toWall<DOOR_DEEP&&Math.abs(o.side)<14)want=1}
   if(R.doorT>0){R.doorT-=dt;want=1}                 // held open a moment after someone goes through
   R.doorOpen+=clamp(want-R.doorOpen,-dt*2.2,dt*4)}}
 function clerkSay(R,t){const c=R.clerk;c.says=t;c.sayT=3;subtitle(R.kind==='diner'?'Waitress':R.kind==='lobby'?'Doorman':'Clerk',t)}
@@ -86,24 +100,32 @@ function useSpot(R,s){
   if(S.cash<cost){clerkSay(R,'No money, no food. Sorry.');return}
   S.cash-=cost;P.hp=Math.min(100,P.hp+heal);markSave();toast('+'+Math.round(heal)+' HEALTH','#35e0c2');
   clerkSay(R,R.kind==='diner'?pick(['Coffee\'s on the house.','Enjoy, hon.']):pick(['There you go, my friend.','Five bucks. Enjoy.']));return}
+ if(s.act==='bombs'){const g=GUNS.bomb,cost=P.arms.bomb?g.ammoPrice:g.price;
+  if(S.cash<cost){clerkSay(R,'Bombs cost $'+cost+'. Come back richer.');return}
+  buyGun('bomb');clerkSay(R,pick(['Stick it, walk away, don\'t look back.','Four seconds. Count them.','Pleasure doing business.']));return}
+ if(s.act==='bank'){clerkSay(R,'Your balance is $'+S.cash+'. Have a nice day.');return}
  if(s.act==='rest'){if(S.wanted>=1){clerkSay(R,'Not with the police outside, Mr. Rook.');return}
   P.hp=100;S.hour=(S.hour+3)%24;toast('RESTED · 3 HOURS PASS','#8fb4ff');clerkSay(R,'Sleep well, Mr. Rook.')}}
-// Pointing a real gun at the clerk of the bodega or the diner for 3 seconds empties the till. That is armed
-// robbery: a serious crime and a wanted level, and the police know where you are until you leave.
-const ROB_TIME=3;
+// Pointing a real gun at the clerk of the bodega or the diner for 3 seconds empties the till; at the bank it takes
+// longer, pays far more and brings three stars. Armed robbery is a serious crime and a wanted level, and the police
+// know where you are until you leave. R.rob overrides the till's numbers (the bank).
+const ROB_TIME=3,TILL={time:ROB_TIME,min:110,max:300,stars:1.5,again:240,msg:'ROBBED'};
 function robTill(R,dt,aiming){
- if(R.kind!=='bodega'&&R.kind!=='diner')return;
+ if(R.kind!=='bodega'&&R.kind!=='diner'&&R.kind!=='bank')return;
+ const rule=R.rob||(R.kind==='diner'?{...TILL,min:150,max:380}:TILL);
  const g=GUNS[P.gun],c=R.clerk,dx=c.x-P.ix,dy=c.y-P.iy;
- const pointing=aiming&&g.price&&Math.abs(angDiff(P.a,Math.atan2(dy,dx)))<.45&&Math.hypot(dx,dy)<95;
+ const pointing=aiming&&g.price&&!g.bomb&&Math.abs(angDiff(P.a,Math.atan2(dy,dx)))<.45&&Math.hypot(dx,dy)<(R.kind==='bank'?130:95);
  c.handsUp=pointing&&S.time-R.robbedAt>4;
  if(!pointing){R.robT=Math.max(0,R.robT-dt*.5);return}
- if(S.time-R.robbedAt<240){if(!c.says)clerkSay(R,'The register\'s empty! You already took it!');return}
- if(R.robT===0)clerkSay(R,pick(['Whoa, whoa! Okay! Okay!','Don\'t shoot! Please!','Take it easy, man!']));
- R.robT+=dt;S.hint='EMPTYING THE TILL '+Math.round(R.robT/ROB_TIME*100)+'%';
- if(R.robT<ROB_TIME)return;
- const take=R.kind==='diner'?ri(150,380):ri(110,300);
- S.cash+=take;R.robT=0;R.robbedAt=S.time;markSave();toast('ROBBED +$'+take,'#ffb62e');
+ if(S.time-R.robbedAt<rule.again){if(!c.says)clerkSay(R,R.kind==='bank'?'The vault\'s empty! You cleaned us out!':'The register\'s empty! You already took it!');return}
+ if(R.robT===0){clerkSay(R,R.kind==='bank'?pick(['Okay! Okay! Filling the bags!','Please, I have kids!','Don\'t hurt anyone!']):pick(['Whoa, whoa! Okay! Okay!','Don\'t shoot! Please!','Take it easy, man!']));
+  if(R.kind==='bank'){addWanted(1,'BANK ALARM');S.robbing=S.time}}                   // the silent alarm goes off at once
+ R.robT+=dt;S.hint=(R.kind==='bank'?'FILLING THE BAGS ':'EMPTYING THE TILL ')+Math.round(R.robT/rule.time*100)+'%';
+ if(R.robT<rule.time)return;
+ const take=ri(rule.min,rule.max);
+ S.cash+=take;R.robT=0;R.robbedAt=S.time;markSave();toast(rule.msg+' +$'+take,'#ffb62e');
  clerkSay(R,'Take it and get out!');
- crime(3,R.door.x,R.door.y);addWanted(1.5,'STORE ROBBERY');S.robbing=S.time}
+ crime(3,R.door.x,R.door.y);addWanted(rule.stars,R.kind==='bank'?'BANK ROBBERY':'STORE ROBBERY');S.robbing=S.time;
+ if(R.kind==='bank')say('Pidge: That\'s a LOT of money. And a LOT of police. Run!')}
 // Inside, the police can't see you, unless you just robbed this place.
 function hiddenInside(){return!!P.inside&&!(S.robbing&&S.time-S.robbing<60&&P.inside.robbedAt===S.robbing)}

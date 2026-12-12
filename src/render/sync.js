@@ -12,6 +12,8 @@ function syncCars(dt,n){
   const mine=c===P.car,rollTo=mine?clamp(-(c.yr||0)*(c.v||0)*.0004,-.07,.07):0,pitchTo=mine?clamp((c.acc||0)*.00012,-.06,.035):0;
   u.roll=(u.roll||0)+(rollTo-(u.roll||0))*Math.min(1,dt*6);u.pitch=(u.pitch||0)+(pitchTo-(u.pitch||0))*Math.min(1,dt*5);
   m.rotation.x=u.roll;m.rotation.z=u.pitch;
+  if(c.wreck){m.position.y+=c.z||0;u.rx=(u.rx||0)+((c.rx||0)-(u.rx||0))*Math.min(1,dt*(c.z>0?30:5));u.rz=(u.rz||0)+((c.rz||0)-(u.rz||0))*Math.min(1,dt*(c.z>0?30:5));
+   m.rotation.x+=u.rx;m.rotation.z+=u.rz;m.position.y+=(1-Math.cos(u.rx))*4.6+(1-Math.cos(u.rz))*4}   // blown into the air; rolled over, it rests on its roof
   if(c.dents&&c.dents.length!==u.dentN)dentCar(u,c);
   if((c.gv||0)!==(u.gv||0))paintDamage(u,c);
   if(c.wreck&&!u.wrecked){u.wrecked=true;u.body.material=wreckMat;u.hl.visible=false;u.tl.visible=false;u.cone.visible=false}
@@ -75,7 +77,7 @@ function syncCarBits(){
  for(const[b,m]of bitMesh)if(!carBits.includes(b)){scene.remove(m);bitMesh.delete(b)}}
 function syncPeds(dt){
  const seen=new Set();
- for(const p of peds){seen.add(p.id);let m=pedMesh.get(p.id);if(!m){const l=p.gang?gangLook(p):pedLook(p.id);m=buildCrowd(l.a,l.sk,l.b,l.h);if(p.armed)addGun(m);scene.add(m);pedMesh.set(p.id,m)}
+ for(const p of peds){seen.add(p.id);let m=pedMesh.get(p.id);if(!m){const l=p.gang?gangLook(p):p.beach?beachLook(p.id):pedLook(p.id);m=buildCrowd(l.a,l.sk,l.b,l.h);if(p.armed)addGun(m);scene.add(m);pedMesh.set(p.id,m)}
   const dc=Math.hypot(p.x-camera.position.x,p.y-camera.position.z);m.visible=dc<PERF.pedFar;
   if(!m.visible){m.userData.lx=null;continue}
   m.rotation.y=-p.a;const u=m.userData;u.lodT=(u.lodT||0)+dt;
@@ -99,12 +101,15 @@ const rookLook=new THREE.Vector3();
 function animRook(dt){const u=plyr.userData;
  const at=here();let v=0;if(u.lx!==null&&dt>0)v=Math.hypot(at.x-u.lx,at.y-u.lz)/dt;u.lx=at.x;u.lz=at.y;if(v>160)v=0;   // ignore respawn and car-exit jumps
  u.vs=(u.vs||0)+(v-(u.vs||0))*Math.min(1,dt*8);
- const mode=P.hp<=0?'fall':P.hurtT>0?'flinch':u.vs>30?'run':u.vs>2?'walk':'idle';   // flinch: hit by a gang member (sim/gangs.js)
- plyr.position.set(at.x,groundY(at.x,at.y),at.y);plyr.rotation.y=-P.a;plyr.updateMatrixWorld();
+ const mode=P.hp<=0||P.downT>0?'fall':P.swim?(u.vs>2?'walk':'idle'):P.hurtT>0?'flinch':u.vs>30?'run':u.vs>2?'walk':'idle';   // flinch: hit by a gang member (sim/gangs.js)
+ plyr.position.set(at.x,P.swim&&!P.inside?waveH(at.x,at.y,S.time)-SWIM_SINK:groundY(at.x,at.y),at.y);   // swimming: afloat on the wavesplyr.rotation.y=-P.a;plyr.updateMatrixWorld();
  rookLook.set(aimX,groundY(aimX,aimZ)+10,aimZ);
  const held=(mouse.down||keys.j)&&!P.car,fists=GUNS[P.gun].melee;
  animPerson2(plyr,dt,mode,rookLook,u.vs,held&&!fists);
  if(held&&!fists&&P.kick>0){const B=u.B,k=P.kick*P.kick*Math.min(1,GUNS[P.gun].kick/4);B.uaR.rotation.z+=.35*k;B.faR.rotation.z+=.3*k;B.chest.rotation.z+=.08*k}
+ if(P.swim){const B=u.B,q=S.time*2.6;                     // swimming: breaststroke, leaning into the water
+  B.spine.rotation.z-=.35;B.uaL.rotation.set(-.45-.45*Math.sin(q),0,1.3+.3*Math.cos(q));B.uaR.rotation.set(.45+.45*Math.sin(q),0,1.3+.3*Math.cos(q));
+  B.faL.rotation.z=B.faR.rotation.z=.35+.4*Math.max(0,Math.cos(q));return}
  rookFight(u.B,u,dt,fists&&!P.car&&P.hp>0&&(held||P.fire>-1.2))}
 // Fighting with fists: a boxer's stance (knees bent, lead shoulder forward, hands up by the chin) while fighting and
 // for a moment after, and each punch of the combo (sim/weapons.js P.punchKind) with the whole body behind it:
@@ -219,7 +224,7 @@ function syncLabels(){let k=0;const list=peds.filter(p=>p.says&&p.state!=='dead'
  for(const p of list){if(k>=labs.length)break;tv.set(p.x,17,p.y).project(camera);if(tv.z>1||Math.abs(tv.x)>1.1||Math.abs(tv.y)>1.1)continue;const d=labs[k++];d.hidden=false;d.textContent=p.says;d.style.left=((tv.x*.5+.5)*VW)+'px';d.style.top=((-tv.y*.5+.5)*VH)+'px'}
  for(;k<labs.length;k++)labs[k].hidden=true}
 function syncAll(dt){
- const n=NIGHT(S.hour);syncCars(dt,n);syncCarBits();syncBodies(dt);syncPeds(dt);syncParts();syncBolts();syncBullets();syncDebris();syncFlash();syncShop();syncDecals();syncPools();syncRain(dt);syncMarker();syncRooms(dt);syncDoors();syncTrain(n);syncJobs();syncSpots();syncDetail();if(PERF.frame%2===0)syncLabels();
+ const n=NIGHT(S.hour);syncCars(dt,n);syncCarBits();syncBodies(dt);syncPeds(dt);syncParts();syncBolts();syncBullets();syncDebris();syncFlash();syncShop();syncDecals();syncPools();syncRain(dt);syncMarker();syncRooms(dt);syncDoors();syncTrain(n);syncJobs();syncSpots();syncDetail();syncBlasts();syncScorches();updateBeach();if(PERF.frame%2===0)syncLabels();
  {const at=here();selfL.position.set(at.x,16,at.y)}selfL.intensity=(P.car?0:n*.9)+(P.flash>0?2.6:P.gun==='stun'&&P.fire>.1?1.6:0);
  aimRing.visible=!P.car&&!S.paused;aimDot.visible=aimRing.visible&&aimH>=0&&!GUNS[P.gun].melee;if(aimDot.visible)aimDot.position.set(aimX,groundY(aimX,aimZ)+aimH,aimZ);aimRing.position.set(aimX,groundY(aimX,aimZ)+.4,aimZ);
  updateCity(dt,n)}
