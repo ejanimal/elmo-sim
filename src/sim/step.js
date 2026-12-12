@@ -20,7 +20,7 @@ function stepOnce(dt){
  S.time+=dt;S.hour=(S.hour+dt/180)%24;
  S.wt-=dt;if(S.wt<=0){S.weather=S.weather==='clear'?'rain':'clear';S.wt=rnd(90,180)}
  S.rain+=((S.weather==='rain'?1:0)-S.rain)*Math.min(1,dt*.4);
- updatePlayer(dt);
+ updatePlayer(dt);updateDoors(dt);
  if(S.over){S.overT-=dt;if(S.overT<=0)respawn(S.overKind);return}
  updateCars(dt);carCollisions(dt);for(let i=peds.length-1;i>=0;i--)updatePed(peds[i],dt);updateIndoors(dt);updateGuests(dt);updateCarBits(dt);updateBodies(dt);updateGangs(dt);
  updateBolts(dt);updateWantedLevel(dt);copTick(dt);updateEvents(dt);updateStory();updateJobs(dt);

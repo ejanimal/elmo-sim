@@ -153,10 +153,15 @@ async function pictureVariety() {
     expect(await game(() => window.__game.corpses.some(b => b.age > window.__game.BONES_AT)), 'bones');
   });
 
-  await scenario('a room: the bodega inside', async () => {
-    await game(() => { const g = window.__game, R = g.ROOMS.find(r => r.kind === 'bodega'); g.P.x = R.door.x; g.P.y = R.door.y; g.enterRoom(R); });
-    await frames(30);
-    expect(await game(() => window.__game.P.inside && window.__game.P.inside.kind) === 'bodega', 'inside');
+  await scenario('a room: walk through the bodega door and look inside', async () => {
+    await game(() => { const g = window.__game, R = g.ROOMS.find(r => r.kind === 'bodega'); g.P.x = R.door.x; g.P.y = R.door.y; g.camYaw = R.door.a + Math.PI; });
+    await frames(10);
+    expect(await game(() => window.__game.ROOMS.find(r => r.kind === 'bodega').doorOpen > 0.5), 'the door swings open as you come near');
+    await page.keyboard.down('w');
+    for (let i = 0; i < 40 && !(await game(() => !!window.__game.P.inside)); i++) await frames(1);
+    await page.keyboard.up('w');
+    await frames(20);
+    expect(await game(() => window.__game.P.inside && window.__game.P.inside.kind) === 'bodega', 'walked in, no key');
     const v = await pictureVariety();
     expect(v > 8, `the room is drawn (variety ${v.toFixed(1)})`);
     await game(() => window.__game.leaveRoom());
@@ -178,6 +183,35 @@ async function pictureVariety() {
     await page.keyboard.press('Escape');
     await frames(3);
     expect(!(await visible('shop')), 'closed');
+  });
+
+  await scenario('the Z inventory swaps fists for a gun you own', async () => {
+    await game(() => { const g = window.__game; g.P.arms.pistol = { mag: 12, res: 24 }; g.selectGun('fists'); });
+    await page.keyboard.press('z');
+    await frames(5);
+    expect(await visible('inv'), 'inventory open');
+    expect(await game(() => window.__game.S.inv), 'the game waits');
+    const n = await page.evaluate(() => document.querySelectorAll('#invlist button').length);
+    expect(n === 6, 'six slots: ' + n);
+    const locked = await page.evaluate(() => document.querySelectorAll('#invlist button:disabled').length);
+    expect(locked === 3, 'guns not bought are locked: ' + locked);
+    expect(!/undefined|NaN/.test(await text('invlist')), 'no undefined text');
+    await page.click('#invlist button:nth-child(3)');                      // the pistol
+    await frames(3);
+    expect(await game(() => window.__game.P.gun) === 'pistol', 'holding the pistol');
+    expect(!(await visible('inv')), 'closed after picking');
+  });
+
+  await scenario('the spray shop and the courier depot', async () => {
+    await game(() => { const g = window.__game, c = g.mkCar(g.SPRAY.x, g.SPRAY.y, 0, 'ai'); g.cars.push(c); g.enterCar(c);
+      c.x = g.SPRAY.x; c.y = g.SPRAY.y; c.v = c.vx = c.vy = 0; c.hp = 40; c.dents = [{ f: 8, s: 0, d: 2.5 }]; g.S.cash = 500; g.S.wanted = 2; });
+    await frames(15);
+    expect(await game(() => window.__game.P.car.hp === 100 && window.__game.S.wanted === 0), 'fixed and the wanted level gone');
+    await game(() => { const g = window.__game; g.exitCar(); g.P.x = g.DEPOT.x; g.P.y = g.DEPOT.y; });
+    await frames(10);
+    expect(await game(() => window.__game.S.job && window.__game.S.job.kind) === 'courier', 'a parcel to deliver');
+    expect(/COURIER/.test(await text('ot')), 'the job line shows the delivery');
+    await game(() => { window.__game.S.job = null; });
   });
 
   await scenario('the T settings menu changes the graphics', async () => {

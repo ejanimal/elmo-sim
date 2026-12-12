@@ -16,6 +16,7 @@ function applyLevel(lv,quiet){
  if(sun.shadow.mapSize.x!==size){sun.shadow.mapSize.set(size,size);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
  if(bloom)bloom.enabled=lv===2;
  for(const m of TREE_MESHES)m.castShadow=lv===2;
+ for(const m of DETAIL_MESHES){m.visible=lv>0;m.castShadow=lv===2}            // the 3D window trim (render/buildings.js)
  if(lv===0)scene.environment=null;else envT=99;
  PERF.pedFar=lv===2?340:lv===1?260:200;PERF.carFar=lv===2?1300:lv===1?900:650;LIMITS.peds=lv===2?60:lv===1?45:30;
  if(!quiet)toast('GRAPHICS: '+(PERF.mode==='auto'?'AUTO · ':'')+QNAMES[lv],'#8d95a8')}

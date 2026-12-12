@@ -27,6 +27,40 @@ function fireEscape(ch,ax,az,bx,bz,nx,nz,h,vb){
 function tank(ch,x,y,z){const ta=bk3(ch,'trim',false,true),wd='#6b4a2f';
  ta.geom(new THREE.CylinderGeometry(6,6,11,12).translate(x,y+11.5,z),wd);ta.geom(new THREE.ConeGeometry(6.8,4.5,12).translate(x,y+19.2,z),wd);
  for(const [a,c] of [[-4,-4],[4,-4],[-4,4],[4,4]])ta.box(x+a-.4,y,z+c-.4,x+a+.4,y+6,z+c+.4,'#2a2622')}
+/* Windows that stand out of the wall: on brick, brownstone, stone and painted fronts each window in the facade
+ texture (render/facades.js: 4 bays x 4 floors per texture) gets a real sill, a lintel and two jambs, placed on the
+ texture's window, so the picture and the 3D trim line up. Glass towers get mullion fins and a ledge at each floor.
+ They go into their own 'win' meshes (DETAIL_MESHES), which LOW quality hides. */
+const DETAIL_MESHES=[];
+// window positions inside one bay (BAY wide, FH tall), from the texture's pixels (128 px per bay and per floor)
+const WPX=BAY/128,WPY=FH/128,wy=p=>FH*(1-p/128);
+// One piece of trim standing out of a wall: t along the wall from corner a, y up, o out from the wall. Only the
+// faces that can be seen are made (never the back, against the wall): front, the two ends, and the top and/or bottom.
+function wallBox(acc,ax,az,dx,dz,nx,nz,t0,t1,y0,y1,o0,o1,col,top,bottom){
+ const P3=(t,y,o)=>[ax+dx*t+nx*o,y,az+dz*t+nz*o];
+ acc.quad(P3(t0,y0,o1),P3(t1,y0,o1),P3(t1,y1,o1),P3(t0,y1,o1),nx,0,nz,null,col);                       // front
+ acc.quad(P3(t0,y0,o0),P3(t0,y0,o1),P3(t0,y1,o1),P3(t0,y1,o0),-dx,0,-dz,null,col);                     // ends
+ acc.quad(P3(t1,y0,o1),P3(t1,y0,o0),P3(t1,y1,o0),P3(t1,y1,o1),dx,0,dz,null,col);
+ if(top)acc.quad(P3(t0,y1,o1),P3(t1,y1,o1),P3(t1,y1,o0),P3(t0,y1,o0),0,1,0,null,col);
+ if(bottom)acc.quad(P3(t0,y0,o0),P3(t1,y0,o0),P3(t1,y0,o1),P3(t0,y0,o1),0,-1,0,null,col)}
+const TRIM_FLOORS=7;                               // full window trim this many floors up; higher, a sill and a lintel only
+function windowTrim(ch,ax,az,bx,bz,nx,nz,ys,h,vb,f){
+ const acc=bk3(ch,'win',false,true),L=Math.hypot(bx-ax,bz-az),dx=(bx-ax)/L,dz=(bz-az)/L;
+ if(f.k==='glass'||f.k==='grid'){const half=f.k==='grid'?1.6:.35,dep=f.k==='grid'?1.1:.9;
+  for(let t=BAY;t<L-1;t+=BAY)wallBox(acc,ax,az,dx,dz,nx,nz,t-half,t+half,ys,h-1,0,dep,f.trim,true,false);     // mullion fins
+  for(let y=vb+FH;y<h-4;y+=FH)wallBox(acc,ax,az,dx,dz,nx,nz,.3,L-.3,y-2.6,y-1.2,0,.7,f.trim,true,true);        // a ledge at each floor
+  return}
+ for(let y=vb,fl=0;y+FH<=h;y+=FH,fl++){if(y<ys-1)continue;const full=fl<TRIM_FLOORS;
+  for(let t=0;t+BAY<=L+.01;t+=BAY){
+   wallBox(acc,ax,az,dx,dz,nx,nz,t+30*WPX,t+98*WPX,wy(111)+y,wy(104)+y,0,1.2,f.lint,true,false);             // sill
+   wallBox(acc,ax,az,dx,dz,nx,nz,t+28*WPX,t+100*WPX,wy(26)+y,wy(14)+y,0,.9,f.lint,full,true);                // lintel
+   if(!full)continue;
+   wallBox(acc,ax,az,dx,dz,nx,nz,t+33*WPX,t+37*WPX,wy(104)+y,wy(26)+y,0,.5,f.frame,false,false);             // jambs
+   wallBox(acc,ax,az,dx,dz,nx,nz,t+91*WPX,t+95*WPX,wy(104)+y,wy(26)+y,0,.5,f.frame,false,false)}}}
+// Each frame: the trim is drawn only in the neighbourhood chunks near the camera (it is too small to see further off).
+const DETAIL_FAR=900;
+function syncDetail(){if(PERF.level===0)return;const c=camera.position;
+ for(const m of DETAIL_MESHES){const b=m.geometry.boundingSphere;m.visible=Math.hypot(b.center.x-c.x,b.center.z-c.z)<b.radius+DETAIL_FAR}}
 function building(ch,x0,z0,x1,z1,h,st,ext,o){
  const fa=bk3(ch,'f'+st,true,false),ta=bk3(ch,'trim',false,true),f=FAC[st],base=o.base||0,uo=(BR()*4|0)*.25,vo=(BR()*4|0)*.25,vb=o.shops?STORE:base;
  const SIDES=[['s',x0,z1,x1,z1,0,1],['n',x1,z0,x0,z0,0,-1],['e',x1,z1,x1,z0,1,0],['w',x0,z0,x0,z1,-1,0]];
@@ -35,6 +69,7 @@ function building(ch,x0,z0,x1,z1,h,st,ext,o){
  for(const [k,ax,az,bx,bz,nx,nz] of SIDES){const ex=ext[k],ys=o.shops&&ex?STORE:base;
   wall(fa,ax,az,bx,bz,nx,nz,ys,h,uo,vo,vb);
   if(!ex)continue;
+  windowTrim(ch,ax,az,bx,bz,nx,nz,ys,h,vb,f);
   if(o.shops){storeWall(ch,ax,az,bx,bz,nx,nz,o);const b=[bx+nx*1.2,bz+nz*1.2];
    ta.box(Math.min(ax,b[0]),STORE-.6,Math.min(az,b[1]),Math.max(ax,b[0]),STORE+1.4,Math.max(az,b[1]),tc2)}
   if(!glassy){ // top cornice
@@ -91,4 +126,4 @@ function buildCity(){makeMats();
   const lm=LM[b.bj*BW+b.bi];if(lm){landmark(ch,lm,x0,z0,L);continue}
   if(!b.alley&&((dist==='mid'&&BR()<.75)||(dist==='fin'&&BR()<.55)||(dist==='man'&&BR()<.08)))towerBlock(ch,x0,z0,L,dist);
   else{rowOfBuildings(ch,dist,x0,z0,L,true,b.alley);rowOfBuildings(ch,dist,x0,z0,L,false,b.alley)}}
- for(const a of BUCK.values()){const k=a.key;a.mesh(k==='trim'?trimMat:k==='roof'?roofMat2:k==='shop'?shopMat:FMAT[+k.slice(1)])}}
+ for(const a of BUCK.values()){const k=a.key,m=a.mesh(k==='trim'||k==='win'?trimMat:k==='roof'?roofMat2:k==='shop'?shopMat:FMAT[+k.slice(1)]);if(m&&k==='win')DETAIL_MESHES.push(m)}}

@@ -17,8 +17,9 @@ stunHeat:0,desc:{veh:0,outfit:0},reports:[],block:0,
  found:[],job:null,hint:'',  // found: hidden packages picked up (indexes into PACKAGES); job: a taxi fare or street race (sim/jobs.js); hint: what E does here
 
  slow:0,hitstop:0,             // slow: seconds of slow motion left (a big crash, a knockout); hitstop: a punch's freeze
- robbing:0,raceCool:0,fareWait:0,   // robbing: when you last robbed a till; raceCool: when the last race ended; fareWait: next taxi fare
- shop:false,settings:false};   // shop: the gun shop menu is open, settings: the T menu is open (the game waits for both)
+ robbing:0,raceCool:0,fareWait:0,sprayed:false,   // robbing: when you last robbed a till; raceCool: when the last race ended; fareWait: next taxi fare;
+ // sprayed: this visit to the spray shop is done (drive out to use it again)
+ shop:false,settings:false,inv:false};   // shop: the gun shop menu is open, settings: the T menu, inv: the Z inventory (the game waits for all three)
 const P={x:START.x,y:START.y,a:0,hp:100,car:null,fire:0,outfit:0,
  view:0,                          // the camera's heading, set by main.js: W walks that way
  gun:'fists',arms:{},             // arms: guns bought at the gun shop, {id:{mag, res}} (rounds loaded, rounds spare)

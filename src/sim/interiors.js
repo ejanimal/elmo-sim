@@ -25,7 +25,7 @@ const ROOMS=(()=>{
    solid:[[8,44,16,74,6,'couch'],[54,30,82,37,8,'desk'],[0,0,90,4,30,'elevator']],
    clerk:{x:68,y:22,look:3,line:'Evening, Mr. Rook.'},
    spots:[{x:24,y:59,r:14,act:'rest',hint:'REST A FEW HOURS'}]}];
- list.forEach((R,i)=>{R.ox=ROOM_FAR-i*ROOM_GAP;R.oy=ROOM_FAR;R.id=i;R.guests=[];R.robT=0;R.robbedAt=-1e9;
+ list.forEach((R,i)=>{R.ox=ROOM_FAR-i*ROOM_GAP;R.oy=ROOM_FAR;R.id=i;R.guests=[];R.robT=0;R.robbedAt=-1e9;R.doorOpen=0;R.doorT=0;
   R.clerk.x+=R.ox;R.clerk.y+=R.oy;R.clerk.a=Math.PI/2;R.clerk.id=900000+i;R.clerk.hp=100;
   for(const s of R.spots){s.x+=R.ox;s.y+=R.oy}
   R.exit={x:R.ox+R.w/2,y:R.oy+R.d-6}});
@@ -37,13 +37,29 @@ function roomBlocked(R,x,y,r){
  for(const g of R.guests)if(Math.hypot(x-g.x,y-g.y)<r+3)return true;   // customers (sim/pedmind.js)
  return Math.hypot(x-R.clerk.x,y-R.clerk.y)<r+3}
 function doorNear(){if(P.car||P.inside)return null;let best=null,bd=20;for(const R of ROOMS){const d=Math.hypot(P.x-R.door.x,P.y-R.door.y);if(d<bd){bd=d;best=R}}return best}
+/* Doors are walked through, not opened with a key. R.door is on the pavement in front of the building, facing the
+ street (R.door.a); the wall is half a tile behind it. Walking up to the wall in front of the door takes you in;
+ walking out through the doorway inside takes you back out, a step onto the pavement (so you don't walk straight
+ back in). Each door swings open as someone comes near (R.doorOpen, 0 shut to 1 open; render/interiors.js). */
+const DOOR_IN=6,DOOR_HALF=7;                       // how close to the wall (from the door spot) and how far to the side
+function doorOffset(R,x,y){const c=Math.cos(R.door.a),s=Math.sin(R.door.a),dx=x-R.door.x,dy=y-R.door.y;
+ return{toWall:-(dx*c+dy*s),side:-dx*s+dy*c}}      // toWall: how far from the door spot toward the building
+function walkInDoor(){if(P.car||P.inside||P.hp<=0)return null;
+ for(const R of ROOMS){const o=doorOffset(R,P.x,P.y);if(o.toWall>DOOR_IN&&Math.abs(o.side)<DOOR_HALF)return R}return null}
+function atRoomExit(R){return P.iy>R.oy+R.d-7&&Math.abs(P.ix-R.exit.x)<8}
+function updateDoors(dt){
+ for(const R of ROOMS){let want=0;
+  if(P.inside===R)want=Math.hypot(P.ix-R.exit.x,P.iy-R.exit.y)<22?1:0;
+  else if(!P.inside&&!P.car){const o=doorOffset(R,P.x,P.y);if(o.toWall>-14&&Math.abs(o.side)<14)want=1}
+  if(R.doorT>0){R.doorT-=dt;want=1}                 // held open a moment after someone goes through
+  R.doorOpen+=clamp(want-R.doorOpen,-dt*2.2,dt*4)}}
 function clerkSay(R,t){const c=R.clerk;c.says=t;c.sayT=3;subtitle(R.kind==='diner'?'Waitress':R.kind==='lobby'?'Doorman':'Clerk',t)}
 
-function enterRoom(R){P.inside=R;P.ix=R.exit.x;P.iy=R.exit.y-6;P.a=-Math.PI/2;
+function enterRoom(R){P.inside=R;R.doorT=.8;P.x=R.door.x;P.y=R.door.y;P.ix=R.exit.x;P.iy=R.exit.y-6;P.a=-Math.PI/2;
  keys.j=false;mouse.down=false;
  seedGuests(R);clerkSay(R,R.clerk.line)}
 function leaveRoom(){const R=P.inside;if(!R)return;P.inside=null;
- P.x=R.door.x+Math.cos(R.door.a)*8;P.y=R.door.y+Math.sin(R.door.a)*8;P.a=R.door.a;R.robT=0}
+ P.x=R.door.x+Math.cos(R.door.a)*8;P.y=R.door.y+Math.sin(R.door.a)*8;P.a=R.door.a;R.robT=0;R.doorT=.8}
 
 // One step while inside: walk around the room, use the counter, rob the till.
 function updateInside(dt){const R=P.inside;
@@ -57,12 +73,11 @@ function updateInside(dt){const R=P.inside;
  const c=R.clerk;if(c.sayT>0){c.sayT-=dt;if(c.sayT<=0)c.says=null}
  // what E does here, shown as a hint
  const spot=R.spots.find(s=>Math.hypot(P.ix-s.x,P.iy-s.y)<s.r);
- const atExit=Math.hypot(P.ix-R.exit.x,P.iy-R.exit.y)<14;
- S.hint=atExit?'<kbd>E</kbd> LEAVE':spot?'<kbd>E</kbd> '+spot.hint:'';
+ if(atRoomExit(R)){leaveRoom();return}            // out through the doorway
+ S.hint=spot?'<kbd>E</kbd> '+spot.hint:'';
  robTill(R,dt,aiming);                            // (may replace the hint with the robbery's progress)
  if(!pressed.e)return;
  delete pressed.e;                                // so the same press doesn't also take a car outside
- if(atExit){leaveRoom();return}
  if(spot)useSpot(R,spot)}
 function useSpot(R,s){
  if(s.act==='shop'){S.shop=true;keys.j=false;mouse.down=false;return}

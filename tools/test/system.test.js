@@ -12,7 +12,7 @@ const { loadSim, seeded } = require('./harness');
 const { worldHash } = require('./helpers');
 
 const KEYS = ['w', 'a', 's', 'd', ' ', 'Shift', 'j'];
-const PRESSES = ['e', 'e', 'e', '1', '2', '3', '4', '5', '6', 'r', 'h', 'g', 'y', 'b'];
+const PRESSES = ['e', 'e', 'e', '1', '2', '3', '4', '5', '6', 'r', 'h', 'g', 'y', 'b', 'z'];
 
 // A scripted, random-but-repeatable player. r: a seeded random source for the inputs (not the game's).
 function monkey(g, r, s) {
@@ -20,7 +20,8 @@ function monkey(g, r, s) {
   if (s % 45 === 0 && r() < .5) g.press(PRESSES[Math.floor(r() * PRESSES.length)]);
   if (s % 30 === 0) g.set('aimA', r() * 6.283);
   g.mouse.down = (s % 90) < 25 && r() < .9;
-  g.S.shop = false; g.S.settings = false;                 // menus would pause the game; close them right away
+  g.S.shop = false; g.S.settings = false; g.S.inv = false;  // menus would pause the game; close them right away
+  if (g.P.inside && s % 600 === 300) g.leaveRoom();        // doors take you in by walking; walk back out now and then
   if (s % 1800 === 900) g.S.cash += 600;                  // money for the gun shop (B) now and then
   if (s % 1800 === 0) { g.P.arms.smg = { mag: 30, res: 90 }; g.press(r() < .5 ? '5' : '1'); }
   if (s % 900 === 450 && !g.P.car && !g.P.inside) {         // walk up to the nearest car and get in

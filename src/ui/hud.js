@@ -19,7 +19,7 @@ function hud(dt){
  if($('status').textContent!==S.status)$('status').textContent=S.status;
  if(S.over!==hudSeen.over){hudSeen.over=S.over;const o=$('over');                  // WASTED / BUSTED
   if(S.over){const dead=S.overKind==='DEAD';o.textContent=dead?'WASTED':'BUSTED';o.style.color=dead?'#e0243b':'#8fb4ff'}o.style.opacity=S.over?1:0}
- shopUI();settingsUI()}
+ shopUI();settingsUI();inventoryUI()}
 // The weapon bar: name and rounds (loaded / spare); the bar fills as you reload, or shows the magazine.
 function weaponHud(){const g=GUNS[P.gun],m=P.arms[P.gun],bar=$('hv').firstElementChild;let w,txt;
  if(!g.mag){w=1-Math.max(0,P.fire)/g.rate;txt=g.melee?'':'∞'}

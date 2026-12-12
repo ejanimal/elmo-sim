@@ -1,4 +1,4 @@
-/* ======== side jobs: taxi fares, street races, hidden packages ========
+/* ======== side jobs: taxi fares, street races, hidden packages, courier runs, the spray shop ========
  One job runs at a time, in S.job; its target (S.job.target) gets a ring in the street and a dot on the minimap. */
 
 /* ----- hidden packages: twenty boxes tucked into alleys, parks and quiet corners, the same every visit ----- */
@@ -98,10 +98,54 @@ function dropFare(line,pay){const J=S.job,c=P.car||P,q=mkPed(c.x+Math.cos((c.a||
  S.job=null;S.fareWait=4}
 
 function updateJobs(dt){
- checkPackages();
- if(S.job){if(S.job.kind==='race')updateRace(dt);else updateTaxi(dt);return}
+ checkPackages();updateSpray();
+ if(S.job){if(S.job.kind==='race')updateRace(dt);else if(S.job.kind==='courier')updateCourier(dt);else updateTaxi(dt);return}
+ if(courierStartNear()){courierParcel(DEPOT,0);say('Pidge: Back on the clock. Address is on the map. Go, go, go.');return}
  const R=raceStartNear();
  if(R){S.hint=P.car.v<30?'':'STOP IN THE RING TO RACE';if(P.car.v<30)startRace(R);return}
  if(!P.car||!P.car.taxi)return;
  if(!P.duty){S.hint='<kbd>H</kbd> TAXI DUTY';return}                              // H in a taxi: start taking fares
  if(S.wanted<1){S.fareWait=(S.fareWait||3)-dt;if(S.fareWait<=0){S.fareWait=3;newFare()}}}
+
+/* ----- courier runs: Rook's day job. Walk or drive into the blue ring at the depot and dispatch hands you a
+ parcel for an address across town. Get it there before the clock runs out; each parcel delivered in a row pays
+ more and the next one comes straight over the radio. Late, and the run is over. ----- */
+const DEPOT=storefront(2*BS+8,2*BS+5,[SHOP,...ROOMS.map(R=>R.door)]);
+const COURIER_STREAK_MAX=4;
+function courierParcel(from,streak){
+ for(let i=0;i<80;i++){const [tx,ty]=pick(sidewalks),x=tx*T+T/2,y=ty*T+T/2,d=Math.hypot(x-from.x,y-from.y);
+  if(d<700||d>2300||solidAt(x,y))continue;
+  const pay=Math.round((40+d/20)*(1+.25*Math.min(streak,COURIER_STREAK_MAX)));
+  S.job={kind:'courier',target:{x,y},d,timer:d/62+25,pay,streak,zone:crossStreet(x,y),text:''};
+  toast('PARCEL FOR '+S.job.zone,'#5ab0ff');return true}
+ return false}
+function courierStartNear(){if(S.job||P.inside||S.wanted>=1)return false;const o=P.car||P;
+ return Math.hypot(o.x-DEPOT.x,o.y-DEPOT.y)<(P.car?30:16)&&(!P.car||P.car.v<30)}
+function updateCourier(dt){const J=S.job,o=P.inside?P:P.car||P;
+ J.timer-=dt;J.text='COURIER: '+J.zone+' · $'+J.pay+(J.streak?' · STREAK x'+(J.streak+1):'')+' · '+Math.max(0,Math.ceil(J.timer))+'s';
+ if(J.timer<=0){toast('TOO LATE · RUN OVER','#e0243b');say('Pidge: Late again. Dispatch says come back when you can read a clock.');S.job=null;return}
+ if(P.inside||Math.hypot(o.x-J.target.x,o.y-J.target.y)>(P.car?40:20)||(P.car&&P.car.v>30))return;
+ const tip=Math.round(J.timer*.8);S.cash+=J.pay+tip;markSave();burst(780,.2,'triangle',.08,1.5);
+ toast('DELIVERED  +$'+(J.pay+tip),'#35e0c2');
+ if(J.streak===0)say('Pidge: Signed for. Dispatch has another one already. They love you. They don\'t say it.');
+ const at={x:J.target.x,y:J.target.y};S.job=null;courierParcel(at,J.streak+1)}
+
+/* ----- the spray shop: drive into the paint bay and stop. For $100 the car is fixed, painted a new colour, and
+ the police lose its description: any wanted level is wiped. One car per visit: drive out before the next. ----- */
+const SPRAY=storefront(3*BS+8,BS+5,[SHOP,DEPOT,...ROOMS.map(R=>R.door)]);
+const SPRAY_COST=100,SPRAY_COLORS=['#1d3b6a','#6a1d1d','#2e5a2e','#d8d4cc','#141416','#c46a1a','#5a2e6a','#8a8f96'];
+function sprayNear(){return!!P.car&&Math.hypot(P.car.x-SPRAY.x,P.car.y-SPRAY.y)<26}
+function updateSpray(){
+ if(!sprayNear()){S.sprayed=false;return}
+ if(S.sprayed||P.car.wreck)return;
+ if(P.car.v>12){S.hint='STOP IN THE PAINT BAY · $'+SPRAY_COST;return}
+ S.sprayed=true;
+ if(S.cash<SPRAY_COST){toast('SPRAY SHOP: $'+SPRAY_COST+', COME BACK WITH CASH','#e0243b');return}
+ respray(P.car);S.cash-=SPRAY_COST;markSave()}
+function respray(c){
+ c.hp=100;c.burn=0;c.dents=[];c.glass={};c.lost=[];c.crash=0;
+ c.col=pick(SPRAY_COLORS.filter(k=>k!==c.col));c.taxi=false;
+ c.id=++carId;                                    // a new id: render/sync.js draws it again, clean and in the new colour
+ const hadStars=S.wanted>=1;S.wanted=0;S.unseen=0;S.bust=0;S.desc.veh=0;S.status='';
+ toast(hadStars?'NEW PAINT · COPS LOST YOU':'FIXED AND RESPRAYED','#35e0c2');
+ burst(300,.5,'sawtooth',.05,.6)}

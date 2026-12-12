@@ -8,6 +8,8 @@ function drawMini(){
  for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){m.fillStyle=colz[tile[ty*W+tx]];m.fillRect(ox+tx*T*sc,oy+ty*T*sc,T*sc+.6,T*sc+.6)}
  for(const k of cars)if(k.kind==='cop'&&!k.wreck){m.fillStyle=Math.floor(S.time*4)%2?'#ff3040':'#4a60ff';m.fillRect(ox+k.x*sc-3,oy+k.y*sc-3,6,6)}
  m.fillStyle='#ff9a2e';m.fillRect(clamp(ox+SHOP.x*sc,8,s-8)-4,clamp(oy+SHOP.y*sc,8,s-8)-4,8,8);   // the gun shop
+ m.fillStyle='#5ab0ff';m.fillRect(clamp(ox+DEPOT.x*sc,8,s-8)-4,clamp(oy+DEPOT.y*sc,8,s-8)-4,8,8);   // the courier depot
+ m.fillStyle='#ff5ad1';m.fillRect(clamp(ox+SPRAY.x*sc,8,s-8)-4,clamp(oy+SPRAY.y*sc,8,s-8)-4,8,8);   // the spray shop
  for(const R of ROOMS)if(R.kind!=='gun'){m.fillStyle='#8fe3ff';m.fillRect(ox+R.door.x*sc-3,oy+R.door.y*sc-3,6,6)}   // doors you can walk through
  if(!S.job)for(const R of RACES){const p=R.route[0];m.fillStyle='#fff';m.fillRect(ox+p.x*sc-4,oy+p.y*sc-4,8,8);m.fillStyle='#111';m.fillRect(ox+p.x*sc-4,oy+p.y*sc-4,4,4);m.fillRect(ox+p.x*sc,oy+p.y*sc,4,4)}   // race starts
  if(S.job&&S.job.target){const t=S.job.target;m.fillStyle='#ffb62e';m.beginPath();m.arc(clamp(ox+t.x*sc,10,s-10),clamp(oy+t.y*sc,10,s-10),6,0,6.3);m.fill()}

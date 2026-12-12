@@ -63,6 +63,7 @@ FILES=(
   sim/step.js
   ui/hud.js
   ui/shop.js
+  ui/inventory.js
   ui/settings.js
   main.js
 )

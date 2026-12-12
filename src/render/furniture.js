@@ -60,14 +60,14 @@ function buildFurniture(){
  const lens=[],cols=[];for(const m of masts){const c=Math.cos(m[3]),s=Math.sin(m[3]);for(const ax of [30,50])for(const fz of [-1.7,1.7])for(let k=0;k<3;k++){const lx=ax,lz=fz,ly=37.2-k*2.7;lens.push([m[0]+lx*c+lz*s,m[1]+ly,m[2]-lx*s+lz*c,m[3]]);cols.push([m[4],k])}}
  const lm=instGeo(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({color:'#ffffff'}),lens.map(l=>[l[0],l[1],l[2],l[3],1]),false);
  sigLens={mesh:lm,cols};
- const crownG=(()=>{const p=[];for(const [x,y,z,s] of [[0,0,0,1],[5,2,3,.8],[-5,1,-3,.85],[1,5,0,.8]]){const g=new THREE.SphereGeometry(9*s,7,5),q=g.attributes.position;
-   for(let i=0;i<q.count;i++){const a=q.getX(i),b=q.getY(i),c=q.getZ(i),h=Math.sin(a*1.7+b*2.3)*Math.cos(c*1.9-a*.7)*1.4;const L=Math.hypot(a,b,c)||1;q.setXYZ(i,a+a/L*h,b+b/L*h,c+c/L*h)}
-   g.computeVertexNormals();g.translate(x,y,z);p.push(ensureC(g,'#ffffff'))}
-  const g=merge(p),c=g.attributes.color,q=rng(5);for(let i=0;i<c.count;i++){const k=.75+q()*.35;c.setXYZ(i,k,k,k)}return g})();
- const crownParts=instChunked(crownG,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95}),trees.map(t=>[t[0],t[1]+24*t[4],t[2],t[3],t[4]]));TREE_MESHES.push(...crownParts.map(c=>c.mesh));
- const AUT=['#4f7a3a','#5f7f34','#6b8a3a','#8a8a36','#b39a3c','#b8742f','#9a4a2a','#4a6a32'],tc3=new THREE.Color();
- for(const c of crownParts)c.items.forEach((t,i)=>{tc3.set(AUT[(r()*AUT.length)|0]);c.mesh.setColorAt(i,tc3)});
- instChunked(new THREE.CylinderGeometry(.9,1.3,24,6).translate(0,12,0),new THREE.MeshStandardMaterial({color:'#4a3a2c',roughness:1}),trees.map(t=>[t[0],t[1],t[2],0,t[4]]));
+ // trees: two kinds of crown (a tall street tree, a broad park tree) made of leaf cards around a leafy core, on a
+ // trunk that forks into branches; each tree gets its own tint (instance colour) and turn
+ const leafMat=new THREE.MeshStandardMaterial({map:leafTex(),vertexColors:true,alphaTest:.42,side:THREE.DoubleSide,roughness:.9});
+ const AUT=['#5f8a46','#6f9140','#7c9a46','#94963f','#b9a046','#c07c35','#a3552f','#567a3c','#4f7840','#6a8c3c'],tc3=new THREE.Color();
+ [0,1].forEach(kind=>{const mine=trees.filter((t,i)=>(t[4]>1.1?1:0)===kind);if(!mine.length)return;
+  const crownParts=instChunked(crownGeo(kind),leafMat,mine.map(t=>[t[0],t[1],t[2],t[3],t[4]]));TREE_MESHES.push(...crownParts.map(c=>c.mesh));
+  for(const c of crownParts)c.items.forEach((t,i)=>{tc3.set(AUT[(r()*AUT.length)|0]);c.mesh.setColorAt(i,tc3)});
+  instChunked(trunkGeo(kind),new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),mine.map(t=>[t[0],t[1],t[2],t[3],t[4]]))});
  instGeo(new THREE.BoxGeometry(9,.2,9),new THREE.MeshStandardMaterial({color:'#3a2e24',roughness:1}),pits,false);
  const hydG=merge([cyl2(1.1,1.2,4,0,2,0,'#b3261e'),cyl2(1.3,1.3,.6,0,4.3,0,'#b3261e'),sphC(1,0,4.6,0,'#b3261e'),colBox(3.6,.9,.9,0,2.8,0,'#9a2019')]);
  instGeo(hydG,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5}),hyd);
@@ -110,3 +110,53 @@ function updateCity(dt,n){
  boardT+=dt;if(boardT>.6){boardT=0;drawBoards(S.time)}
  updateSignals(dt);
  const wet=S.rain;if(groundMat){groundMat.roughness=.92-wet*.62;groundMat.metalness=wet*.25}if(swMat){swMat.roughness=.95-wet*.5}}
+
+/* ----- trees ----- */
+// The leaves: a canvas of small leaves in greys and soft greens (the instance colour gives each tree its hue), packed
+// solid in the middle and ragged at the edge, so a flat card reads as a clump of leaves with a frilly outline.
+function leafTex(){const c=cvs(256,256),g=c.getContext('2d'),r=rng(808);
+ for(let i=0;i<900;i++){const a=r()*Math.PI*2,d=Math.sqrt(r())*118,x=128+Math.cos(a)*d,y=128+Math.sin(a)*d*.92;
+  const l=48+r()*40-(y-128)*.12,h=80+r()*40;
+  g.fillStyle='hsl('+h+','+(12+r()*18)+'%,'+Math.max(25,Math.min(95,l))+'%)';
+  g.save();g.translate(x,y);g.rotate(r()*Math.PI*2);g.beginPath();g.ellipse(0,0,7+r()*5,3.2+r()*2.2,0,0,Math.PI*2);g.fill();
+  g.fillStyle='rgba(0,0,0,.18)';g.fillRect(-6,-.4,12,.8);g.restore()}
+ g.strokeStyle='rgba(60,45,30,.8)';g.lineWidth=2;for(let i=0;i<6;i++){g.beginPath();g.moveTo(128,128);g.lineTo(128+(r()-.5)*200,128+(r()-.5)*200);g.stroke()}
+ const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+// Put geometries with position, normal, uv and colour into one.
+function mergeUV(list){let nv=0,ni=0;for(const g of list){nv+=g.attributes.position.count;ni+=g.index.count}
+ const A=new Float32Array(nv*3),N=new Float32Array(nv*3),U=new Float32Array(nv*2),C=new Float32Array(nv*3),I=new Uint16Array(ni);let vo=0,io=0;
+ for(const g of list){A.set(g.attributes.position.array,vo*3);N.set(g.attributes.normal.array,vo*3);U.set(g.attributes.uv.array,vo*2);C.set(g.attributes.color.array,vo*3);
+  const ix=g.index.array;for(let i=0;i<ix.length;i++)I[io+i]=ix[i]+vo;vo+=g.attributes.position.count;io+=ix.length;g.dispose()}
+ const m=new THREE.BufferGeometry();m.setAttribute('position',new THREE.BufferAttribute(A,3));m.setAttribute('normal',new THREE.BufferAttribute(N,3));
+ m.setAttribute('uv',new THREE.BufferAttribute(U,2));m.setAttribute('color',new THREE.BufferAttribute(C,3));m.setIndex(new THREE.BufferAttribute(I,1));return m}
+// A crown (kind 0: a street tree, taller than wide; kind 1: a broad park tree), centred about 30 up. Leaf cards sit on
+// an egg-shaped canopy facing out, around a lumpy core that fills the gaps. Normals point out from the canopy's
+// middle so it is lit as one soft mass; the colour darkens toward the bottom and the inside (shade under the leaves).
+function crownGeo(kind){const r=rng(61+kind),parts=[],rx=kind?15:10,ry=kind?10:12,cy=kind?30:31;
+ for(let i=0;i<4;i++){const g=new THREE.SphereGeometry((kind?6.5:5.2)*(.8+r()*.3),6,4);g.translate((r()-.5)*rx*.7,cy+(r()-.5)*ry*.5,(r()-.5)*rx*.7);
+  const uv=g.attributes.uv;for(let k=0;k<uv.count;k++)uv.setXY(k,.5+(r()-.5)*.1,.5+(r()-.5)*.1);parts.push(g)}   // solid leaves from the middle of the texture
+ const n=kind?34:28,dummy=new THREE.Object3D();
+ for(let i=0;i<n;i++){const u=r()*2-1,a=r()*Math.PI*2,q=Math.sqrt(1-u*u),k=.75+r()*.3,x=Math.cos(a)*q*rx*k,y=u*ry*k,z=Math.sin(a)*q*rx*k;
+  const g=new THREE.PlaneGeometry(1,1),sz=(kind?13:11)*(.8+r()*.4);
+  dummy.position.set(x,cy+y,z);dummy.lookAt(x*3,cy+y*3,z*3);dummy.rotateZ(r()*Math.PI*2);dummy.rotateX((r()-.5)*.9);dummy.scale.set(sz,sz,sz);dummy.updateMatrix();
+  g.applyMatrix4(dummy.matrix);parts.push(g)}
+ for(const g of parts){const p=g.attributes.position,nm=g.attributes.normal,col=new Float32Array(p.count*3);
+  for(let k=0;k<p.count;k++){const x=p.getX(k),y=p.getY(k)-cy,z=p.getZ(k),L=Math.hypot(x/rx,y/ry,z/rx)||1;
+   nm.setXYZ(k,x/rx/L,y/ry/L+.25,z/rx/L);
+   const shade=clamp(.55+.35*(y/ry)+.25*Math.min(1,L),.35,1.05);col[k*3]=col[k*3+1]=col[k*3+2]=shade}
+  g.setAttribute('color',new THREE.BufferAttribute(col,3))}
+ const m=mergeUV(parts);m.attributes.normal.needsUpdate=true;return m}
+// The trunk: tapered, a little crooked, forking into branches that reach up into the crown, with a bark colour
+// that darkens toward the ground.
+function trunkGeo(kind){const r=rng(97+kind),parts=[],bark='#5a4636';
+ const seg=(x0,y0,z0,x1,y1,z1,r0,r1)=>{const L=Math.hypot(x1-x0,y1-y0,z1-z0),g=new THREE.CylinderGeometry(r1,r0,L,6,1);g.translate(0,L/2,0);
+  const v=new THREE.Vector3(x1-x0,y1-y0,z1-z0).normalize();g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),v)));
+  g.translate(x0,y0,z0);parts.push(ensureC(g,bark))};
+ const lean=(r()-.5)*2,top=kind?17:20;
+ seg(0,0,0,lean*.4,top*.55,0,1.5,1.15);seg(lean*.4,top*.55,0,lean,top,(r()-.5)*1.5,1.15,.85);
+ for(let i=0;i<(kind?5:4);i++){const a=i/(kind?5:4)*Math.PI*2+r()*.8,len=(kind?14:10)*(.7+r()*.4),y0=top*(.75+r()*.25);
+  seg(lean*.8,y0,0,lean*.8+Math.cos(a)*len*.75,y0+len*(kind?.55:.8),Math.sin(a)*len*.75,.6,.25)}
+ seg(lean,top,0,lean+(r()-.5)*3,top+10,(r()-.5)*3,.8,.3);
+ const g=merge(parts),c=g.attributes.color,p=g.attributes.position;
+ for(let i=0;i<p.count;i++){const k=.65+.35*Math.min(1,p.getY(i)/12);c.setXYZ(i,c.getX(i)*k,c.getY(i)*k,c.getZ(i)*k)}
+ return g}

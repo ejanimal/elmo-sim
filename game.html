@@ -69,6 +69,22 @@ padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-
 #shop .foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--curb);padding-top:10px}
 #shopcash{font:400 28px var(--display);color:var(--neon);letter-spacing:.06em}
 #shopx{font:400 20px var(--display);letter-spacing:.1em;background:transparent;color:var(--ink);border:1px solid var(--curb);padding:6px 16px;cursor:pointer}
+#inv{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,7,10,.72);padding:16px;box-sizing:border-box;z-index:4}
+#inv[hidden]{display:none}
+#inv .card{width:min(640px,100%);background:#0f1116;border:1px solid var(--curb);box-shadow:0 0 40px rgba(143,180,255,.12);padding:16px 18px}
+#inv h2{margin:0;font:400 44px/1 var(--display);letter-spacing:.05em;color:#8fb4ff}
+#inv .sub{color:var(--dim);margin:6px 0 12px;font-size:13px}#inv kbd{font:13px var(--mono);border:1px solid currentColor;padding:1px 6px;margin-right:6px}
+#invlist{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+#invlist button{position:relative;text-align:left;background:#1a1d26;color:var(--ink);border:1px solid var(--curb);padding:10px;cursor:pointer;min-height:96px;font:inherit}
+#invlist button .k{position:absolute;top:6px;right:8px;font:14px var(--mono);color:var(--dim)}
+#invlist button canvas{display:block;width:100%;height:40px;margin-bottom:6px}
+#invlist button b{display:block;font:400 20px var(--display);letter-spacing:.06em}
+#invlist button small{display:block;font:11px var(--mono);color:var(--dim);letter-spacing:.04em}
+#invlist button[aria-pressed="true"]{border-color:#8fb4ff;background:#1d2840;box-shadow:inset 0 0 0 1px #8fb4ff}
+#invlist button:disabled{opacity:.35;cursor:default}
+#invlist button:focus-visible,#invx:focus-visible{outline:2px solid #ffb547;outline-offset:2px}
+#inv .foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--curb);padding-top:10px;font:12px var(--mono);color:var(--dim)}
+#invx{font:400 18px var(--display);letter-spacing:.08em;background:transparent;color:var(--ink);border:1px solid var(--curb);padding:6px 12px;cursor:pointer}
 #set{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,7,10,.72);padding:16px;box-sizing:border-box;z-index:4}
 #set[hidden]{display:none}
 #set .card{width:min(520px,100%);background:#0f1116;border:1px solid var(--curb);box-shadow:0 0 40px rgba(53,224,194,.1);padding:16px 18px}
@@ -100,6 +116,10 @@ padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-
 <h2>IRONSIDE <em>ARMS</em></h2><p class="sub">Press a number to buy the gun, or more ammo once you own it. <kbd>B</kbd> or <kbd>ESC</kbd> to leave.</p>
 <div id="shoplist"></div><div class="foot"><span id="shopcash"></span><button id="shopx" type="button">LEAVE</button></div>
 </div></div>
+<div id="inv" hidden role="dialog" aria-label="Inventory"><div class="card">
+<h2>INVENTORY</h2><p class="sub">Pick what Rook holds: click it or press its number. <kbd>Z</kbd> or <kbd>ESC</kbd> to close.</p>
+<div id="invlist"></div><div class="foot"><span id="invnow"></span><button id="invx" type="button">BACK</button></div>
+</div></div>
 <div id="set" hidden role="dialog" aria-label="Settings"><div class="card">
 <h2>SETTINGS <em>&amp; GRAPHICS</em></h2><p class="sub">The game waits while this is open. <kbd>T</kbd> or <kbd>ESC</kbd> to go back.</p>
 <div id="setlist"></div><div class="foot"><span id="setnow"></span><button id="setx" type="button">BACK TO THE CITY</button></div>
@@ -108,7 +128,7 @@ padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-
 <div id="start"><div class="card">
 <h1>CRIMSON<br><em>CITY</em></h1>
 <p>You are Rook, a courier with a bad reputation, a good memory for streets, and a pigeon named Pidge who talks too much. New York never forgets a face. Neither do its people.</p>
-<div class="keys"><div><kbd>WASD</kbd>move / drive</div><div><kbd>SHIFT</kbd>sprint</div><div><kbd>E</kbd>car, door, counter</div><div><kbd>SPACE</kbd>handbrake</div><div><kbd>CLICK / J</kbd>punch / shoot</div><div><kbd>1–6</kbd>fists, stun, guns</div><div><kbd>R</kbd>reload</div><div><kbd>B</kbd>gun shop (orange sign)</div><div><kbd>H</kbd>taxi duty (in a taxi)</div><div><kbd>Y</kbd>weather</div><div><kbd>M</kbd>sound on / off</div><div><kbd>T</kbd>settings / graphics</div><div><kbd>G</kbd>swap jacket</div><div><kbd>Q / C</kbd>turn camera</div><div><kbd>R-DRAG</kbd>look around</div><div><kbd>WHEEL</kbd>zoom</div><div><kbd>O</kbd>graphics auto / high / medium / low</div><div><kbd>P</kbd>performance numbers</div></div>
+<div class="keys"><div><kbd>WASD</kbd>move / drive</div><div><kbd>SHIFT</kbd>sprint</div><div><kbd>E</kbd>car, counter</div><div><kbd>Z</kbd>inventory: pick a weapon</div><div><kbd>SPACE</kbd>handbrake</div><div><kbd>CLICK / J</kbd>punch / shoot</div><div><kbd>1–6</kbd>fists, stun, guns</div><div><kbd>WALK IN</kbd>doors open as you go</div><div><kbd>R</kbd>reload</div><div><kbd>B</kbd>gun shop (orange sign)</div><div><kbd>H</kbd>taxi duty (in a taxi)</div><div><kbd>Y</kbd>weather</div><div><kbd>M</kbd>sound on / off</div><div><kbd>T</kbd>settings / graphics</div><div><kbd>G</kbd>swap jacket</div><div><kbd>Q / C</kbd>turn camera</div><div><kbd>R-DRAG</kbd>look around</div><div><kbd>WHEEL</kbd>zoom</div><div><kbd>O</kbd>graphics auto / high / medium / low</div><div><kbd>P</kbd>performance numbers</div></div>
 <button id="go" type="button">START NIGHT SHIFT</button>
 </div></div>
 </div>
@@ -283,8 +303,9 @@ stunHeat:0,desc:{veh:0,outfit:0},reports:[],block:0,
  found:[],job:null,hint:'',  // found: hidden packages picked up (indexes into PACKAGES); job: a taxi fare or street race (sim/jobs.js); hint: what E does here
 
  slow:0,hitstop:0,             // slow: seconds of slow motion left (a big crash, a knockout); hitstop: a punch's freeze
- robbing:0,raceCool:0,fareWait:0,   // robbing: when you last robbed a till; raceCool: when the last race ended; fareWait: next taxi fare
- shop:false,settings:false};   // shop: the gun shop menu is open, settings: the T menu is open (the game waits for both)
+ robbing:0,raceCool:0,fareWait:0,sprayed:false,   // robbing: when you last robbed a till; raceCool: when the last race ended; fareWait: next taxi fare;
+ // sprayed: this visit to the spray shop is done (drive out to use it again)
+ shop:false,settings:false,inv:false};   // shop: the gun shop menu is open, settings: the T menu, inv: the Z inventory (the game waits for all three)
 const P={x:START.x,y:START.y,a:0,hp:100,car:null,fire:0,outfit:0,
  view:0,                          // the camera's heading, set by main.js: W walks that way
  gun:'fists',arms:{},             // arms: guns bought at the gun shop, {id:{mag, res}} (rounds loaded, rounds spare)
@@ -1436,7 +1457,7 @@ const ROOMS=(()=>{
    solid:[[8,44,16,74,6,'couch'],[54,30,82,37,8,'desk'],[0,0,90,4,30,'elevator']],
    clerk:{x:68,y:22,look:3,line:'Evening, Mr. Rook.'},
    spots:[{x:24,y:59,r:14,act:'rest',hint:'REST A FEW HOURS'}]}];
- list.forEach((R,i)=>{R.ox=ROOM_FAR-i*ROOM_GAP;R.oy=ROOM_FAR;R.id=i;R.guests=[];R.robT=0;R.robbedAt=-1e9;
+ list.forEach((R,i)=>{R.ox=ROOM_FAR-i*ROOM_GAP;R.oy=ROOM_FAR;R.id=i;R.guests=[];R.robT=0;R.robbedAt=-1e9;R.doorOpen=0;R.doorT=0;
   R.clerk.x+=R.ox;R.clerk.y+=R.oy;R.clerk.a=Math.PI/2;R.clerk.id=900000+i;R.clerk.hp=100;
   for(const s of R.spots){s.x+=R.ox;s.y+=R.oy}
   R.exit={x:R.ox+R.w/2,y:R.oy+R.d-6}});
@@ -1448,13 +1469,29 @@ function roomBlocked(R,x,y,r){
  for(const g of R.guests)if(Math.hypot(x-g.x,y-g.y)<r+3)return true;   // customers (sim/pedmind.js)
  return Math.hypot(x-R.clerk.x,y-R.clerk.y)<r+3}
 function doorNear(){if(P.car||P.inside)return null;let best=null,bd=20;for(const R of ROOMS){const d=Math.hypot(P.x-R.door.x,P.y-R.door.y);if(d<bd){bd=d;best=R}}return best}
+/* Doors are walked through, not opened with a key. R.door is on the pavement in front of the building, facing the
+ street (R.door.a); the wall is half a tile behind it. Walking up to the wall in front of the door takes you in;
+ walking out through the doorway inside takes you back out, a step onto the pavement (so you don't walk straight
+ back in). Each door swings open as someone comes near (R.doorOpen, 0 shut to 1 open; render/interiors.js). */
+const DOOR_IN=6,DOOR_HALF=7;                       // how close to the wall (from the door spot) and how far to the side
+function doorOffset(R,x,y){const c=Math.cos(R.door.a),s=Math.sin(R.door.a),dx=x-R.door.x,dy=y-R.door.y;
+ return{toWall:-(dx*c+dy*s),side:-dx*s+dy*c}}      // toWall: how far from the door spot toward the building
+function walkInDoor(){if(P.car||P.inside||P.hp<=0)return null;
+ for(const R of ROOMS){const o=doorOffset(R,P.x,P.y);if(o.toWall>DOOR_IN&&Math.abs(o.side)<DOOR_HALF)return R}return null}
+function atRoomExit(R){return P.iy>R.oy+R.d-7&&Math.abs(P.ix-R.exit.x)<8}
+function updateDoors(dt){
+ for(const R of ROOMS){let want=0;
+  if(P.inside===R)want=Math.hypot(P.ix-R.exit.x,P.iy-R.exit.y)<22?1:0;
+  else if(!P.inside&&!P.car){const o=doorOffset(R,P.x,P.y);if(o.toWall>-14&&Math.abs(o.side)<14)want=1}
+  if(R.doorT>0){R.doorT-=dt;want=1}                 // held open a moment after someone goes through
+  R.doorOpen+=clamp(want-R.doorOpen,-dt*2.2,dt*4)}}
 function clerkSay(R,t){const c=R.clerk;c.says=t;c.sayT=3;subtitle(R.kind==='diner'?'Waitress':R.kind==='lobby'?'Doorman':'Clerk',t)}
 
-function enterRoom(R){P.inside=R;P.ix=R.exit.x;P.iy=R.exit.y-6;P.a=-Math.PI/2;
+function enterRoom(R){P.inside=R;R.doorT=.8;P.x=R.door.x;P.y=R.door.y;P.ix=R.exit.x;P.iy=R.exit.y-6;P.a=-Math.PI/2;
  keys.j=false;mouse.down=false;
  seedGuests(R);clerkSay(R,R.clerk.line)}
 function leaveRoom(){const R=P.inside;if(!R)return;P.inside=null;
- P.x=R.door.x+Math.cos(R.door.a)*8;P.y=R.door.y+Math.sin(R.door.a)*8;P.a=R.door.a;R.robT=0}
+ P.x=R.door.x+Math.cos(R.door.a)*8;P.y=R.door.y+Math.sin(R.door.a)*8;P.a=R.door.a;R.robT=0;R.doorT=.8}
 
 // One step while inside: walk around the room, use the counter, rob the till.
 function updateInside(dt){const R=P.inside;
@@ -1468,12 +1505,11 @@ function updateInside(dt){const R=P.inside;
  const c=R.clerk;if(c.sayT>0){c.sayT-=dt;if(c.sayT<=0)c.says=null}
  // what E does here, shown as a hint
  const spot=R.spots.find(s=>Math.hypot(P.ix-s.x,P.iy-s.y)<s.r);
- const atExit=Math.hypot(P.ix-R.exit.x,P.iy-R.exit.y)<14;
- S.hint=atExit?'<kbd>E</kbd> LEAVE':spot?'<kbd>E</kbd> '+spot.hint:'';
+ if(atRoomExit(R)){leaveRoom();return}            // out through the doorway
+ S.hint=spot?'<kbd>E</kbd> '+spot.hint:'';
  robTill(R,dt,aiming);                            // (may replace the hint with the robbery's progress)
  if(!pressed.e)return;
  delete pressed.e;                                // so the same press doesn't also take a car outside
- if(atExit){leaveRoom();return}
  if(spot)useSpot(R,spot)}
 function useSpot(R,s){
  if(s.act==='shop'){S.shop=true;keys.j=false;mouse.down=false;return}
@@ -1505,7 +1541,7 @@ function robTill(R,dt,aiming){
 function hiddenInside(){return!!P.inside&&!(S.robbing&&S.time-S.robbing<60&&P.inside.robbedAt===S.robbing)}
 
 /* ==== src/sim/jobs.js ==== */
-/* ======== side jobs: taxi fares, street races, hidden packages ========
+/* ======== side jobs: taxi fares, street races, hidden packages, courier runs, the spray shop ========
  One job runs at a time, in S.job; its target (S.job.target) gets a ring in the street and a dot on the minimap. */
 
 /* ----- hidden packages: twenty boxes tucked into alleys, parks and quiet corners, the same every visit ----- */
@@ -1605,13 +1641,57 @@ function dropFare(line,pay){const J=S.job,c=P.car||P,q=mkPed(c.x+Math.cos((c.a||
  S.job=null;S.fareWait=4}
 
 function updateJobs(dt){
- checkPackages();
- if(S.job){if(S.job.kind==='race')updateRace(dt);else updateTaxi(dt);return}
+ checkPackages();updateSpray();
+ if(S.job){if(S.job.kind==='race')updateRace(dt);else if(S.job.kind==='courier')updateCourier(dt);else updateTaxi(dt);return}
+ if(courierStartNear()){courierParcel(DEPOT,0);say('Pidge: Back on the clock. Address is on the map. Go, go, go.');return}
  const R=raceStartNear();
  if(R){S.hint=P.car.v<30?'':'STOP IN THE RING TO RACE';if(P.car.v<30)startRace(R);return}
  if(!P.car||!P.car.taxi)return;
  if(!P.duty){S.hint='<kbd>H</kbd> TAXI DUTY';return}                              // H in a taxi: start taking fares
  if(S.wanted<1){S.fareWait=(S.fareWait||3)-dt;if(S.fareWait<=0){S.fareWait=3;newFare()}}}
+
+/* ----- courier runs: Rook's day job. Walk or drive into the blue ring at the depot and dispatch hands you a
+ parcel for an address across town. Get it there before the clock runs out; each parcel delivered in a row pays
+ more and the next one comes straight over the radio. Late, and the run is over. ----- */
+const DEPOT=storefront(2*BS+8,2*BS+5,[SHOP,...ROOMS.map(R=>R.door)]);
+const COURIER_STREAK_MAX=4;
+function courierParcel(from,streak){
+ for(let i=0;i<80;i++){const [tx,ty]=pick(sidewalks),x=tx*T+T/2,y=ty*T+T/2,d=Math.hypot(x-from.x,y-from.y);
+  if(d<700||d>2300||solidAt(x,y))continue;
+  const pay=Math.round((40+d/20)*(1+.25*Math.min(streak,COURIER_STREAK_MAX)));
+  S.job={kind:'courier',target:{x,y},d,timer:d/62+25,pay,streak,zone:crossStreet(x,y),text:''};
+  toast('PARCEL FOR '+S.job.zone,'#5ab0ff');return true}
+ return false}
+function courierStartNear(){if(S.job||P.inside||S.wanted>=1)return false;const o=P.car||P;
+ return Math.hypot(o.x-DEPOT.x,o.y-DEPOT.y)<(P.car?30:16)&&(!P.car||P.car.v<30)}
+function updateCourier(dt){const J=S.job,o=P.inside?P:P.car||P;
+ J.timer-=dt;J.text='COURIER: '+J.zone+' · $'+J.pay+(J.streak?' · STREAK x'+(J.streak+1):'')+' · '+Math.max(0,Math.ceil(J.timer))+'s';
+ if(J.timer<=0){toast('TOO LATE · RUN OVER','#e0243b');say('Pidge: Late again. Dispatch says come back when you can read a clock.');S.job=null;return}
+ if(P.inside||Math.hypot(o.x-J.target.x,o.y-J.target.y)>(P.car?40:20)||(P.car&&P.car.v>30))return;
+ const tip=Math.round(J.timer*.8);S.cash+=J.pay+tip;markSave();burst(780,.2,'triangle',.08,1.5);
+ toast('DELIVERED  +$'+(J.pay+tip),'#35e0c2');
+ if(J.streak===0)say('Pidge: Signed for. Dispatch has another one already. They love you. They don\'t say it.');
+ const at={x:J.target.x,y:J.target.y};S.job=null;courierParcel(at,J.streak+1)}
+
+/* ----- the spray shop: drive into the paint bay and stop. For $100 the car is fixed, painted a new colour, and
+ the police lose its description: any wanted level is wiped. One car per visit: drive out before the next. ----- */
+const SPRAY=storefront(3*BS+8,BS+5,[SHOP,DEPOT,...ROOMS.map(R=>R.door)]);
+const SPRAY_COST=100,SPRAY_COLORS=['#1d3b6a','#6a1d1d','#2e5a2e','#d8d4cc','#141416','#c46a1a','#5a2e6a','#8a8f96'];
+function sprayNear(){return!!P.car&&Math.hypot(P.car.x-SPRAY.x,P.car.y-SPRAY.y)<26}
+function updateSpray(){
+ if(!sprayNear()){S.sprayed=false;return}
+ if(S.sprayed||P.car.wreck)return;
+ if(P.car.v>12){S.hint='STOP IN THE PAINT BAY · $'+SPRAY_COST;return}
+ S.sprayed=true;
+ if(S.cash<SPRAY_COST){toast('SPRAY SHOP: $'+SPRAY_COST+', COME BACK WITH CASH','#e0243b');return}
+ respray(P.car);S.cash-=SPRAY_COST;markSave()}
+function respray(c){
+ c.hp=100;c.burn=0;c.dents=[];c.glass={};c.lost=[];c.crash=0;
+ c.col=pick(SPRAY_COLORS.filter(k=>k!==c.col));c.taxi=false;
+ c.id=++carId;                                    // a new id: render/sync.js draws it again, clean and in the new colour
+ const hadStars=S.wanted>=1;S.wanted=0;S.unseen=0;S.bust=0;S.desc.veh=0;S.status='';
+ toast(hadStars?'NEW PAINT · COPS LOST YOU':'FIXED AND RESPRAYED','#35e0c2');
+ burst(300,.5,'sawtooth',.05,.6)}
 
 /* ==== src/ui/minimap.js ==== */
 /* ---------- minimap ---------- */
@@ -1624,6 +1704,8 @@ function drawMini(){
  for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){m.fillStyle=colz[tile[ty*W+tx]];m.fillRect(ox+tx*T*sc,oy+ty*T*sc,T*sc+.6,T*sc+.6)}
  for(const k of cars)if(k.kind==='cop'&&!k.wreck){m.fillStyle=Math.floor(S.time*4)%2?'#ff3040':'#4a60ff';m.fillRect(ox+k.x*sc-3,oy+k.y*sc-3,6,6)}
  m.fillStyle='#ff9a2e';m.fillRect(clamp(ox+SHOP.x*sc,8,s-8)-4,clamp(oy+SHOP.y*sc,8,s-8)-4,8,8);   // the gun shop
+ m.fillStyle='#5ab0ff';m.fillRect(clamp(ox+DEPOT.x*sc,8,s-8)-4,clamp(oy+DEPOT.y*sc,8,s-8)-4,8,8);   // the courier depot
+ m.fillStyle='#ff5ad1';m.fillRect(clamp(ox+SPRAY.x*sc,8,s-8)-4,clamp(oy+SPRAY.y*sc,8,s-8)-4,8,8);   // the spray shop
  for(const R of ROOMS)if(R.kind!=='gun'){m.fillStyle='#8fe3ff';m.fillRect(ox+R.door.x*sc-3,oy+R.door.y*sc-3,6,6)}   // doors you can walk through
  if(!S.job)for(const R of RACES){const p=R.route[0];m.fillStyle='#fff';m.fillRect(ox+p.x*sc-4,oy+p.y*sc-4,8,8);m.fillStyle='#111';m.fillRect(ox+p.x*sc-4,oy+p.y*sc-4,4,4);m.fillRect(ox+p.x*sc,oy+p.y*sc,4,4)}   // race starts
  if(S.job&&S.job.target){const t=S.job.target;m.fillStyle='#ffb62e';m.beginPath();m.arc(clamp(ox+t.x*sc,10,s-10),clamp(oy+t.y*sc,10,s-10),6,0,6.3);m.fill()}
@@ -1852,6 +1934,40 @@ function fireEscape(ch,ax,az,bx,bz,nx,nz,h,vb){
 function tank(ch,x,y,z){const ta=bk3(ch,'trim',false,true),wd='#6b4a2f';
  ta.geom(new THREE.CylinderGeometry(6,6,11,12).translate(x,y+11.5,z),wd);ta.geom(new THREE.ConeGeometry(6.8,4.5,12).translate(x,y+19.2,z),wd);
  for(const [a,c] of [[-4,-4],[4,-4],[-4,4],[4,4]])ta.box(x+a-.4,y,z+c-.4,x+a+.4,y+6,z+c+.4,'#2a2622')}
+/* Windows that stand out of the wall: on brick, brownstone, stone and painted fronts each window in the facade
+ texture (render/facades.js: 4 bays x 4 floors per texture) gets a real sill, a lintel and two jambs, placed on the
+ texture's window, so the picture and the 3D trim line up. Glass towers get mullion fins and a ledge at each floor.
+ They go into their own 'win' meshes (DETAIL_MESHES), which LOW quality hides. */
+const DETAIL_MESHES=[];
+// window positions inside one bay (BAY wide, FH tall), from the texture's pixels (128 px per bay and per floor)
+const WPX=BAY/128,WPY=FH/128,wy=p=>FH*(1-p/128);
+// One piece of trim standing out of a wall: t along the wall from corner a, y up, o out from the wall. Only the
+// faces that can be seen are made (never the back, against the wall): front, the two ends, and the top and/or bottom.
+function wallBox(acc,ax,az,dx,dz,nx,nz,t0,t1,y0,y1,o0,o1,col,top,bottom){
+ const P3=(t,y,o)=>[ax+dx*t+nx*o,y,az+dz*t+nz*o];
+ acc.quad(P3(t0,y0,o1),P3(t1,y0,o1),P3(t1,y1,o1),P3(t0,y1,o1),nx,0,nz,null,col);                       // front
+ acc.quad(P3(t0,y0,o0),P3(t0,y0,o1),P3(t0,y1,o1),P3(t0,y1,o0),-dx,0,-dz,null,col);                     // ends
+ acc.quad(P3(t1,y0,o1),P3(t1,y0,o0),P3(t1,y1,o0),P3(t1,y1,o1),dx,0,dz,null,col);
+ if(top)acc.quad(P3(t0,y1,o1),P3(t1,y1,o1),P3(t1,y1,o0),P3(t0,y1,o0),0,1,0,null,col);
+ if(bottom)acc.quad(P3(t0,y0,o0),P3(t1,y0,o0),P3(t1,y0,o1),P3(t0,y0,o1),0,-1,0,null,col)}
+const TRIM_FLOORS=7;                               // full window trim this many floors up; higher, a sill and a lintel only
+function windowTrim(ch,ax,az,bx,bz,nx,nz,ys,h,vb,f){
+ const acc=bk3(ch,'win',false,true),L=Math.hypot(bx-ax,bz-az),dx=(bx-ax)/L,dz=(bz-az)/L;
+ if(f.k==='glass'||f.k==='grid'){const half=f.k==='grid'?1.6:.35,dep=f.k==='grid'?1.1:.9;
+  for(let t=BAY;t<L-1;t+=BAY)wallBox(acc,ax,az,dx,dz,nx,nz,t-half,t+half,ys,h-1,0,dep,f.trim,true,false);     // mullion fins
+  for(let y=vb+FH;y<h-4;y+=FH)wallBox(acc,ax,az,dx,dz,nx,nz,.3,L-.3,y-2.6,y-1.2,0,.7,f.trim,true,true);        // a ledge at each floor
+  return}
+ for(let y=vb,fl=0;y+FH<=h;y+=FH,fl++){if(y<ys-1)continue;const full=fl<TRIM_FLOORS;
+  for(let t=0;t+BAY<=L+.01;t+=BAY){
+   wallBox(acc,ax,az,dx,dz,nx,nz,t+30*WPX,t+98*WPX,wy(111)+y,wy(104)+y,0,1.2,f.lint,true,false);             // sill
+   wallBox(acc,ax,az,dx,dz,nx,nz,t+28*WPX,t+100*WPX,wy(26)+y,wy(14)+y,0,.9,f.lint,full,true);                // lintel
+   if(!full)continue;
+   wallBox(acc,ax,az,dx,dz,nx,nz,t+33*WPX,t+37*WPX,wy(104)+y,wy(26)+y,0,.5,f.frame,false,false);             // jambs
+   wallBox(acc,ax,az,dx,dz,nx,nz,t+91*WPX,t+95*WPX,wy(104)+y,wy(26)+y,0,.5,f.frame,false,false)}}}
+// Each frame: the trim is drawn only in the neighbourhood chunks near the camera (it is too small to see further off).
+const DETAIL_FAR=900;
+function syncDetail(){if(PERF.level===0)return;const c=camera.position;
+ for(const m of DETAIL_MESHES){const b=m.geometry.boundingSphere;m.visible=Math.hypot(b.center.x-c.x,b.center.z-c.z)<b.radius+DETAIL_FAR}}
 function building(ch,x0,z0,x1,z1,h,st,ext,o){
  const fa=bk3(ch,'f'+st,true,false),ta=bk3(ch,'trim',false,true),f=FAC[st],base=o.base||0,uo=(BR()*4|0)*.25,vo=(BR()*4|0)*.25,vb=o.shops?STORE:base;
  const SIDES=[['s',x0,z1,x1,z1,0,1],['n',x1,z0,x0,z0,0,-1],['e',x1,z1,x1,z0,1,0],['w',x0,z0,x0,z1,-1,0]];
@@ -1860,6 +1976,7 @@ function building(ch,x0,z0,x1,z1,h,st,ext,o){
  for(const [k,ax,az,bx,bz,nx,nz] of SIDES){const ex=ext[k],ys=o.shops&&ex?STORE:base;
   wall(fa,ax,az,bx,bz,nx,nz,ys,h,uo,vo,vb);
   if(!ex)continue;
+  windowTrim(ch,ax,az,bx,bz,nx,nz,ys,h,vb,f);
   if(o.shops){storeWall(ch,ax,az,bx,bz,nx,nz,o);const b=[bx+nx*1.2,bz+nz*1.2];
    ta.box(Math.min(ax,b[0]),STORE-.6,Math.min(az,b[1]),Math.max(ax,b[0]),STORE+1.4,Math.max(az,b[1]),tc2)}
   if(!glassy){ // top cornice
@@ -1916,7 +2033,7 @@ function buildCity(){makeMats();
   const lm=LM[b.bj*BW+b.bi];if(lm){landmark(ch,lm,x0,z0,L);continue}
   if(!b.alley&&((dist==='mid'&&BR()<.75)||(dist==='fin'&&BR()<.55)||(dist==='man'&&BR()<.08)))towerBlock(ch,x0,z0,L,dist);
   else{rowOfBuildings(ch,dist,x0,z0,L,true,b.alley);rowOfBuildings(ch,dist,x0,z0,L,false,b.alley)}}
- for(const a of BUCK.values()){const k=a.key;a.mesh(k==='trim'?trimMat:k==='roof'?roofMat2:k==='shop'?shopMat:FMAT[+k.slice(1)])}}
+ for(const a of BUCK.values()){const k=a.key,m=a.mesh(k==='trim'||k==='win'?trimMat:k==='roof'?roofMat2:k==='shop'?shopMat:FMAT[+k.slice(1)]);if(m&&k==='win')DETAIL_MESHES.push(m)}}
 
 /* ==== src/render/furniture.js ==== */
 /* ======== street furniture, bridges, Times Square screens ======== */
@@ -1981,14 +2098,14 @@ function buildFurniture(){
  const lens=[],cols=[];for(const m of masts){const c=Math.cos(m[3]),s=Math.sin(m[3]);for(const ax of [30,50])for(const fz of [-1.7,1.7])for(let k=0;k<3;k++){const lx=ax,lz=fz,ly=37.2-k*2.7;lens.push([m[0]+lx*c+lz*s,m[1]+ly,m[2]-lx*s+lz*c,m[3]]);cols.push([m[4],k])}}
  const lm=instGeo(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({color:'#ffffff'}),lens.map(l=>[l[0],l[1],l[2],l[3],1]),false);
  sigLens={mesh:lm,cols};
- const crownG=(()=>{const p=[];for(const [x,y,z,s] of [[0,0,0,1],[5,2,3,.8],[-5,1,-3,.85],[1,5,0,.8]]){const g=new THREE.SphereGeometry(9*s,7,5),q=g.attributes.position;
-   for(let i=0;i<q.count;i++){const a=q.getX(i),b=q.getY(i),c=q.getZ(i),h=Math.sin(a*1.7+b*2.3)*Math.cos(c*1.9-a*.7)*1.4;const L=Math.hypot(a,b,c)||1;q.setXYZ(i,a+a/L*h,b+b/L*h,c+c/L*h)}
-   g.computeVertexNormals();g.translate(x,y,z);p.push(ensureC(g,'#ffffff'))}
-  const g=merge(p),c=g.attributes.color,q=rng(5);for(let i=0;i<c.count;i++){const k=.75+q()*.35;c.setXYZ(i,k,k,k)}return g})();
- const crownParts=instChunked(crownG,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95}),trees.map(t=>[t[0],t[1]+24*t[4],t[2],t[3],t[4]]));TREE_MESHES.push(...crownParts.map(c=>c.mesh));
- const AUT=['#4f7a3a','#5f7f34','#6b8a3a','#8a8a36','#b39a3c','#b8742f','#9a4a2a','#4a6a32'],tc3=new THREE.Color();
- for(const c of crownParts)c.items.forEach((t,i)=>{tc3.set(AUT[(r()*AUT.length)|0]);c.mesh.setColorAt(i,tc3)});
- instChunked(new THREE.CylinderGeometry(.9,1.3,24,6).translate(0,12,0),new THREE.MeshStandardMaterial({color:'#4a3a2c',roughness:1}),trees.map(t=>[t[0],t[1],t[2],0,t[4]]));
+ // trees: two kinds of crown (a tall street tree, a broad park tree) made of leaf cards around a leafy core, on a
+ // trunk that forks into branches; each tree gets its own tint (instance colour) and turn
+ const leafMat=new THREE.MeshStandardMaterial({map:leafTex(),vertexColors:true,alphaTest:.42,side:THREE.DoubleSide,roughness:.9});
+ const AUT=['#5f8a46','#6f9140','#7c9a46','#94963f','#b9a046','#c07c35','#a3552f','#567a3c','#4f7840','#6a8c3c'],tc3=new THREE.Color();
+ [0,1].forEach(kind=>{const mine=trees.filter((t,i)=>(t[4]>1.1?1:0)===kind);if(!mine.length)return;
+  const crownParts=instChunked(crownGeo(kind),leafMat,mine.map(t=>[t[0],t[1],t[2],t[3],t[4]]));TREE_MESHES.push(...crownParts.map(c=>c.mesh));
+  for(const c of crownParts)c.items.forEach((t,i)=>{tc3.set(AUT[(r()*AUT.length)|0]);c.mesh.setColorAt(i,tc3)});
+  instChunked(trunkGeo(kind),new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),mine.map(t=>[t[0],t[1],t[2],t[3],t[4]]))});
  instGeo(new THREE.BoxGeometry(9,.2,9),new THREE.MeshStandardMaterial({color:'#3a2e24',roughness:1}),pits,false);
  const hydG=merge([cyl2(1.1,1.2,4,0,2,0,'#b3261e'),cyl2(1.3,1.3,.6,0,4.3,0,'#b3261e'),sphC(1,0,4.6,0,'#b3261e'),colBox(3.6,.9,.9,0,2.8,0,'#9a2019')]);
  instGeo(hydG,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5}),hyd);
@@ -2031,6 +2148,56 @@ function updateCity(dt,n){
  boardT+=dt;if(boardT>.6){boardT=0;drawBoards(S.time)}
  updateSignals(dt);
  const wet=S.rain;if(groundMat){groundMat.roughness=.92-wet*.62;groundMat.metalness=wet*.25}if(swMat){swMat.roughness=.95-wet*.5}}
+
+/* ----- trees ----- */
+// The leaves: a canvas of small leaves in greys and soft greens (the instance colour gives each tree its hue), packed
+// solid in the middle and ragged at the edge, so a flat card reads as a clump of leaves with a frilly outline.
+function leafTex(){const c=cvs(256,256),g=c.getContext('2d'),r=rng(808);
+ for(let i=0;i<900;i++){const a=r()*Math.PI*2,d=Math.sqrt(r())*118,x=128+Math.cos(a)*d,y=128+Math.sin(a)*d*.92;
+  const l=48+r()*40-(y-128)*.12,h=80+r()*40;
+  g.fillStyle='hsl('+h+','+(12+r()*18)+'%,'+Math.max(25,Math.min(95,l))+'%)';
+  g.save();g.translate(x,y);g.rotate(r()*Math.PI*2);g.beginPath();g.ellipse(0,0,7+r()*5,3.2+r()*2.2,0,0,Math.PI*2);g.fill();
+  g.fillStyle='rgba(0,0,0,.18)';g.fillRect(-6,-.4,12,.8);g.restore()}
+ g.strokeStyle='rgba(60,45,30,.8)';g.lineWidth=2;for(let i=0;i<6;i++){g.beginPath();g.moveTo(128,128);g.lineTo(128+(r()-.5)*200,128+(r()-.5)*200);g.stroke()}
+ const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+// Put geometries with position, normal, uv and colour into one.
+function mergeUV(list){let nv=0,ni=0;for(const g of list){nv+=g.attributes.position.count;ni+=g.index.count}
+ const A=new Float32Array(nv*3),N=new Float32Array(nv*3),U=new Float32Array(nv*2),C=new Float32Array(nv*3),I=new Uint16Array(ni);let vo=0,io=0;
+ for(const g of list){A.set(g.attributes.position.array,vo*3);N.set(g.attributes.normal.array,vo*3);U.set(g.attributes.uv.array,vo*2);C.set(g.attributes.color.array,vo*3);
+  const ix=g.index.array;for(let i=0;i<ix.length;i++)I[io+i]=ix[i]+vo;vo+=g.attributes.position.count;io+=ix.length;g.dispose()}
+ const m=new THREE.BufferGeometry();m.setAttribute('position',new THREE.BufferAttribute(A,3));m.setAttribute('normal',new THREE.BufferAttribute(N,3));
+ m.setAttribute('uv',new THREE.BufferAttribute(U,2));m.setAttribute('color',new THREE.BufferAttribute(C,3));m.setIndex(new THREE.BufferAttribute(I,1));return m}
+// A crown (kind 0: a street tree, taller than wide; kind 1: a broad park tree), centred about 30 up. Leaf cards sit on
+// an egg-shaped canopy facing out, around a lumpy core that fills the gaps. Normals point out from the canopy's
+// middle so it is lit as one soft mass; the colour darkens toward the bottom and the inside (shade under the leaves).
+function crownGeo(kind){const r=rng(61+kind),parts=[],rx=kind?15:10,ry=kind?10:12,cy=kind?30:31;
+ for(let i=0;i<4;i++){const g=new THREE.SphereGeometry((kind?6.5:5.2)*(.8+r()*.3),6,4);g.translate((r()-.5)*rx*.7,cy+(r()-.5)*ry*.5,(r()-.5)*rx*.7);
+  const uv=g.attributes.uv;for(let k=0;k<uv.count;k++)uv.setXY(k,.5+(r()-.5)*.1,.5+(r()-.5)*.1);parts.push(g)}   // solid leaves from the middle of the texture
+ const n=kind?34:28,dummy=new THREE.Object3D();
+ for(let i=0;i<n;i++){const u=r()*2-1,a=r()*Math.PI*2,q=Math.sqrt(1-u*u),k=.75+r()*.3,x=Math.cos(a)*q*rx*k,y=u*ry*k,z=Math.sin(a)*q*rx*k;
+  const g=new THREE.PlaneGeometry(1,1),sz=(kind?13:11)*(.8+r()*.4);
+  dummy.position.set(x,cy+y,z);dummy.lookAt(x*3,cy+y*3,z*3);dummy.rotateZ(r()*Math.PI*2);dummy.rotateX((r()-.5)*.9);dummy.scale.set(sz,sz,sz);dummy.updateMatrix();
+  g.applyMatrix4(dummy.matrix);parts.push(g)}
+ for(const g of parts){const p=g.attributes.position,nm=g.attributes.normal,col=new Float32Array(p.count*3);
+  for(let k=0;k<p.count;k++){const x=p.getX(k),y=p.getY(k)-cy,z=p.getZ(k),L=Math.hypot(x/rx,y/ry,z/rx)||1;
+   nm.setXYZ(k,x/rx/L,y/ry/L+.25,z/rx/L);
+   const shade=clamp(.55+.35*(y/ry)+.25*Math.min(1,L),.35,1.05);col[k*3]=col[k*3+1]=col[k*3+2]=shade}
+  g.setAttribute('color',new THREE.BufferAttribute(col,3))}
+ const m=mergeUV(parts);m.attributes.normal.needsUpdate=true;return m}
+// The trunk: tapered, a little crooked, forking into branches that reach up into the crown, with a bark colour
+// that darkens toward the ground.
+function trunkGeo(kind){const r=rng(97+kind),parts=[],bark='#5a4636';
+ const seg=(x0,y0,z0,x1,y1,z1,r0,r1)=>{const L=Math.hypot(x1-x0,y1-y0,z1-z0),g=new THREE.CylinderGeometry(r1,r0,L,6,1);g.translate(0,L/2,0);
+  const v=new THREE.Vector3(x1-x0,y1-y0,z1-z0).normalize();g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),v)));
+  g.translate(x0,y0,z0);parts.push(ensureC(g,bark))};
+ const lean=(r()-.5)*2,top=kind?17:20;
+ seg(0,0,0,lean*.4,top*.55,0,1.5,1.15);seg(lean*.4,top*.55,0,lean,top,(r()-.5)*1.5,1.15,.85);
+ for(let i=0;i<(kind?5:4);i++){const a=i/(kind?5:4)*Math.PI*2+r()*.8,len=(kind?14:10)*(.7+r()*.4),y0=top*(.75+r()*.25);
+  seg(lean*.8,y0,0,lean*.8+Math.cos(a)*len*.75,y0+len*(kind?.55:.8),Math.sin(a)*len*.75,.6,.25)}
+ seg(lean,top,0,lean+(r()-.5)*3,top+10,(r()-.5)*3,.8,.3);
+ const g=merge(parts),c=g.attributes.color,p=g.attributes.position;
+ for(let i=0;i<p.count;i++){const k=.65+.35*Math.min(1,p.getY(i)/12);c.setXYZ(i,c.getX(i)*k,c.getY(i)*k,c.getZ(i)*k)}
+ return g}
 
 /* ==== src/render/train.js ==== */
 /* ======== the elevated train ========
@@ -2151,19 +2318,28 @@ const RIMS=['#b9bdc4','#1b1c1f','#9a8452','#d8dade'];
 // smooth in-between cross-sections so details like seams and pillars have room to show
 function denseSecs(secs,step){const out=[];for(let i=0;i<secs.length-1;i++){const a=secs[i],b=secs[i+1],n=Math.max(1,Math.ceil((b[0]-a[0])/step));
  for(let k=0;k<n;k++){const t=k/n;out.push(a.map((v,j)=>v+(b[j]-v)*t))}}out.push(secs[secs.length-1]);return out}
-function carLoft(secs,seg,colFn){const pos=[],col=[],idx=[],S=secs.length;
+// The body as one tube. Triangles that are all glass are put last (geometry.userData.glass: their index range),
+// so the mesh can draw them with a glass material; everything else uses the paint material.
+function carLoft(secs,seg,colFn,glassCol){const pos=[],col=[],idx=[],S=secs.length,isGlass=[];
  for(const [x,w,y0,y1,tp,pw] of secs){const yc=(y0+y1)/2,hh=(y1-y0)/2;
   for(let j=0;j<seg;j++){const t=j/seg*Math.PI*2,c=Math.cos(t),s=Math.sin(t),ez=Math.sign(c)*Math.pow(Math.abs(c),2/pw),ey=Math.sign(s)*Math.pow(Math.abs(s),2/pw);
-   const y=yc+hh*ey,z=w*ez*(1-tp*Math.max(0,ey));pos.push(x,y,z);const k=tc(colFn(x,y,z,w,y1,ey));col.push(k.r,k.g,k.b)}}
+   const y=yc+hh*ey,z=w*ez*(1-tp*Math.max(0,ey));pos.push(x,y,z);const cc=colFn(x,y,z,w,y1,ey),k=tc(cc);col.push(k.r,k.g,k.b);isGlass.push(cc===glassCol)}}
  for(let k=0;k<S-1;k++)for(let j=0;j<seg;j++){const a=k*seg+j,b=k*seg+(j+1)%seg,c=a+seg,d=b+seg;idx.push(a,c,b,b,c,d)}
  for(const [k,front] of [[0,false],[S-1,true]]){const s=secs[k],ci=pos.length/3,o=k*seg;pos.push(s[0],(s[2]+s[3])/2,0);const kk=tc(colFn(s[0],(s[2]+s[3])/2,0,s[1],s[3]));col.push(kk.r,kk.g,kk.b);
   for(let j=0;j<seg;j++)front?idx.push(ci,o+(j+1)%seg,o+j):idx.push(ci,o+j,o+(j+1)%seg)}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();return g}
+ const paintTris=[],glassTris=[];for(let i=0;i<idx.length;i+=3){const t=[idx[i],idx[i+1],idx[i+2]];(isGlass[t[0]]&&isGlass[t[1]]&&isGlass[t[2]]?glassTris:paintTris).push(...t)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(paintTris.concat(glassTris));g.computeVertexNormals();
+ g.userData.glass=[paintTris.length,glassTris.length];return g}
 const cylX=(r,w,x,y,z,c,seg)=>ensureC(new THREE.CylinderGeometry(r,r,w,seg||18).rotateX(Math.PI/2).translate(x,y,z),c);
 const bx=(w,h,d,x,y,z,c)=>ensureC(new THREE.BoxGeometry(w,h,d).translate(x,y,z),c);
 function wheel(x,z,r,wdt,rim,ww){const s=Math.sign(z),P=[cylX(r,wdt,x,r,z,'#121315'),cylX(r*.64,wdt+.12,x,r,z+s*.02,'#2a2b2e',14),cylX(r*.6,.3,x,r,z+s*(wdt/2+.02),rim,14),cylX(r*.2,.5,x,r,z+s*(wdt/2+.1),'#4a4d52',8)];
  for(let k=0;k<5;k++){const a=k/5*Math.PI*2,g=new THREE.BoxGeometry(r*1.05,.28,.18);g.rotateZ(a);g.translate(x,r,z+s*(wdt/2+.16));P.push(ensureC(g,rim))}
- if(ww)P.push(cylX(r*.8,wdt+.06,x,r,z+s*.01,'#e8e6de',16));return P}
+ if(ww)P.push(cylX(r*.8,wdt+.06,x,r,z+s*.01,'#e8e6de',16));
+ const side=new THREE.TorusGeometry(r*.8,r*.2,5,18);side.translate(x,r,z+s*(wdt/2-r*.12));P.push(ensureC(side,'#1a1b1d'));   // the tyre's rounded sidewall
+ const lug=cylX(r*.08,.2,0,0,0,'#d0d3d8',6);for(let k=0;k<5;k++){const a=k/5*Math.PI*2+.6,g=lug.clone();g.translate(x+Math.cos(a)*r*.32,r+Math.sin(a)*r*.32,z+s*(wdt/2+.22));P.push(g)}lug.dispose();   // lug nuts
+ return P}
+// how wide the body is at a point along it (from the cross-sections)
+function widthAt(secs,x){for(let i=1;i<secs.length;i++)if(x<=secs[i][0]){const a=secs[i-1],b=secs[i],t=(x-a[0])/((b[0]-a[0])||1);return a[1]+(b[1]-a[1])*t}return secs[secs.length-1][1]}
 const CCACHE={};
 function carParts(c){
  const kind=c.taxi?'taxi':c.kind==='cop'?'cop':c.kind==='ems'?'ems':'car',h=Math.imul(c.id,2654435761)>>>0;
@@ -2190,7 +2366,7 @@ function carParts(c){
   if(kind==='cop'){if(y>4.1&&y<5.3)return'#1b2d6a';if(y<4.1&&x>-7&&x<5)return'#15161a'}
   if(T_.stripe&&az<1.4&&ey>.92)return'#f2f2f2';
   return paint};
- const pieces=[carLoft(denseSecs(xsec,.8),40,colFn)];
+ const pieces=[carLoft(denseSecs(xsec,.6),52,colFn,glass)],[g0,gn]=pieces[0].userData.glass;
  const wl=T_.wx[1]-T_.wx[0];void wl;
  for(const [i,x] of T_.wx.entries()){const r=i===1&&T_.wrF?T_.wrF:T_.wr;for(const z of [-T_.wz,T_.wz])pieces.push(...wheel(x,z,r,type==='offroad'?3.2:2.3,rim,T_.whitewall))}
  const mid=xsec[Math.floor(xsec.length/2)],mw=mid[1];
@@ -2208,11 +2384,26 @@ function carParts(c){
  if(T_.exposed){pieces.push(bx(3.6,4.6,6.6,12.4,5.4,0,'#1a1a1a'));for(let k=0;k<6;k++)pieces.push(bx(.2,4,.4,14.3,5.4,-2.5+k,chrome));
   for(const [i,x] of T_.wx.entries())for(const s of [-1,1]){const r=i===1?T_.wrF:T_.wr;pieces.push(bx(r*2.3,.5,2.9,x,2*r+.5,s*T_.wz,paint));for(const e of [-1,1]){const g=new THREE.BoxGeometry(r*1.1,.5,2.9);g.rotateZ(e*.75);g.translate(x+e*r*1.45,r*1.55+.3,s*T_.wz);pieces.push(ensureC(g,paint))}}
   for(const s of [-1,1])pieces.push(bx(1.2,1.5,1.5,13.4,7.6,s*2.4,chrome))}
+ // small parts that make it read as a real car: door handles behind each pillar, wipers at the foot of the
+ // windscreen, grille bars, mirror arms with glass, a rocker trim strip along the sill, an aerial on some
+ const trimCol=T_.chrome||T_.bump==='chrome'?chrome:'#1c1d20';
+ if(!T_.exposed){T_.pil.slice(0,-1).forEach(p=>{const x=p-1.7,w=widthAt(xsec,x);for(const s of [-1,1])pieces.push(bx(1.3,.32,.3,x,T_.belt-1.1,s*(w+.12),trimCol))});
+  if(T_.pil.length===1)for(const s of [-1,1])pieces.push(bx(1.3,.32,.3,T_.pil[0]-3,T_.belt-1.1,s*(widthAt(xsec,T_.pil[0]-3)+.12),trimCol));
+  for(const zz of [-1.6,1.8]){const g=new THREE.BoxGeometry(.22,.18,4.6);g.rotateY(zz>0?.25:.15);g.translate(T_.pil[0]+.9,T_.belt+.35,zz);pieces.push(ensureC(g,'#101113'))}
+  const gw=Math.min(mw*.42,3.4);for(let k=0;k<3;k++)pieces.push(bx(.3,.22,gw*2,fx-.55,hy-1.1+k*.75,0,T_.bump==='chrome'?chrome:'#2a2c30'));
+  for(const s of [-1,1]){pieces.push(bx(.7,.25,.9,T_.pil[0]-.3,T_.belt+.45,s*(mw*.92-.1),kind==='cop'?'#15161a':paint),bx(.1,.65,.9,T_.pil[0]-.95,T_.belt+.7,s*(mw*.92+.45),'#7d93a8'));
+   const sill=new THREE.BoxGeometry(Math.max(1,T_.wx[1]-T_.wx[0]-T_.wr*2.6),.5,.35);sill.translate((T_.wx[0]+T_.wx[1])/2,T_.wr*.75,s*(widthAt(xsec,(T_.wx[0]+T_.wx[1])/2)-.05));pieces.push(ensureC(sill,trimCol))}
+  if(type==='sedan'||type==='lux'||type==='wagon'||kind==='cop')pieces.push(ensureC(new THREE.CylinderGeometry(.05,.09,4.5,4).rotateZ(.25).translate(bkx+5,T_.roof+1.6,-2.5),'#111'))}
  const lz=Math.min(mw*.7,4.6);
  const lights=T_.exposed?merge([bx(.3,.3,.3,13.9,7.6,-2.4,'#fff6cc'),bx(.3,.3,.3,13.9,7.6,2.4,'#fff6cc')]):merge([colBox(.45,type==='super'?.55:1,type==='lux'||type==='super'?3.2:2.6,fx-.1,hy,-lz,'#fff6cc'),colBox(.45,type==='super'?.55:1,type==='lux'||type==='super'?3.2:2.6,fx-.1,hy,lz,'#fff6cc')]);
+ if(!T_.exposed)for(const s of [-1,1])pieces.push(bx(.3,(type==='super'?.55:1)+.5,(type==='lux'||type==='super'?3.2:2.6)+.5,fx-.3,hy,s*lz,'#d8dce0'));
  const tails=merge([colBox(.45,1.1,2.8,bkx+.1,hy+.4,-lz,'#ffffff'),colBox(.45,1.1,2.8,bkx+.1,hy+.4,lz,'#ffffff')]);
- return CCACHE[key]={body:merge(pieces),lights,tails,top:T_.roof,paint,belt:T_.belt,wr:T_.wr,glass:new THREE.Color(glass),fx,bkx}}
-const carMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.3,metalness:.3}),wreckMat=new THREE.MeshStandardMaterial({color:'#17181b',roughness:.95});
+ const body=merge(pieces),nTri=body.index.count;
+ body.addGroup(0,g0,0);body.addGroup(g0,gn,1);body.addGroup(g0+gn,nTri-g0-gn,0);     // paint, glass, the rest of the parts
+ return CCACHE[key]={body,lights,tails,top:T_.roof,paint,belt:T_.belt,wr:T_.wr,glass:new THREE.Color(glass),fx,bkx,hy}}
+const carMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.3,metalness:.3}),
+ carGlassMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.06,metalness:.75,envMapIntensity:1.6}),   // windows: smooth, they mirror the sky
+ CAR_MATS=[carMat,carGlassMat],wreckMat=new THREE.MeshStandardMaterial({color:'#17181b',roughness:.95});
 const headM=new THREE.MeshBasicMaterial({vertexColors:true}),tailOn=new THREE.MeshBasicMaterial({color:'#ff3030'}),tailOff=new THREE.MeshBasicMaterial({color:'#6b1a1a'});
 const coneM=new THREE.MeshBasicMaterial({map:glowTex,color:'#ffe9b0',transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
 const coneG=new THREE.PlaneGeometry(60,32).rotateX(-Math.PI/2);
@@ -2220,10 +2411,21 @@ const barR=new THREE.MeshBasicMaterial({color:'#ff2030'}),barB=new THREE.MeshBas
 const spR=new THREE.SpriteMaterial({map:glowTex,color:'#ff2030',blending:THREE.AdditiveBlending,transparent:true,depthWrite:false});
 const spB=new THREE.SpriteMaterial({map:glowTex,color:'#4060ff',blending:THREE.AdditiveBlending,transparent:true,depthWrite:false});
 const BAR_GEO=new THREE.BoxGeometry(2.4,1.1,3.6);
+// Number plates: one texture with 8 made-up plates; each car shows one of them (from its id), front and back.
+const PLATE_N=8,plateMat=(()=>{const c=cvs(256,64*PLATE_N/2),g=c.getContext('2d'),r=rng(1312),L='ABCDEFGHJKLMNPRSTUVWXYZ';
+ for(let i=0;i<PLATE_N;i++){const x=(i%2)*128,y=(i>>1)*64;g.fillStyle='#f4f1e6';g.fillRect(x+2,y+2,124,60);g.fillStyle='#e8a02a';g.fillRect(x+2,y+2,124,10);
+  g.fillStyle='#1b2f6a';g.font='bold 9px Arial';g.textAlign='center';g.fillText('NEW YORK',x+64,y+11);
+  let t='';for(let k=0;k<3;k++)t+=L[r()*L.length|0];t+='-';for(let k=0;k<4;k++)t+=r()*10|0;
+  g.font='bold 26px "Arial Narrow",Arial,sans-serif';g.fillText(t,x+64,y+44);g.font='8px Arial';g.fillText('EMPIRE STATE',x+64,y+58)}
+ return new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(c),roughness:.5,metalness:.2})})();
+const PLATE_GEO=Array.from({length:PLATE_N},(_,i)=>{const g=new THREE.PlaneGeometry(3.3,1.1),uv=g.attributes.uv,u0=(i%2)*.5,v0=1-((i>>1)+1)/(PLATE_N/2);
+ for(let k=0;k<uv.count;k++)uv.setXY(k,u0+uv.getX(k)*.5,v0+uv.getY(k)/(PLATE_N/2));return g});
 function buildCar(c){
- const p=carParts(c),g=new THREE.Group(),body=new THREE.Mesh(p.body,carMat);body.castShadow=true;body.receiveShadow=true;g.add(body);
+ const p=carParts(c),g=new THREE.Group(),body=new THREE.Mesh(p.body,CAR_MATS);body.castShadow=true;body.receiveShadow=true;g.add(body);
  const hl=new THREE.Mesh(p.lights,headM),tl=new THREE.Mesh(p.tails,tailOff),cone=new THREE.Mesh(coneG,coneM);cone.position.set(40,.5,0);g.add(hl,tl,cone);
  const blob=new THREE.Mesh(blobCar,blobM);blob.position.y=.06;g.add(blob);
+ const pg=PLATE_GEO[c.id%PLATE_N];
+ for(const [x,y,ry] of [[p.fx+.2,p.hy-1.5,Math.PI/2],[p.bkx-.2,p.hy-.2,-Math.PI/2]]){const m=new THREE.Mesh(pg,plateMat);m.position.set(x,y,0);m.rotation.y=ry;g.add(m)}
  const ud={body,hl,tl,cone,wrecked:false};
  if(c.kind==='cop'||c.kind==='ems'){const bg=BAR_GEO,r=new THREE.Mesh(bg,barR),bl=new THREE.Mesh(bg,c.kind==='ems'?barR:barB);r.position.set(-2.5,p.top+.55,-2.2);bl.position.set(-2.5,p.top+.55,2.2);g.add(r,bl);
   const s1=new THREE.Sprite(spR),s2=new THREE.Sprite(spB);s1.scale.setScalar(40);s2.scale.setScalar(40);s1.position.set(-2.5,p.top+3,-2.2);s2.position.set(-2.5,p.top+3,2.2);g.add(s1,s2);ud.s1=s1;ud.s2=s2}
@@ -3276,7 +3478,7 @@ function syncLabels(){let k=0;const list=peds.filter(p=>p.says&&p.state!=='dead'
  for(const p of list){if(k>=labs.length)break;tv.set(p.x,17,p.y).project(camera);if(tv.z>1||Math.abs(tv.x)>1.1||Math.abs(tv.y)>1.1)continue;const d=labs[k++];d.hidden=false;d.textContent=p.says;d.style.left=((tv.x*.5+.5)*VW)+'px';d.style.top=((-tv.y*.5+.5)*VH)+'px'}
  for(;k<labs.length;k++)labs[k].hidden=true}
 function syncAll(dt){
- const n=NIGHT(S.hour);syncCars(dt,n);syncCarBits();syncBodies(dt);syncPeds(dt);syncParts();syncBolts();syncBullets();syncDebris();syncFlash();syncShop();syncDecals();syncPools();syncRain(dt);syncMarker();syncRooms(dt);syncDoors();syncTrain(n);syncJobs();if(PERF.frame%2===0)syncLabels();
+ const n=NIGHT(S.hour);syncCars(dt,n);syncCarBits();syncBodies(dt);syncPeds(dt);syncParts();syncBolts();syncBullets();syncDebris();syncFlash();syncShop();syncDecals();syncPools();syncRain(dt);syncMarker();syncRooms(dt);syncDoors();syncTrain(n);syncJobs();syncSpots();syncDetail();if(PERF.frame%2===0)syncLabels();
  {const at=here();selfL.position.set(at.x,16,at.y)}selfL.intensity=(P.car?0:n*.9)+(P.flash>0?2.6:P.gun==='stun'&&P.fire>.1?1.6:0);
  aimRing.visible=!P.car&&!S.paused;aimDot.visible=aimRing.visible&&aimH>=0&&!GUNS[P.gun].melee;if(aimDot.visible)aimDot.position.set(aimX,groundY(aimX,aimZ)+aimH,aimZ);aimRing.position.set(aimX,groundY(aimX,aimZ)+.4,aimZ);
  updateCity(dt,n)}
@@ -3363,15 +3565,42 @@ function syncRooms(dt){
   if(c.handsUp){const B=m.userData.B;B.uaL.rotation.z=B.uaR.rotation.z=2.6;B.faL.rotation.z=B.faR.rotation.z=.9;B.chest.rotation.y=0}});
  syncGuests(R,dt);
  roomLamps.forEach((l,i)=>{if(R){l.position.set(R.ox+R.w*(i?.7:.3),ROOM_H-4,R.oy+R.d*.45);l.intensity=.95}else l.intensity=0})}
-// Out on the street: a lit sign over each door (the gun shop has its own in render/sync.js) and a ring when you
-// are close enough to walk in.
-const doorRing=new THREE.Mesh(new THREE.RingGeometry(6,7.5,28).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#8fe3ff',transparent:true,opacity:.7,depthWrite:false}));
-doorRing.visible=false;scene.add(doorRing);
+// Out on the street: a lit sign over each door (the gun shop has its own in render/sync.js).
 for(const R of ROOMS){if(R.kind==='gun')continue;const L=ROOM_LOOK[R.kind],sg=new THREE.Group();
  const s=new THREE.Mesh(new THREE.PlaneGeometry(22,6.9),roomSign(R.name,L.sign[1],L.sign[2],L.sign[3]));s.position.set(15.5,21,0);s.rotation.y=-Math.PI/2;sg.add(s);
  const awn=new THREE.Mesh(new THREE.BoxGeometry(5,1,20),new THREE.MeshStandardMaterial({color:L.trim,roughness:.8}));awn.position.set(13.5,17.5,0);awn.rotation.z=-.35;sg.add(awn);
  sg.position.set(R.door.x,groundY(R.door.x,R.door.y),R.door.y);sg.rotation.y=-R.door.a+Math.PI;scene.add(sg)}
-function syncDoors(){const R=doorNear();doorRing.visible=!!R;if(R){doorRing.position.set(R.door.x,groundY(R.door.x,R.door.y)+.4,R.door.y);const k=1+Math.sin(S.time*5)*.06;doorRing.scale.set(k,1,k)}}
+// The street door of each room, in 3D: a frame standing out from the wall, a stoop, a dark lit doorway behind, and
+// the door itself on a hinge, swinging out as R.doorOpen goes from 0 to 1 (sim/interiors.js). Inside, the same
+// door swings into the room. A door group's +x points from the pavement spot to the wall (16 units away).
+const doorWood=new THREE.MeshStandardMaterial({color:'#3a2618',roughness:.55,metalness:.05});
+const doorFrameMat=new THREE.MeshStandardMaterial({color:'#1c1b1a',roughness:.5,metalness:.3});
+const doorGlassMat=new THREE.MeshStandardMaterial({color:'#2a3440',emissive:'#ffcf8a',emissiveIntensity:.55,roughness:.1,metalness:.4});
+const doorwayMat=new THREE.MeshBasicMaterial({color:'#3a2a18',toneMapped:false});
+const brassMat=new THREE.MeshStandardMaterial({color:'#c9a24a',roughness:.3,metalness:.9});
+const DOOR_W=10,DOOR_TALL=18;
+function doorLeaf(){const leaf=new THREE.Group();
+ const add=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;leaf.add(m);return m};
+ add(new THREE.BoxGeometry(.7,DOOR_TALL,DOOR_W),doorWood,0,DOOR_TALL/2,DOOR_W/2);
+ add(new THREE.BoxGeometry(.9,8,DOOR_W-3.4),doorGlassMat,0,DOOR_TALL-6,DOOR_W/2);            // the window in the door
+ add(new THREE.BoxGeometry(1,.6,DOOR_W-2.4),doorFrameMat,0,DOOR_TALL-1.6,DOOR_W/2);
+ add(new THREE.BoxGeometry(1,3.2,DOOR_W-3.4),doorFrameMat,0,3.6,DOOR_W/2);                    // kick plate
+ for(const sx of [-.7,.7])add(new THREE.SphereGeometry(.45,8,6),brassMat,sx,9,DOOR_W-1.4);    // handles, both sides
+ return leaf}
+const streetDoors=ROOMS.map(R=>{const g=new THREE.Group(),add=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);g.add(m);return m};
+ add(new THREE.PlaneGeometry(DOOR_W,DOOR_TALL),doorwayMat,15.96,DOOR_TALL/2,0).rotation.y=-Math.PI/2;
+ for(const z of [-DOOR_W/2-.8,DOOR_W/2+.8])add(new THREE.BoxGeometry(1.6,DOOR_TALL+1.5,1.6),doorFrameMat,15.2,(DOOR_TALL+1.5)/2,z);
+ add(new THREE.BoxGeometry(2.2,1.8,DOOR_W+4.4),doorFrameMat,15,DOOR_TALL+1.4,0);                // header
+ add(new THREE.BoxGeometry(3.2,.9,DOOR_W+5),new THREE.MeshStandardMaterial({color:'#8d8a84',roughness:.9}),14.4,.45,0);   // stoop
+ const lamp=add(new THREE.SphereGeometry(.9,10,8),new THREE.MeshBasicMaterial({color:'#ffe0a8',toneMapped:false}),14.2,DOOR_TALL+4,0);lamp.scale.set(1,1.3,1);
+ const hinge=new THREE.Group();hinge.position.set(15.4,0,-DOOR_W/2);hinge.add(doorLeaf());g.add(hinge);g.userData.hinge=hinge;
+ g.position.set(R.door.x,groundY(R.door.x,R.door.y),R.door.y);g.rotation.y=-R.door.a+Math.PI;scene.add(g);return g});
+// the inside of the same door, in each room's street wall (room coordinates: x across, z from the back wall)
+const roomDoors=ROOMS.map((R,i)=>{const hinge=new THREE.Group(),leaf=doorLeaf();leaf.rotation.y=Math.PI/2;leaf.scale.set(1,1,1.5);
+ hinge.add(leaf);hinge.position.set(R.w/2-7.5,0,R.d-.2);roomGroups[i].add(hinge);return hinge});
+function syncDoors(){
+ ROOMS.forEach((R,i)=>{const k=R.doorOpen*R.doorOpen*(3-2*R.doorOpen);         // eased
+  streetDoors[i].userData.hinge.rotation.y=-k*1.75;roomDoors[i].rotation.y=k*1.5})}
 
 // The customers inside the room you are in (sim/pedmind.js R.guests): the same body and face they had outside.
 const guestMesh=new Map();
@@ -3411,6 +3640,27 @@ function syncJobs(){
   if(d<nd){nd=d;nearest=k}});
  pkgMesh.count=n;pkgMesh.instanceMatrix.needsUpdate=true;
  pkgGlow.visible=!!nearest;if(nearest)pkgGlow.position.set(nearest.x,groundY(nearest.x,nearest.y)+3,nearest.y)}
+// The courier depot and the spray shop: a lit sign on the wall over each, and their rings on the pavement.
+// Same frame as the doors: the group's +x points from the pavement spot to the wall behind it.
+function wallSign(text,sub,col,bg,w){const c=cvs(256,96),g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,256,96);g.strokeStyle=col;g.lineWidth=5;g.strokeRect(5,5,246,86);
+ g.fillStyle=col;g.font='bold 42px Impact, Arial Narrow, sans-serif';g.textAlign='center';g.fillText(text,128,54);g.font='15px monospace';g.fillText(sub,128,80);
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w*.375),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),toneMapped:false}));m.rotation.y=-Math.PI/2;return m}
+function placeOnFront(g,spot){g.position.set(spot.x,groundY(spot.x,spot.y),spot.y);g.rotation.y=-spot.a+Math.PI;scene.add(g);return g}
+const depotG=placeOnFront(new THREE.Group(),DEPOT),depotRing=beamRing('#5ab0ff',12,40);
+{const s=wallSign('SWIFT COURIER','PARCELS · ANYWHERE · FAST','#5ab0ff','#08121e',26);s.position.set(15.4,24,0);depotG.add(s)}
+// the spray shop: a roll-up garage door in the wall, striped, and a paint bay ring
+const sprayG=placeOnFront(new THREE.Group(),SPRAY),sprayRing=beamRing('#ff5ad1',24,30);
+{const s=wallSign('SPRAY SHOP','FIX · PAINT · NO QUESTIONS  $'+SPRAY_COST,'#ff5ad1','#16081a',30);s.position.set(15.4,30,0);sprayG.add(s);
+ const c=cvs(64,128),g=c.getContext('2d');g.fillStyle='#8a8f96';g.fillRect(0,0,64,128);for(let y=0;y<128;y+=8){g.fillStyle='#6a6f76';g.fillRect(0,y,64,2);g.fillStyle='#a8adb4';g.fillRect(0,y+2,64,1)}
+ const door=new THREE.Mesh(new THREE.BoxGeometry(.6,22,26),new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(c),roughness:.6,metalness:.5}));door.position.set(15.6,11,0);sprayG.add(door);
+ const frame=new THREE.MeshStandardMaterial({color:'#e8c020',roughness:.6});
+ for(const z of [-14,14]){const p=new THREE.Mesh(new THREE.BoxGeometry(1.4,23,1.6),frame);p.position.set(15.2,11.5,z);sprayG.add(p)}
+ const top=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.6,29.6),frame);top.position.set(15.2,23.2,0);sprayG.add(top)}
+function syncSpots(){
+ const free=!S.job&&!P.inside&&S.wanted<1;depotRing.visible=free;
+ if(free){depotRing.position.set(DEPOT.x,groundY(DEPOT.x,DEPOT.y)+.5,DEPOT.y);const k=1+Math.sin(S.time*4)*.07;depotRing.scale.set(k,1,k)}
+ sprayRing.visible=!!P.car;
+ if(P.car){sprayRing.position.set(SPRAY.x,groundY(SPRAY.x,SPRAY.y)+.5,SPRAY.y);const k=sprayNear()?1.1:1+Math.sin(S.time*3)*.05;sprayRing.scale.set(k,1,k)}}
 
 /* ==== src/render/bodies.js ==== */
 /* ======== bodies, bones and the ambulance crew (sim/bodies.js) ========
@@ -3603,6 +3853,7 @@ function applyLevel(lv,quiet){
  if(sun.shadow.mapSize.x!==size){sun.shadow.mapSize.set(size,size);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
  if(bloom)bloom.enabled=lv===2;
  for(const m of TREE_MESHES)m.castShadow=lv===2;
+ for(const m of DETAIL_MESHES){m.visible=lv>0;m.castShadow=lv===2}            // the 3D window trim (render/buildings.js)
  if(lv===0)scene.environment=null;else envT=99;
  PERF.pedFar=lv===2?340:lv===1?260:200;PERF.carFar=lv===2?1300:lv===1?900:650;LIMITS.peds=lv===2?60:lv===1?45:30;
  if(!quiet)toast('GRAPHICS: '+(PERF.mode==='auto'?'AUTO · ':'')+QNAMES[lv],'#8d95a8')}
@@ -3709,15 +3960,16 @@ function updatePlayer(dt){
   if(aiming)P.a=aimA;else if(ix||iz){const ta=Math.atan2(iz,ix);P.a+=angDiff(P.a,ta)*Math.min(1,dt*14)}
  }
  if((mouse.down||keys.j)&&!P.inside)shoot();else P.trig=false;     // no shooting indoors (pointing a gun is how you rob a till)
- const door=doorNear();if(door)S.hint='<kbd>E</kbd> '+door.name;
- if(pressed.e&&door)enterRoom(door);
- else if(pressed.e&&!P.inside){let best=null,bd=46;for(const c of cars){const d=dist(c,P);if(d<bd&&!c.wreck&&c.hp>0){bd=d;best=c}}
+ const door=walkInDoor();if(door)enterRoom(door);                          // walk up to a door and you are inside
+ else if(doorNear())S.hint=doorNear().name;
+ if(pressed.e&&!P.inside){let best=null,bd=46;for(const c of cars){const d=dist(c,P);if(d<bd&&!c.wreck&&c.hp>0){bd=d;best=c}}
   if(P.car)exitCar();else if(best)enterCar(best)}
  if(pressed.h&&P.car&&P.car.taxi){P.duty=!P.duty;toast(P.duty?'TAXI DUTY · FARES WILL WAVE YOU DOWN':'OFF DUTY','#ffb62e');if(!P.duty&&S.job&&S.job.kind==='taxi'&&S.job.stage==='pickup')S.job=null}
  if(pressed.r)startReload();
  for(const id of GUN_IDS)if(pressed[GUNS[id].key])selectGun(id);          // 1 fists, 2 stun blaster, 3-6 guns you own
  if(pressed.b&&nearShop()){S.shop=true;keys.j=false;mouse.down=false}     // the gun shop menu (ui/shop.js); the game waits
  if(pressed.y){S.weather=S.weather==='clear'?'rain':'clear';S.wt=rnd(90,160)}
+ if(pressed.z){S.inv=true;keys.j=false;mouse.down=false}                    // the inventory (ui/inventory.js); the game waits
  if(pressed.t){S.settings=true;keys.j=false;mouse.down=false}               // the settings menu (ui/settings.js); the game waits
  if(pressed.g&&!P.car){P.outfit=(P.outfit+1)%OUTFITS.length;toast('NEW JACKET','#8fb4ff')}
  if(pressed.m){AU.muted=!AU.muted;toast(AU.muted?'SOUND OFF':'SOUND ON','#8d95a8')}
@@ -3746,7 +3998,7 @@ function stepOnce(dt){
  S.time+=dt;S.hour=(S.hour+dt/180)%24;
  S.wt-=dt;if(S.wt<=0){S.weather=S.weather==='clear'?'rain':'clear';S.wt=rnd(90,180)}
  S.rain+=((S.weather==='rain'?1:0)-S.rain)*Math.min(1,dt*.4);
- updatePlayer(dt);
+ updatePlayer(dt);updateDoors(dt);
  if(S.over){S.overT-=dt;if(S.overT<=0)respawn(S.overKind);return}
  updateCars(dt);carCollisions(dt);for(let i=peds.length-1;i>=0;i--)updatePed(peds[i],dt);updateIndoors(dt);updateGuests(dt);updateCarBits(dt);updateBodies(dt);updateGangs(dt);
  updateBolts(dt);updateWantedLevel(dt);copTick(dt);updateEvents(dt);updateStory();updateJobs(dt);
@@ -3790,7 +4042,7 @@ function hud(dt){
  if($('status').textContent!==S.status)$('status').textContent=S.status;
  if(S.over!==hudSeen.over){hudSeen.over=S.over;const o=$('over');                  // WASTED / BUSTED
   if(S.over){const dead=S.overKind==='DEAD';o.textContent=dead?'WASTED':'BUSTED';o.style.color=dead?'#e0243b':'#8fb4ff'}o.style.opacity=S.over?1:0}
- shopUI();settingsUI()}
+ shopUI();settingsUI();inventoryUI()}
 // The weapon bar: name and rounds (loaded / spare); the bar fills as you reload, or shows the magazine.
 function weaponHud(){const g=GUNS[P.gun],m=P.arms[P.gun],bar=$('hv').firstElementChild;let w,txt;
  if(!g.mag){w=1-Math.max(0,P.fire)/g.rate;txt=g.melee?'':'∞'}
@@ -3827,6 +4079,51 @@ $('shopx').addEventListener('click',closeShop);
 addEventListener('keydown',e=>{if(!S.shop)return;const k=e.key.toLowerCase();
  if(k==='escape'||k==='b'){e.preventDefault();closeShop();return}
  const id=GUN_IDS.find(i=>GUNS[i].price&&GUNS[i].key===k);if(id){e.preventDefault();buyGun(id);renderShop()}});
+
+/* ==== src/ui/inventory.js ==== */
+/* ======== the inventory (Z) ========
+ Z opens it (sim/player.js sets S.inv; main.js stops the simulation while it is open). It shows what Rook can hold:
+ fists, the stun blaster, and every gun from the GUNS table, the ones not bought yet greyed out with their price.
+ Picking one goes through selectGun (sim/weapons.js), the same as the number keys, and closes the menu. */
+let invShown=false;
+function inventoryUI(){
+ if(S.inv===invShown)return;
+ invShown=S.inv;$('inv').hidden=!S.inv;
+ if(S.inv){renderInventory();$('invlist').querySelector('button[aria-pressed="true"]')?.focus()}}
+// what a slot says under the weapon's name
+function slotNote(id){const g=GUNS[id],a=P.arms[id];
+ if(g.melee)return'PUNCH COMBO · 6TH HIT DROPS';
+ if(!g.price)return'STUNS · NEVER RUNS OUT';
+ if(!a)return'$'+g.price+' AT IRONSIDE ARMS';
+ return a.mag+' / '+a.res+' ROUNDS · '+(g.auto?'AUTO':'SEMI')}
+function renderInventory(){
+ const list=$('invlist');list.textContent='';
+ for(const id of GUN_IDS){const g=GUNS[id],owned=!g.price||!!P.arms[id];
+  const btn=document.createElement('button');btn.type='button';btn.disabled=!owned;
+  btn.setAttribute('aria-pressed',String(P.gun===id));
+  btn.innerHTML='<span class="k">'+g.key+'</span><canvas width="180" height="40"></canvas><b></b><small></small>';
+  btn.querySelector('b').textContent=g.name;btn.querySelector('small').textContent=slotNote(id);
+  drawWeaponIcon(btn.querySelector('canvas').getContext('2d'),id,owned);
+  btn.addEventListener('click',()=>equipFromInventory(id));
+  list.appendChild(btn)}
+ const n=GUN_IDS.filter(id=>GUNS[id].price&&P.arms[id]).length;
+ $('invnow').textContent='HOLDING: '+GUNS[P.gun].name+' · '+n+' GUN'+(n===1?'':'S')+' BOUGHT · $'+S.cash}
+function equipFromInventory(id){if(GUNS[id].price&&!P.arms[id])return;selectGun(id);toast(GUNS[id].name,'#8fb4ff');closeInventory()}
+function closeInventory(){S.inv=false;for(const k in pressed)delete pressed[k];mouse.down=false;keys.j=false}
+// A flat silhouette of each weapon, drawn on the slot's little canvas (180 x 40).
+function drawWeaponIcon(g,id,owned){
+ g.clearRect(0,0,180,40);g.fillStyle=owned?'#d8dce6':'#5a5f6c';g.strokeStyle=g.fillStyle;g.lineWidth=3;g.lineJoin='round';
+ const R=(x,y,w,h)=>g.fillRect(x,y,w,h);
+ if(id==='fists'){for(const x of [62,96]){g.beginPath();g.ellipse(x,20,15,13,0,0,7);g.fill();g.fillStyle='#1a1d26';for(let k=0;k<3;k++)R(x-10+k*7,12,1.5,9);g.fillStyle=owned?'#d8dce6':'#5a5f6c'}return}
+ if(id==='stun'){R(40,12,70,12);R(110,15,22,6);R(60,24,14,14);g.fillStyle='#35e0c2';R(46,15,40,3);R(132,16,6,4);return}
+ if(id==='pistol'){R(55,10,62,10);R(58,20,16,18);R(74,20,10,4);g.beginPath();g.arc(80,24,5,0,Math.PI);g.stroke();return}
+ if(id==='shotgun'){R(18,14,140,6);R(60,20,60,5);R(18,16,36,14);g.beginPath();g.moveTo(18,16);g.lineTo(4,30);g.lineTo(18,32);g.fill();R(80,25,10,4);return}
+ if(id==='smg'){R(42,11,80,11);R(122,14,22,5);R(64,22,10,16);R(88,22,9,14);R(20,13,22,4);R(20,13,4,12);return}
+ if(id==='rifle'){R(30,15,110,7);R(140,17,30,3);R(70,8,40,6);R(84,22,8,14);R(100,22,10,12);g.beginPath();g.moveTo(30,15);g.lineTo(6,20);g.lineTo(6,32);g.lineTo(30,24);g.fill();return}}
+$('invx').addEventListener('click',closeInventory);
+addEventListener('keydown',e=>{if(!S.inv)return;const k=e.key.toLowerCase();
+ if(k==='escape'||k==='z'){e.preventDefault();closeInventory();return}
+ const id=GUN_IDS.find(i=>GUNS[i].key===k);if(id){e.preventDefault();equipFromInventory(id)}});
 
 /* ==== src/ui/settings.js ==== */
 /* ======== the settings menu ========
@@ -3873,7 +4170,7 @@ function frame(ts){
  const t0=performance.now();renderer.info.reset();
  if(S.slow>0)S.slow-=dt;                                                   // slow motion after a big crash (sim/cars.js)
  if(S.hitstop>0)S.hitstop-=dt;                                             // a punch landing: the game freezes for a few frames
- else if(!S.paused&&!S.shop&&!S.settings){
+ else if(!S.paused&&!S.shop&&!S.settings&&!S.inv){
   // what the simulation needs from the camera and the mouse, then the keys that belong to the screen, not the game
   P.view=camYaw;updateAim();screenKeys();
   acc+=dt*(S.slow>0?.3:1);let n=0;while(acc>=1/60&&n<4){stepOnce(1/60);acc-=1/60;n++}if(n===4)acc=0}

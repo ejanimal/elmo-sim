@@ -79,15 +79,42 @@ function syncRooms(dt){
   if(c.handsUp){const B=m.userData.B;B.uaL.rotation.z=B.uaR.rotation.z=2.6;B.faL.rotation.z=B.faR.rotation.z=.9;B.chest.rotation.y=0}});
  syncGuests(R,dt);
  roomLamps.forEach((l,i)=>{if(R){l.position.set(R.ox+R.w*(i?.7:.3),ROOM_H-4,R.oy+R.d*.45);l.intensity=.95}else l.intensity=0})}
-// Out on the street: a lit sign over each door (the gun shop has its own in render/sync.js) and a ring when you
-// are close enough to walk in.
-const doorRing=new THREE.Mesh(new THREE.RingGeometry(6,7.5,28).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#8fe3ff',transparent:true,opacity:.7,depthWrite:false}));
-doorRing.visible=false;scene.add(doorRing);
+// Out on the street: a lit sign over each door (the gun shop has its own in render/sync.js).
 for(const R of ROOMS){if(R.kind==='gun')continue;const L=ROOM_LOOK[R.kind],sg=new THREE.Group();
  const s=new THREE.Mesh(new THREE.PlaneGeometry(22,6.9),roomSign(R.name,L.sign[1],L.sign[2],L.sign[3]));s.position.set(15.5,21,0);s.rotation.y=-Math.PI/2;sg.add(s);
  const awn=new THREE.Mesh(new THREE.BoxGeometry(5,1,20),new THREE.MeshStandardMaterial({color:L.trim,roughness:.8}));awn.position.set(13.5,17.5,0);awn.rotation.z=-.35;sg.add(awn);
  sg.position.set(R.door.x,groundY(R.door.x,R.door.y),R.door.y);sg.rotation.y=-R.door.a+Math.PI;scene.add(sg)}
-function syncDoors(){const R=doorNear();doorRing.visible=!!R;if(R){doorRing.position.set(R.door.x,groundY(R.door.x,R.door.y)+.4,R.door.y);const k=1+Math.sin(S.time*5)*.06;doorRing.scale.set(k,1,k)}}
+// The street door of each room, in 3D: a frame standing out from the wall, a stoop, a dark lit doorway behind, and
+// the door itself on a hinge, swinging out as R.doorOpen goes from 0 to 1 (sim/interiors.js). Inside, the same
+// door swings into the room. A door group's +x points from the pavement spot to the wall (16 units away).
+const doorWood=new THREE.MeshStandardMaterial({color:'#3a2618',roughness:.55,metalness:.05});
+const doorFrameMat=new THREE.MeshStandardMaterial({color:'#1c1b1a',roughness:.5,metalness:.3});
+const doorGlassMat=new THREE.MeshStandardMaterial({color:'#2a3440',emissive:'#ffcf8a',emissiveIntensity:.55,roughness:.1,metalness:.4});
+const doorwayMat=new THREE.MeshBasicMaterial({color:'#3a2a18',toneMapped:false});
+const brassMat=new THREE.MeshStandardMaterial({color:'#c9a24a',roughness:.3,metalness:.9});
+const DOOR_W=10,DOOR_TALL=18;
+function doorLeaf(){const leaf=new THREE.Group();
+ const add=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;leaf.add(m);return m};
+ add(new THREE.BoxGeometry(.7,DOOR_TALL,DOOR_W),doorWood,0,DOOR_TALL/2,DOOR_W/2);
+ add(new THREE.BoxGeometry(.9,8,DOOR_W-3.4),doorGlassMat,0,DOOR_TALL-6,DOOR_W/2);            // the window in the door
+ add(new THREE.BoxGeometry(1,.6,DOOR_W-2.4),doorFrameMat,0,DOOR_TALL-1.6,DOOR_W/2);
+ add(new THREE.BoxGeometry(1,3.2,DOOR_W-3.4),doorFrameMat,0,3.6,DOOR_W/2);                    // kick plate
+ for(const sx of [-.7,.7])add(new THREE.SphereGeometry(.45,8,6),brassMat,sx,9,DOOR_W-1.4);    // handles, both sides
+ return leaf}
+const streetDoors=ROOMS.map(R=>{const g=new THREE.Group(),add=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);g.add(m);return m};
+ add(new THREE.PlaneGeometry(DOOR_W,DOOR_TALL),doorwayMat,15.96,DOOR_TALL/2,0).rotation.y=-Math.PI/2;
+ for(const z of [-DOOR_W/2-.8,DOOR_W/2+.8])add(new THREE.BoxGeometry(1.6,DOOR_TALL+1.5,1.6),doorFrameMat,15.2,(DOOR_TALL+1.5)/2,z);
+ add(new THREE.BoxGeometry(2.2,1.8,DOOR_W+4.4),doorFrameMat,15,DOOR_TALL+1.4,0);                // header
+ add(new THREE.BoxGeometry(3.2,.9,DOOR_W+5),new THREE.MeshStandardMaterial({color:'#8d8a84',roughness:.9}),14.4,.45,0);   // stoop
+ const lamp=add(new THREE.SphereGeometry(.9,10,8),new THREE.MeshBasicMaterial({color:'#ffe0a8',toneMapped:false}),14.2,DOOR_TALL+4,0);lamp.scale.set(1,1.3,1);
+ const hinge=new THREE.Group();hinge.position.set(15.4,0,-DOOR_W/2);hinge.add(doorLeaf());g.add(hinge);g.userData.hinge=hinge;
+ g.position.set(R.door.x,groundY(R.door.x,R.door.y),R.door.y);g.rotation.y=-R.door.a+Math.PI;scene.add(g);return g});
+// the inside of the same door, in each room's street wall (room coordinates: x across, z from the back wall)
+const roomDoors=ROOMS.map((R,i)=>{const hinge=new THREE.Group(),leaf=doorLeaf();leaf.rotation.y=Math.PI/2;leaf.scale.set(1,1,1.5);
+ hinge.add(leaf);hinge.position.set(R.w/2-7.5,0,R.d-.2);roomGroups[i].add(hinge);return hinge});
+function syncDoors(){
+ ROOMS.forEach((R,i)=>{const k=R.doorOpen*R.doorOpen*(3-2*R.doorOpen);         // eased
+  streetDoors[i].userData.hinge.rotation.y=-k*1.75;roomDoors[i].rotation.y=k*1.5})}
 
 // The customers inside the room you are in (sim/pedmind.js R.guests): the same body and face they had outside.
 const guestMesh=new Map();

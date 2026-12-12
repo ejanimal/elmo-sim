@@ -7,18 +7,46 @@ const { loadSim } = require('./harness');
 
 function fresh(seed = 51) { const g = loadSim({ seed }); g.LIMITS.peds = 0; g.S.paused = false; return g; }
 const room = (g, kind) => g.ROOMS.find(R => R.kind === kind);
-function walkInto(g, R) { g.P.x = R.door.x; g.P.y = R.door.y; g.press('e'); g.step(1); g.release(); }
+// Walk from the pavement in front of the door toward the wall: the door takes you in (no key).
+function walkInto(g, R) {
+  g.P.x = R.door.x; g.P.y = R.door.y; g.P.view = R.door.a + Math.PI; g.hold('w');
+  for (let i = 0; i < 120 && !g.P.inside; i++) g.step(1);
+  g.release(); g.hold('w', false);
+}
 function standAtSpot(g, R) { const s = R.spots[0]; g.P.ix = s.x; g.P.iy = s.y; }
 
-test('E at a shop door takes you inside; E at the exit brings you back out on the pavement', () => {
+test('walking up to a shop door takes you inside; walking out of the doorway brings you back to the pavement', () => {
   const g = fresh(); const R = room(g, 'bodega');
+  g.P.x = R.door.x; g.P.y = R.door.y; g.step(1);
+  assert.equal(g.P.inside, null, 'standing on the pavement in front of it is not enough');
   walkInto(g, R);
   assert.equal(g.P.inside, R);
   assert.ok(g.here().x < 0, 'you are in the room, far off the map');
   assert.equal(g.P.x, R.door.x, 'your street position stays at the door');
-  g.P.ix = R.exit.x; g.P.iy = R.exit.y; g.press('e'); g.step(1); g.release();
-  assert.equal(g.P.inside, null);
+  g.P.view = Math.PI / 2; g.hold('w');                      // walk toward the street wall
+  for (let i = 0; i < 240 && g.P.inside; i++) g.step(1);
+  g.hold('w', false);
+  assert.equal(g.P.inside, null, 'out through the doorway');
   assert.ok(Math.hypot(g.P.x - R.door.x, g.P.y - R.door.y) < 10, 'just outside the door');
+  g.step(30);
+  assert.equal(g.P.inside, null, 'standing still outside does not take you straight back in');
+});
+
+test('a door swings open as you come near and shuts again when you walk away', () => {
+  const g = fresh(); const R = room(g, 'diner');
+  g.P.x = R.door.x + Math.cos(R.door.a) * 200; g.P.y = R.door.y + Math.sin(R.door.a) * 200; g.step(60);
+  assert.equal(R.doorOpen, 0, 'shut with nobody near');
+  g.P.x = R.door.x; g.P.y = R.door.y; g.step(30);
+  assert.ok(R.doorOpen > 0.95, 'open when you stand at it: ' + R.doorOpen);
+  g.P.x = R.door.x + Math.cos(R.door.a) * 200; g.P.y = R.door.y + Math.sin(R.door.a) * 200; g.step(90);
+  assert.equal(R.doorOpen, 0, 'shut again');
+});
+
+test('a door does not take you in from a car', () => {
+  const g = fresh(); const R = room(g, 'bodega');
+  const c = g.mkCar(R.door.x, R.door.y, 0, 'ai'); g.cars.push(c); g.enterCar(c);
+  c.x = R.door.x - Math.cos(R.door.a) * 9; c.y = R.door.y - Math.sin(R.door.a) * 9; g.step(1);
+  assert.equal(g.P.inside, null);
 });
 
 test('inside you cannot walk through the counter or the walls', () => {
@@ -151,4 +179,43 @@ test('the story: get in a car, the pickup in Times Square pays $150, the Brookly
   assert.equal(g.story.step, 4); assert.equal(g.S.cash, 350);
   assert.ok(g.story.done);
   assert.match(g.S.msgs[g.S.msgs.length - 1], /^Pidge:/);
+});
+
+test('Z opens the inventory (the game waits while it is open)', () => {
+  const g = fresh(); g.press('z'); g.step(1); g.release();
+  assert.equal(g.S.inv, true);
+});
+
+test('courier: the depot hands out a parcel; delivering it in time pays and the next one comes straight away', () => {
+  const g = fresh();
+  g.P.x = g.DEPOT.x; g.P.y = g.DEPOT.y; g.step(1);
+  const J = g.S.job; assert.equal(J && J.kind, 'courier');
+  assert.ok(J.d >= 700 && J.d <= 2300 && J.timer > 25);
+  const cash = g.S.cash, pay = J.pay;
+  g.P.x = J.target.x; g.P.y = J.target.y; g.step(1);
+  assert.ok(g.S.cash >= cash + pay, 'paid with a tip for time left');
+  assert.equal(g.S.job.kind, 'courier', 'the next parcel'); assert.equal(g.S.job.streak, 1);
+  assert.ok(g.S.job.pay > 0);
+});
+
+test('courier: late is late, the run ends and pays nothing', () => {
+  const g = fresh(); g.P.x = g.DEPOT.x; g.P.y = g.DEPOT.y; g.step(1);
+  g.P.x += 300; const cash = g.S.cash;
+  g.S.job.timer = 0.01; g.step(2);
+  assert.equal(g.S.job, null); assert.equal(g.S.cash, cash);
+});
+
+test('spray shop: $100 fixes the car, paints it and wipes the wanted level; once per visit; no cash, no paint', () => {
+  const g = fresh();
+  const c = g.mkCar(g.SPRAY.x, g.SPRAY.y, 0, 'ai'); g.cars.push(c); g.enterCar(c);
+  c.x = g.SPRAY.x; c.y = g.SPRAY.y; c.v = c.vx = c.vy = 0;
+  c.hp = 30; c.dents = [{ f: 1, s: 1, d: 2 }]; c.glass = { f: 2 }; c.lost = ['hood'];
+  g.S.wanted = 3; g.S.cash = 150; const id = c.id, col = c.col;
+  g.step(1);
+  assert.equal(c.hp, 100); assert.equal(c.dents.length, 0); assert.equal(c.lost.length, 0);
+  assert.notEqual(c.col, col); assert.notEqual(c.id, id, 'drawn again from scratch');
+  assert.equal(g.S.wanted, 0); assert.equal(g.S.cash, 50);
+  c.hp = 40; g.step(10); assert.equal(c.hp, 40, 'one job per visit');
+  c.x += 200; g.step(1); c.x -= 200; g.S.cash = 20; g.step(1);
+  assert.equal(c.hp, 40, 'no money'); assert.equal(g.S.cash, 20);
 });

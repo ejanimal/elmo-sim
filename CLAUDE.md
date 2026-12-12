@@ -32,7 +32,7 @@ What runs, and what each catches:
 | Architecture lint | `node tools/lint.js` | `sim/` uses no Three.js, DOM or name from `render/`/`ui/`; no function declared twice; no local `S`/`P`/`T`/`W`/`H`/`$`; no `console.log`; no docs files but this one |
 | Simulation tests | `node --test tools/test/*.test.js` | The game rules, in Node without a browser (below) |
 | Smoke | `node tools/smoke.js out.png` | The real page loads, starts, walks, drives, shoots with no JS error |
-| End-to-end | `node tools/e2e.js [shots/]` | Every feature drawn in a real browser without error: crash damage, gangs, bodies and the ambulance, bones, rooms, the shop and settings menus, HUD, WASTED; no blank picture at any quality |
+| End-to-end | `node tools/e2e.js [shots/]` | Every feature drawn in a real browser without error: crash damage, gangs, bodies and the ambulance, bones, rooms, the shop and settings menus, HUD, walking through a door, the Z inventory, the spray shop and courier depot, WASTED; no blank picture at any quality |
 
 **Simulation tests** (`tools/test/`, Node's built-in runner, no npm packages). `harness.js` pastes
 `src/core` and `src/sim` together exactly as `build.sh` does and runs them in a Node `vm` with a tiny
@@ -45,7 +45,7 @@ top-level name is a property (`g.S`, `g.P`, `g.hurtPed(...)`); `g.populate()` fi
   the city, update the hashes in the same commit**; doors, rooms, turfs, routes on valid tiles.
 - `combat`, `crime`, `cars`, `bodies-gangs`, `places-jobs`, `save` — one test per rule (hits per zone,
   six punches, 911 delay, third car theft, crash thresholds, momentum, ambulance phases, alley bodies
-  rot, gangs never call the police, robbery, races, fares, tampered saves...).
+  rot, gangs never call the police, robbery, races, fares, walk-in doors, courier runs, the spray shop, tampered saves...).
 - `system` — **soak**: a scripted random player drives, shoots and dies for minutes on several seeds
   while invariants are checked every second (no NaN, nobody inside walls, every list bounded);
   `SOAK_MINUTES=20` for a long run. **Determinism**: same seed and inputs give the same world.
@@ -95,35 +95,36 @@ each other's top-level names directly.
 | `sim/story.js` | Mission steps and Pidge's lines |
 | `sim/weapons.js` | `GUNS` table (fists, stun blaster, pistol, shotgun, SMG, rifle), `ZONES` (hits to kill: head 1, chest 3, arm 4; a leg hit makes them crawl), `bodyHit`, `punch` (a jab/cross/hook combo; the 6th punch is an uppercut that kills; `punchTick` lands the hit a moment later with hit-stop `S.hitstop`), the gun shop's place `SHOP` and `buyGun`, firing/reload/spread, bullets traced at real muzzle speed with gravity, blood drops and brass (`debris`), `markHit` (hit time/direction/force the renderer reads) |
 | `sim/police.js` | Wanted level, being seen, cop cars and officers on foot, roadblocks, busted/wasted, respawn; a dead officer becomes a body, officers walk off when the wanted level ends |
-| `sim/interiors.js` | Buildings you walk into (`ROOMS`: gun shop, bodega, diner, apartment lobby), built far off the map. Inside, `P.inside` is the room, `P.ix/P.iy` your spot, `P.x/P.y` stay at the street door; `here()` gives where you really are. Counter actions, robbing a till, hidden from the police |
-| `sim/jobs.js` | Side jobs in `S.job`: taxi fares (H in a taxi), street races (`RACES`, rivals of kind `'racer'`), hidden packages (`PACKAGES`, found ones saved) |
+| `sim/interiors.js` | Buildings you walk into (`ROOMS`: gun shop, bodega, diner, apartment lobby), built far off the map. Inside, `P.inside` is the room, `P.ix/P.iy` your spot, `P.x/P.y` stay at the street door; `here()` gives where you really are. Doors are walked through, no key: walking up to the wall in front of a door takes you in (`walkInDoor`), walking out of the doorway brings you out; each door swings open as someone comes near (`R.doorOpen`, `updateDoors`). Counter actions (E), robbing a till, hidden from the police |
+| `sim/jobs.js` | Side jobs in `S.job`: taxi fares (H in a taxi), street races (`RACES`, rivals of kind `'racer'`), hidden packages (`PACKAGES`, found ones saved), courier runs from the depot (`DEPOT`, `courierParcel`: a streak pays more), the spray shop (`SPRAY`, `respray`: $100 fixes and repaints the car and wipes the wanted level) |
 | `ui/minimap.js` | Minimap drawing |
 | `render/scene.js` | Renderer, scene, camera, lights, `NIGHT(hour)` |
 | `render/geom.js` | Glow sprite, `colBox`, `merge`, `addM` geometry helpers |
 | `render/ground.js` | Roads, sidewalks, grass, river, road markings; `groundY`, `cvs`, `texOf` |
 | `render/facades.js` | Facade/shop/roof textures, materials, `Acc` geometry collector |
-| `render/buildings.js` | Turns blocks into rows of buildings, towers, landmarks, Times Square |
-| `render/furniture.js` | Lamps, traffic signals, trees, hydrants, bins, benches, newspaper boxes, mailboxes, trash bags, sidewalk sheds, bridges, billboards; `buildWorld`, `updateCity` |
+| `render/buildings.js` | Turns blocks into rows of buildings, towers, landmarks, Times Square; 3D window trim (sills, lintels, jambs on the texture's windows; fins on glass towers: `windowTrim`, in `DETAIL_MESHES`, drawn only near the camera by `syncDetail`, hidden on LOW) |
+| `render/furniture.js` | Lamps, traffic signals, trees, hydrants, bins, benches, trees (leaf-card crowns `crownGeo` with `leafTex`, forked trunks `trunkGeo`), newspaper boxes, mailboxes, trash bags, sidewalk sheds, bridges, billboards; `buildWorld`, `updateCity` |
 | `render/train.js` | The elevated train: viaduct, pillars, two trains moved by the clock (scenery only) |
 | `render/outfits.js` | Pedestrian outfit list `ARCH`, skin tones, Pidge model, gang outfits (`gangLook`) |
-| `render/car-models.js` | 14 car body types, car materials, `buildCar()` (also the ambulance, kind `'ems'`) |
+| `render/car-models.js` | 14 car body types, car materials, `buildCar()` (also the ambulance, kind `'ems'`); door handles, wipers, grille, mirrors, tyre sidewalls and lug nuts, number plates (`plateMat`); the windows are a material group of their own (`carGlassMat`) |
 | `render/person-builder.js` | Skinned-body building tools (`PB`, `loft`, body profiles), `tc`, `shade` |
 | `render/person-rig.js` | Police outfits `COPS`, the gun in the hand (`addGun`), walk cycle `animPerson()` for crowd bodies, their poses (`crowdPose`: sit, text, talk, lean, film, kneel, hands up, hail, fists, carry) and head turning |
 | `render/person-v2.js` | Rook's model (its skeleton `mkSkel2` is shared with everyone): real proportions, sculpted face, eyes/lids/jaw/finger bones, several materials with canvas textures; `buildPerson2()`, `animPerson2()` (pose blending, breathing, blinking, look-at, idle/walk/run/fall/aim plus talk/phone/flinch/wave poses not yet used by the sim) |
 | `render/person-crowd.js` | Everyone except Rook (people, police, clerks) on Rook's v2 skeleton: `crowdGeo()` sculpts a body and face from an `ARCH`/`COPS` outfit (female profile, eyes, lids, hair styles, sleeves, skirts, vests), cached per outfit and skin; `buildCrowd()`, blinking, `dropCrowd()` |
 | `render/ragdoll.js` | Hit flinch, reeling when shot dead (`'dying'`), falling as a light ragdoll (tipping under gravity, bounce, limbs on springs), lying limp, getting back up from `'down'`, crawling (`rdCrawl`) |
 | `render/sync.js` | Each frame: create/update/remove meshes to match `cars`, `peds`, particles, rain, labels; crumples a car's body where it was hit (`dentCar`, from `c.dents`); cracked/smashed glass and holes where parts were torn off (`paintDamage`), the flying parts (`syncCarBits`); Rook's boxing stance and punches (`rookFight`) |
-| `render/interiors.js` | Draws the room you are in (one off-map box per room), its clerk and customers (`syncGuests`), two shared room lamps; door signs and the door ring outside |
-| `render/jobs.js` | The job ring, race start flags, hidden package boxes |
+| `render/interiors.js` | Draws the room you are in (one off-map box per room), its clerk and customers (`syncGuests`), two shared room lamps; door signs outside; the 3D doors, street side and room side, swinging with `R.doorOpen` (`syncDoors`) |
+| `render/jobs.js` | The job ring, race start flags, hidden package boxes, the courier depot and spray shop (signs, garage door, rings: `syncSpots`) |
 | `render/bodies.js` | Bodies (`corpseMesh`, taking over the person's mesh), decay tint, bones, the ambulance crew and stretcher |
 | `render/sky-post.js` | Sky shader, `updateEnv()` (time-of-day colors), reflections, bloom + color grade |
 | `render/atmos.js` | Ground AO in shaders, blob shadows, distant skyline |
 | `render/perf.js` | FPS stats (P key), quality levels (O key or the T menu, `setQuality`), auto quality, dynamic resolution |
 | `render/camera.js` | Chase camera (`roomCamera` indoors), right-drag orbit, mouse aim (`updateAim` sets `aimA/aimX/aimZ`, and `aimH` when the mouse is over a body part) |
-| `sim/player.js` | `updatePlayer()`: walking, driving, action keys (E car / door / counter, H taxi duty, R reload, 1 fists / 2 stun / 3-6 guns, B shop, T settings, G jacket, Y weather, M sound; O and P are screen keys in `ui/settings.js`) |
+| `sim/player.js` | `updatePlayer()`: walking, driving, action keys (E car / counter, Z inventory, H taxi duty, R reload, 1 fists / 2 stun / 3-6 guns, B shop, T settings, G jacket, Y weather, M sound; O and P are screen keys in `ui/settings.js`) |
 | `sim/step.js` | `stepOnce(dt)`: one fixed 1/60 s simulation step; spawning/despawning; audio levels; `populateWorld()` (the streets at boot); counts down WASTED/BUSTED to the respawn |
 | `ui/hud.js` | `hud()`: health, cash, stars, clock, weapon and ammo, Pidge messages, toasts; shows what the simulation put in state: `S.status`, `S.over`, toasts |
 | `ui/shop.js` | The gun shop menu (`S.shop` open pauses the simulation in `main.js`) |
+| `ui/inventory.js` | The Z inventory: fists, the stun blaster and the guns (not bought: locked); picking one calls `selectGun` (`S.inv` open pauses the simulation) |
 | `ui/settings.js` | `screenKeys()` (O, P). The T settings menu: graphics AUTO/HIGH/MEDIUM/LOW (`setQuality`), sound, performance numbers (`S.settings` open pauses the simulation in `main.js`) |
 | `main.js` | `frame()` game loop (fixed-step sim, then render), `boot()`, start button; slow motion (`S.slow`) and hit-stop (`S.hitstop`) |
 
