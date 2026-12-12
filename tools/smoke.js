@@ -19,8 +19,11 @@ const { chromium } = require('playwright');
   page.on('requestfailed', r => errors.push('requestfailed: ' + r.url()));
 
   await page.goto('file://' + file, { waitUntil: 'load', timeout: 60000 });
-  await page.waitForTimeout(1500);
-  await page.click('#go');
+  // Wait until the page has drawn two frames: the first ones compile every shader, which takes a long time on a
+  // software GPU (CI), and a click sent meanwhile waits for it.
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.waitForTimeout(500);
+  await page.click('#go', { timeout: 120000 });
   await page.keyboard.down('w'); await page.waitForTimeout(2500); await page.keyboard.up('w');
   await page.keyboard.press('e'); await page.waitForTimeout(300);
   await page.keyboard.down('w'); await page.keyboard.down('a'); await page.waitForTimeout(1500);

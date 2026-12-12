@@ -70,10 +70,10 @@ async function pictureVariety() {
 
   await scenario('loads and starts', async () => {
     await page.goto('file://' + file, { waitUntil: 'load', timeout: 60000 });
-    await page.waitForTimeout(1500);
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));   // first frames compile the shaders
     expect(await game(() => typeof window.__game.stepOnce === 'function'), 'the test build exposes the game');
     expect(await visible('start'), 'the start card shows');
-    await page.click('#go');
+    await page.click('#go', { timeout: 120000 });
     await frames(10);
     expect(!(await game(() => window.__game.S.paused)), 'the game runs after START');
     expect((await text('ot')).length > 5, 'the story line shows');
