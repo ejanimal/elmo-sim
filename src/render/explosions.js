@@ -86,3 +86,11 @@ const scorchMesh=[];
 for(let i=0;i<24;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#050403',alphaMap:scorchTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));m.visible=false;scene.add(m);scorchMesh.push(m)}
 function syncScorches(){for(let i=0;i<scorchMesh.length;i++){const m=scorchMesh[i],d=scorches[i];m.visible=!!d;if(!d)continue;
  m.position.set(d.x,groundY(d.x,d.y)+.22,d.y);m.scale.set(d.r,1,d.r);m.rotation.y=d.rot;m.material.opacity=clamp(d.t/40,0,.92)}}
+// Sticky bombs (sim/weapons.js bombs): a small charge with a red light that blinks faster as the fuse runs down;
+// the light shows through the car it is stuck to, so you can always see where it is.
+const bombMesh=[],bombLight=[],bombGeo=merge([colBox(2.2,1.1,1.4,0,0,0,'#3a3a30'),colBox(.7,1.2,1.5,-.5,0,0,'#c22a1a'),colBox(.7,1.2,1.5,.5,0,0,'#c22a1a')]);
+for(let i=0;i<8;i++){const m=new THREE.Mesh(bombGeo,vcMat);m.visible=false;scene.add(m);bombMesh.push(m);
+ const l=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:'#ff2a1a',transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending}));l.visible=false;scene.add(l);bombLight.push(l)}
+function syncBombs(){for(let i=0;i<bombMesh.length;i++){const b=bombs[i],m=bombMesh[i],l=bombLight[i];m.visible=l.visible=!!b;if(!b)continue;
+ const y=groundY(b.x,b.y)+(b.car?3.4:.6);m.position.set(b.x,y,b.y);m.rotation.y=b.car?-b.car.a:0;
+ const beat=b.fuse>1.5?.5:.15,on=(b.fuse%beat)>beat*.5;l.position.set(b.x,y+1,b.y);l.scale.setScalar(on?4.5:1.6);l.material.opacity=on?1:.45}}

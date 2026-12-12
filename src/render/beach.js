@@ -54,7 +54,8 @@ float shoreDamp(float y){return clamp((y-uSeaY+12.)/110.,.25,1.);}\n`;
 
 // A big flat grid in world coordinates (the shader moves it).
 function seaGrid(x0,x1,z0,z1,cell){const g=new THREE.PlaneGeometry(x1-x0,z1-z0,Math.max(1,Math.round((x1-x0)/cell)),Math.max(1,Math.round((z1-z0)/cell)));
- g.rotateX(-Math.PI/2);g.translate((x0+x1)/2,0,(z0+z1)/2);const m=new THREE.Mesh(g,seaMat);m.frustumCulled=false;m.receiveShadow=true;scene.add(m);return m}
+ g.rotateX(-Math.PI/2);g.translate((x0+x1)/2,0,(z0+z1)/2);g.computeBoundingSphere();g.boundingSphere.radius+=4;                 // room for the waves; off screen, not drawn at all
+ const m=new THREE.Mesh(g,seaMat);m.receiveShadow=true;scene.add(m);return m}
 
 function buildBeach(){
  const r=rng(717),sx0=SEA_WEST,sx1=BEACH_X1,sz0=BEACH_Y0,sz1=SEA_Y+SEA_REACH+400;

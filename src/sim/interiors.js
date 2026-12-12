@@ -37,7 +37,7 @@ const ROOMS=(()=>{
    solid:[[14,24,76,31,7,'counter'],[0,0,90,7,16,'crates'],[82,30,90,70,12,'crates']],
    clerk:{x:45,y:15,look:44,line:'Nothing here goes off by itself. Mostly.'},
    spots:[{x:45,y:40,r:16,act:'bombs',hint:'STICKY BOMBS'}]}];
- list.forEach((R,i)=>{R.ox=ROOM_FAR-i*ROOM_GAP;R.oy=ROOM_FAR;R.id=i;R.guests=[];R.robT=0;R.robbedAt=-1e9;R.doorOpen=0;R.doorT=0;
+ list.forEach((R,i)=>{R.ox=ROOM_FAR-i*ROOM_GAP;R.oy=ROOM_FAR;R.id=i;R.guests=[];R.robT=0;R.robbedAt=-1e9;R.alarmAt=-1e9;R.doorOpen=0;R.doorT=0;
   R.clerk.x+=R.ox;R.clerk.y+=R.oy;R.clerk.a=Math.PI/2;R.clerk.id=900000+i;R.clerk.hp=100;
   for(const s of R.spots){s.x+=R.ox;s.y+=R.oy}
   R.exit={x:R.ox+R.w/2,y:R.oy+R.d-6}});
@@ -119,7 +119,7 @@ function robTill(R,dt,aiming){
  if(!pointing){R.robT=Math.max(0,R.robT-dt*.5);return}
  if(S.time-R.robbedAt<rule.again){if(!c.says)clerkSay(R,R.kind==='bank'?'The vault\'s empty! You cleaned us out!':'The register\'s empty! You already took it!');return}
  if(R.robT===0){clerkSay(R,R.kind==='bank'?pick(['Okay! Okay! Filling the bags!','Please, I have kids!','Don\'t hurt anyone!']):pick(['Whoa, whoa! Okay! Okay!','Don\'t shoot! Please!','Take it easy, man!']));
-  if(R.kind==='bank'){addWanted(1,'BANK ALARM');S.robbing=S.time}}                   // the silent alarm goes off at once
+  if(R.kind==='bank'&&S.time-R.alarmAt>60){addWanted(1,'BANK ALARM');S.robbing=S.time;R.alarmAt=S.time}}   // once, not each time you aim again                   // the silent alarm goes off at once
  R.robT+=dt;S.hint=(R.kind==='bank'?'FILLING THE BAGS ':'EMPTYING THE TILL ')+Math.round(R.robT/rule.time*100)+'%';
  if(R.robT<rule.time)return;
  const take=ri(rule.min,rule.max);

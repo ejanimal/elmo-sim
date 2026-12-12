@@ -185,11 +185,34 @@ test('a sticky bomb sticks to a car, rides with it and goes off after the fuse, 
   g.plantBomb();
   assert.equal(g.bombs.length, 1); assert.ok(g.bombs[0].car === c);
   assert.equal(g.P.gun, 'fists', 'out of bombs');
-  c.x += 30; g.step(1);
-  assert.ok(Math.abs(g.bombs[0].x - c.x) < 10, 'the bomb rides along');
+  const bx = g.bombs[0].x; c.x += 30; g.step(1);
+  assert.ok(Math.abs(g.bombs[0].x - bx - 30) < 1, 'the bomb rides along');
+  assert.ok(g.insideCar(c, g.bombs[0].x, g.bombs[0].y, 1) && !g.insideCar(c, g.bombs[0].x, g.bombs[0].y, -.5), 'on the body, not inside it');
   g.seconds(3);
   assert.ok(!c.wreck, 'not yet');
   g.seconds(1.2);
   assert.ok(c.wreck, 'boom'); assert.equal(g.bombs.length, 0);
   assert.ok(g.S.wanted >= 1);
+});
+
+test('your own car blowing up hurts you once (55), not again as you are thrown out into the blast', () => {
+  const g = road(); clear(g); const c = drive(g, avenue(g));
+  g.explode(c);
+  assert.equal(g.P.hp, 45); assert.ok(!g.P.car);
+});
+
+test('a bomb on a car that drives off and is gone stays where it was and still goes off', () => {
+  const g = road(); clear(g);
+  const c = g.mkCar(g.P.x + 20, g.P.y, 0, 'parked'); c.parked = true; g.cars.push(c);
+  g.P.a = 0; g.P.arms.bomb = { mag: 2, res: 0 }; g.P.gun = 'bomb'; g.plantBomb();
+  g.cars.length = 0; g.step(1);
+  assert.equal(g.bombs[0].car, null);
+  g.seconds(4.2);
+  assert.equal(g.bombs.length, 0); assert.ok(g.scorches.length >= 1, 'it went off');
+});
+
+test('with no bombs left you cannot hold one', () => {
+  const g = road(); g.P.arms.bomb = { mag: 0, res: 0 }; g.P.gun = 'fists';
+  g.selectGun('bomb'); assert.equal(g.P.gun, 'fists');
+  g.P.arms.bomb.mag = 2; g.selectGun('bomb'); assert.equal(g.P.gun, 'bomb');
 });

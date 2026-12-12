@@ -102,11 +102,12 @@ function animRook(dt){const u=plyr.userData;
  const at=here();let v=0;if(u.lx!==null&&dt>0)v=Math.hypot(at.x-u.lx,at.y-u.lz)/dt;u.lx=at.x;u.lz=at.y;if(v>160)v=0;   // ignore respawn and car-exit jumps
  u.vs=(u.vs||0)+(v-(u.vs||0))*Math.min(1,dt*8);
  const mode=P.hp<=0||P.downT>0?'fall':P.swim?(u.vs>2?'walk':'idle'):P.hurtT>0?'flinch':u.vs>30?'run':u.vs>2?'walk':'idle';   // flinch: hit by a gang member (sim/gangs.js)
- plyr.position.set(at.x,P.swim&&!P.inside?waveH(at.x,at.y,S.time)-SWIM_SINK:groundY(at.x,at.y),at.y);   // swimming: afloat on the wavesplyr.rotation.y=-P.a;plyr.updateMatrixWorld();
+ plyr.position.set(at.x,P.swim&&!P.inside?waveH(at.x,at.y,S.time)-SWIM_SINK:groundY(at.x,at.y),at.y);   // swimming: afloat on the waves
+ plyr.rotation.y=-P.a;plyr.updateMatrixWorld();
  rookLook.set(aimX,groundY(aimX,aimZ)+10,aimZ);
- const held=(mouse.down||keys.j)&&!P.car,fists=GUNS[P.gun].melee;
- animPerson2(plyr,dt,mode,rookLook,u.vs,held&&!fists);
- if(held&&!fists&&P.kick>0){const B=u.B,k=P.kick*P.kick*Math.min(1,GUNS[P.gun].kick/4);B.uaR.rotation.z+=.35*k;B.faR.rotation.z+=.3*k;B.chest.rotation.z+=.08*k}
+ const held=(mouse.down||keys.j)&&!P.car,fists=GUNS[P.gun].melee,aimGun=held&&!fists&&!GUNS[P.gun].bomb;   // a bomb is not aimed like a gun
+ animPerson2(plyr,dt,mode,rookLook,u.vs,aimGun);
+ if(aimGun&&P.kick>0){const B=u.B,k=P.kick*P.kick*Math.min(1,GUNS[P.gun].kick/4);B.uaR.rotation.z+=.35*k;B.faR.rotation.z+=.3*k;B.chest.rotation.z+=.08*k}
  if(P.swim){const B=u.B,q=S.time*2.6;                     // swimming: breaststroke, leaning into the water
   B.spine.rotation.z-=.35;B.uaL.rotation.set(-.45-.45*Math.sin(q),0,1.3+.3*Math.cos(q));B.uaR.rotation.set(.45+.45*Math.sin(q),0,1.3+.3*Math.cos(q));
   B.faL.rotation.z=B.faR.rotation.z=.35+.4*Math.max(0,Math.cos(q));return}
@@ -224,7 +225,7 @@ function syncLabels(){let k=0;const list=peds.filter(p=>p.says&&p.state!=='dead'
  for(const p of list){if(k>=labs.length)break;tv.set(p.x,17,p.y).project(camera);if(tv.z>1||Math.abs(tv.x)>1.1||Math.abs(tv.y)>1.1)continue;const d=labs[k++];d.hidden=false;d.textContent=p.says;d.style.left=((tv.x*.5+.5)*VW)+'px';d.style.top=((-tv.y*.5+.5)*VH)+'px'}
  for(;k<labs.length;k++)labs[k].hidden=true}
 function syncAll(dt){
- const n=NIGHT(S.hour);syncCars(dt,n);syncCarBits();syncBodies(dt);syncPeds(dt);syncParts();syncBolts();syncBullets();syncDebris();syncFlash();syncShop();syncDecals();syncPools();syncRain(dt);syncMarker();syncRooms(dt);syncDoors();syncTrain(n);syncJobs();syncSpots();syncDetail();syncBlasts();syncScorches();updateBeach();if(PERF.frame%2===0)syncLabels();
+ const n=NIGHT(S.hour);syncCars(dt,n);syncCarBits();syncBodies(dt);syncPeds(dt);syncParts();syncBolts();syncBullets();syncDebris();syncFlash();syncShop();syncDecals();syncPools();syncRain(dt);syncMarker();syncRooms(dt);syncDoors();syncTrain(n);syncJobs();syncSpots();syncDetail();syncBlasts();syncScorches();syncBombs();updateBeach();if(PERF.frame%2===0)syncLabels();
  {const at=here();selfL.position.set(at.x,16,at.y)}selfL.intensity=(P.car?0:n*.9)+(P.flash>0?2.6:P.gun==='stun'&&P.fire>.1?1.6:0);
  aimRing.visible=!P.car&&!S.paused;aimDot.visible=aimRing.visible&&aimH>=0&&!GUNS[P.gun].melee;if(aimDot.visible)aimDot.position.set(aimX,groundY(aimX,aimZ)+aimH,aimZ);aimRing.position.set(aimX,groundY(aimX,aimZ)+.4,aimZ);
  updateCity(dt,n)}

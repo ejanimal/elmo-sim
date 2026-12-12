@@ -31,7 +31,8 @@ function planeXZ(x0,x1,z0,z1,y,mat,uvs){const g=new THREE.PlaneGeometry(x1-x0,z1
 function buildGround(){
  groundMat=new THREE.MeshStandardMaterial({map:asphaltTex(),roughness:.92,metalness:0});
  const rx0=RIVER*BS*T,rx1=(RIVER+1)*BS*T,WT=W*T,HT=H*T;
- planeXZ(0,rx0,0,BEACH_Y0,0,groundMat,96);                 // west of the river down to the beach (render/beach.js draws the sand)planeXZ(rx1,WT,0,HT,0,groundMat,96);
+ planeXZ(0,rx0,0,BEACH_Y0,0,groundMat,96);                 // west of the river down to the beach (render/beach.js draws the sand)
+ planeXZ(rx1,WT,0,HT,0,groundMat,96);
  // the river, its stone embankments and the bridge decks
  G3water=new THREE.MeshStandardMaterial({color:'#24425a',roughness:.08,metalness:.35});
  planeXZ(rx0,rx1,-200,HT+200,-9,G3water,96);

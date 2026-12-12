@@ -41,7 +41,8 @@ function buyGun(id){const g=GUNS[id];if(!g||!g.price)return;
  burst(1200,.06,'square',.06,.8);markSave()}
 
 /* ----- picking, reloading, firing ----- */
-function selectGun(id){if(id===P.gun||(GUNS[id].price&&!P.arms[id]))return;P.gun=id;P.reloadT=0;P.bloom=0;P.fire=Math.min(P.fire,.2);burst(500,.04,'square',.05,1.4)}   // a moment to draw, not the last gun's wait
+function selectGun(id){if(id===P.gun||(GUNS[id].price&&!P.arms[id])||(GUNS[id].bomb&&P.arms[id].mag<=0))return;   // no bombs left: nothing to hold
+ P.gun=id;P.reloadT=0;P.bloom=0;P.fire=Math.min(P.fire,.2);burst(500,.04,'square',.05,1.4)}   // a moment to draw, not the last gun's wait
 function startReload(){const g=GUNS[P.gun],m=P.arms[P.gun];if(!m||P.reloadT>0||m.mag>=g.mag||m.res<=0)return;P.reloadT=g.reload;burst(260,.08,'square',.05,1.6)}
 function updateGun(dt){
  P.fire-=dt;P.flash=Math.max(0,P.flash-dt);P.punchT=Math.max(0,P.punchT-dt);punchTick(dt);P.kick=Math.max(0,P.kick-dt*7);
@@ -209,11 +210,13 @@ function plantBomb(){const m=P.arms.bomb;if(!m||m.mag<=0)return;
  const o=P.car||P,a=P.car?P.car.a+Math.PI:P.a;          // from a car: dropped behind it
  let best=null,bd=30;if(!P.car)for(const c of cars){if(c.wreck)continue;const d=dist(c,P),fa=Math.abs(angDiff(P.a,Math.atan2(c.y-P.y,c.x-P.x)));if(d<bd&&fa<1.1){bd=d;best=c}}
  if(best){const ca=Math.cos(best.a),sa=Math.sin(best.a),dx=P.x-best.x,dy=P.y-best.y;
-  bombs.push({car:best,f:clamp(dx*ca+dy*sa,-7,7),s:clamp(-dx*sa+dy*ca,-4,4),x:best.x,y:best.y,fuse:BOMB_FUSE});toast('BOMB STUCK ON','#ff6a3a')}
+  const f=clamp(dx*ca+dy*sa,-CAR_HL+4,CAR_HL-4),sd=(-dx*sa+dy*ca>=0?1:-1)*(CAR_HW+.4);   // on the door on your side
+  bombs.push({car:best,f,s:sd,x:best.x+ca*f-sa*sd,y:best.y+sa*f+ca*sd,fuse:BOMB_FUSE});toast('BOMB STUCK ON','#ff6a3a')}
  else bombs.push({car:null,x:o.x+Math.cos(a)*(P.car?16:8),y:o.y+Math.sin(a)*(P.car?16:8),fuse:BOMB_FUSE});
  if(m.mag===0&&P.gun==='bomb')P.gun='fists'}
 function updateBombs(dt){
  for(let i=bombs.length-1;i>=0;i--){const b=bombs[i];
+  if(b.car&&!cars.includes(b.car))b.car=null;          // the car is gone (despawned far away): the bomb stays where it was
   if(b.car){const c=b.car,ca=Math.cos(c.a),sa=Math.sin(c.a);b.x=c.x+ca*b.f-sa*b.s;b.y=c.y+sa*b.f+ca*b.s}
   const before=b.fuse;b.fuse-=dt;
   const beat=b.fuse>1.5?.5:.15;if(Math.floor(before/beat)!==Math.floor(b.fuse/beat)&&dist(b,here())<500)burst(1700,.03,'square',.05,1);   // the beeping speeds up

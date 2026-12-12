@@ -487,8 +487,8 @@ function hurtCar(c,d,byPlayer){if(c.wreck)return;c.hp-=d;if(c.hp<=0&&!c.burn){c.
 const BLAST_KILL=60,BLAST_HURT=110,BLAST_CARS=75;
 function explode(c){c.wreck=true;c.wreckT=70;c.burn=0;c.v=0;c.vx=c.vy=0;
  c.vz=rnd(38,52);c.z=c.z||0;c.flipX=rnd(-2.4,2.4);c.flipZ=rnd(-1.6,1.6);c.fire=rnd(18,26);   // up in the air, then burning
- if(P.car===c){P.hp-=55;exitCar(true)}
- blastAt(c.x,c.y,c)}
+ blastAt(c.x,c.y,c);                     // first, while you are still inside: the blast on foot is not on top of this
+ if(P.car===c){P.hp-=55;exitCar(true)}}
 function blastAt(x,y,src){
  blasts.push({x,y,t:0,id:++blastN});if(blasts.length>6)blasts.shift();
  scorches.push({x,y,r:rnd(26,34),t:SCORCH_LIFE,rot:Math.random()*6.28});if(scorches.length>24)scorches.shift();
@@ -1249,7 +1249,8 @@ function buyGun(id){const g=GUNS[id];if(!g||!g.price)return;
  burst(1200,.06,'square',.06,.8);markSave()}
 
 /* ----- picking, reloading, firing ----- */
-function selectGun(id){if(id===P.gun||(GUNS[id].price&&!P.arms[id]))return;P.gun=id;P.reloadT=0;P.bloom=0;P.fire=Math.min(P.fire,.2);burst(500,.04,'square',.05,1.4)}   // a moment to draw, not the last gun's wait
+function selectGun(id){if(id===P.gun||(GUNS[id].price&&!P.arms[id])||(GUNS[id].bomb&&P.arms[id].mag<=0))return;   // no bombs left: nothing to hold
+ P.gun=id;P.reloadT=0;P.bloom=0;P.fire=Math.min(P.fire,.2);burst(500,.04,'square',.05,1.4)}   // a moment to draw, not the last gun's wait
 function startReload(){const g=GUNS[P.gun],m=P.arms[P.gun];if(!m||P.reloadT>0||m.mag>=g.mag||m.res<=0)return;P.reloadT=g.reload;burst(260,.08,'square',.05,1.6)}
 function updateGun(dt){
  P.fire-=dt;P.flash=Math.max(0,P.flash-dt);P.punchT=Math.max(0,P.punchT-dt);punchTick(dt);P.kick=Math.max(0,P.kick-dt*7);
@@ -1417,11 +1418,13 @@ function plantBomb(){const m=P.arms.bomb;if(!m||m.mag<=0)return;
  const o=P.car||P,a=P.car?P.car.a+Math.PI:P.a;          // from a car: dropped behind it
  let best=null,bd=30;if(!P.car)for(const c of cars){if(c.wreck)continue;const d=dist(c,P),fa=Math.abs(angDiff(P.a,Math.atan2(c.y-P.y,c.x-P.x)));if(d<bd&&fa<1.1){bd=d;best=c}}
  if(best){const ca=Math.cos(best.a),sa=Math.sin(best.a),dx=P.x-best.x,dy=P.y-best.y;
-  bombs.push({car:best,f:clamp(dx*ca+dy*sa,-7,7),s:clamp(-dx*sa+dy*ca,-4,4),x:best.x,y:best.y,fuse:BOMB_FUSE});toast('BOMB STUCK ON','#ff6a3a')}
+  const f=clamp(dx*ca+dy*sa,-CAR_HL+4,CAR_HL-4),sd=(-dx*sa+dy*ca>=0?1:-1)*(CAR_HW+.4);   // on the door on your side
+  bombs.push({car:best,f,s:sd,x:best.x+ca*f-sa*sd,y:best.y+sa*f+ca*sd,fuse:BOMB_FUSE});toast('BOMB STUCK ON','#ff6a3a')}
  else bombs.push({car:null,x:o.x+Math.cos(a)*(P.car?16:8),y:o.y+Math.sin(a)*(P.car?16:8),fuse:BOMB_FUSE});
  if(m.mag===0&&P.gun==='bomb')P.gun='fists'}
 function updateBombs(dt){
  for(let i=bombs.length-1;i>=0;i--){const b=bombs[i];
+  if(b.car&&!cars.includes(b.car))b.car=null;          // the car is gone (despawned far away): the bomb stays where it was
   if(b.car){const c=b.car,ca=Math.cos(c.a),sa=Math.sin(c.a);b.x=c.x+ca*b.f-sa*b.s;b.y=c.y+sa*b.f+ca*b.s}
   const before=b.fuse;b.fuse-=dt;
   const beat=b.fuse>1.5?.5:.15;if(Math.floor(before/beat)!==Math.floor(b.fuse/beat)&&dist(b,here())<500)burst(1700,.03,'square',.05,1);   // the beeping speeds up
@@ -1559,7 +1562,7 @@ const ROOMS=(()=>{
    solid:[[14,24,76,31,7,'counter'],[0,0,90,7,16,'crates'],[82,30,90,70,12,'crates']],
    clerk:{x:45,y:15,look:44,line:'Nothing here goes off by itself. Mostly.'},
    spots:[{x:45,y:40,r:16,act:'bombs',hint:'STICKY BOMBS'}]}];
- list.forEach((R,i)=>{R.ox=ROOM_FAR-i*ROOM_GAP;R.oy=ROOM_FAR;R.id=i;R.guests=[];R.robT=0;R.robbedAt=-1e9;R.doorOpen=0;R.doorT=0;
+ list.forEach((R,i)=>{R.ox=ROOM_FAR-i*ROOM_GAP;R.oy=ROOM_FAR;R.id=i;R.guests=[];R.robT=0;R.robbedAt=-1e9;R.alarmAt=-1e9;R.doorOpen=0;R.doorT=0;
   R.clerk.x+=R.ox;R.clerk.y+=R.oy;R.clerk.a=Math.PI/2;R.clerk.id=900000+i;R.clerk.hp=100;
   for(const s of R.spots){s.x+=R.ox;s.y+=R.oy}
   R.exit={x:R.ox+R.w/2,y:R.oy+R.d-6}});
@@ -1641,7 +1644,7 @@ function robTill(R,dt,aiming){
  if(!pointing){R.robT=Math.max(0,R.robT-dt*.5);return}
  if(S.time-R.robbedAt<rule.again){if(!c.says)clerkSay(R,R.kind==='bank'?'The vault\'s empty! You cleaned us out!':'The register\'s empty! You already took it!');return}
  if(R.robT===0){clerkSay(R,R.kind==='bank'?pick(['Okay! Okay! Filling the bags!','Please, I have kids!','Don\'t hurt anyone!']):pick(['Whoa, whoa! Okay! Okay!','Don\'t shoot! Please!','Take it easy, man!']));
-  if(R.kind==='bank'){addWanted(1,'BANK ALARM');S.robbing=S.time}}                   // the silent alarm goes off at once
+  if(R.kind==='bank'&&S.time-R.alarmAt>60){addWanted(1,'BANK ALARM');S.robbing=S.time;R.alarmAt=S.time}}   // once, not each time you aim again                   // the silent alarm goes off at once
  R.robT+=dt;S.hint=(R.kind==='bank'?'FILLING THE BAGS ':'EMPTYING THE TILL ')+Math.round(R.robT/rule.time*100)+'%';
  if(R.robT<rule.time)return;
  const take=ri(rule.min,rule.max);
@@ -1976,7 +1979,8 @@ function planeXZ(x0,x1,z0,z1,y,mat,uvs){const g=new THREE.PlaneGeometry(x1-x0,z1
 function buildGround(){
  groundMat=new THREE.MeshStandardMaterial({map:asphaltTex(),roughness:.92,metalness:0});
  const rx0=RIVER*BS*T,rx1=(RIVER+1)*BS*T,WT=W*T,HT=H*T;
- planeXZ(0,rx0,0,BEACH_Y0,0,groundMat,96);                 // west of the river down to the beach (render/beach.js draws the sand)planeXZ(rx1,WT,0,HT,0,groundMat,96);
+ planeXZ(0,rx0,0,BEACH_Y0,0,groundMat,96);                 // west of the river down to the beach (render/beach.js draws the sand)
+ planeXZ(rx1,WT,0,HT,0,groundMat,96);
  // the river, its stone embankments and the bridge decks
  G3water=new THREE.MeshStandardMaterial({color:'#24425a',roughness:.08,metalness:.35});
  planeXZ(rx0,rx1,-200,HT+200,-9,G3water,96);
@@ -3581,11 +3585,12 @@ function animRook(dt){const u=plyr.userData;
  const at=here();let v=0;if(u.lx!==null&&dt>0)v=Math.hypot(at.x-u.lx,at.y-u.lz)/dt;u.lx=at.x;u.lz=at.y;if(v>160)v=0;   // ignore respawn and car-exit jumps
  u.vs=(u.vs||0)+(v-(u.vs||0))*Math.min(1,dt*8);
  const mode=P.hp<=0||P.downT>0?'fall':P.swim?(u.vs>2?'walk':'idle'):P.hurtT>0?'flinch':u.vs>30?'run':u.vs>2?'walk':'idle';   // flinch: hit by a gang member (sim/gangs.js)
- plyr.position.set(at.x,P.swim&&!P.inside?waveH(at.x,at.y,S.time)-SWIM_SINK:groundY(at.x,at.y),at.y);   // swimming: afloat on the wavesplyr.rotation.y=-P.a;plyr.updateMatrixWorld();
+ plyr.position.set(at.x,P.swim&&!P.inside?waveH(at.x,at.y,S.time)-SWIM_SINK:groundY(at.x,at.y),at.y);   // swimming: afloat on the waves
+ plyr.rotation.y=-P.a;plyr.updateMatrixWorld();
  rookLook.set(aimX,groundY(aimX,aimZ)+10,aimZ);
- const held=(mouse.down||keys.j)&&!P.car,fists=GUNS[P.gun].melee;
- animPerson2(plyr,dt,mode,rookLook,u.vs,held&&!fists);
- if(held&&!fists&&P.kick>0){const B=u.B,k=P.kick*P.kick*Math.min(1,GUNS[P.gun].kick/4);B.uaR.rotation.z+=.35*k;B.faR.rotation.z+=.3*k;B.chest.rotation.z+=.08*k}
+ const held=(mouse.down||keys.j)&&!P.car,fists=GUNS[P.gun].melee,aimGun=held&&!fists&&!GUNS[P.gun].bomb;   // a bomb is not aimed like a gun
+ animPerson2(plyr,dt,mode,rookLook,u.vs,aimGun);
+ if(aimGun&&P.kick>0){const B=u.B,k=P.kick*P.kick*Math.min(1,GUNS[P.gun].kick/4);B.uaR.rotation.z+=.35*k;B.faR.rotation.z+=.3*k;B.chest.rotation.z+=.08*k}
  if(P.swim){const B=u.B,q=S.time*2.6;                     // swimming: breaststroke, leaning into the water
   B.spine.rotation.z-=.35;B.uaL.rotation.set(-.45-.45*Math.sin(q),0,1.3+.3*Math.cos(q));B.uaR.rotation.set(.45+.45*Math.sin(q),0,1.3+.3*Math.cos(q));
   B.faL.rotation.z=B.faR.rotation.z=.35+.4*Math.max(0,Math.cos(q));return}
@@ -3703,7 +3708,7 @@ function syncLabels(){let k=0;const list=peds.filter(p=>p.says&&p.state!=='dead'
  for(const p of list){if(k>=labs.length)break;tv.set(p.x,17,p.y).project(camera);if(tv.z>1||Math.abs(tv.x)>1.1||Math.abs(tv.y)>1.1)continue;const d=labs[k++];d.hidden=false;d.textContent=p.says;d.style.left=((tv.x*.5+.5)*VW)+'px';d.style.top=((-tv.y*.5+.5)*VH)+'px'}
  for(;k<labs.length;k++)labs[k].hidden=true}
 function syncAll(dt){
- const n=NIGHT(S.hour);syncCars(dt,n);syncCarBits();syncBodies(dt);syncPeds(dt);syncParts();syncBolts();syncBullets();syncDebris();syncFlash();syncShop();syncDecals();syncPools();syncRain(dt);syncMarker();syncRooms(dt);syncDoors();syncTrain(n);syncJobs();syncSpots();syncDetail();syncBlasts();syncScorches();updateBeach();if(PERF.frame%2===0)syncLabels();
+ const n=NIGHT(S.hour);syncCars(dt,n);syncCarBits();syncBodies(dt);syncPeds(dt);syncParts();syncBolts();syncBullets();syncDebris();syncFlash();syncShop();syncDecals();syncPools();syncRain(dt);syncMarker();syncRooms(dt);syncDoors();syncTrain(n);syncJobs();syncSpots();syncDetail();syncBlasts();syncScorches();syncBombs();updateBeach();if(PERF.frame%2===0)syncLabels();
  {const at=here();selfL.position.set(at.x,16,at.y)}selfL.intensity=(P.car?0:n*.9)+(P.flash>0?2.6:P.gun==='stun'&&P.fire>.1?1.6:0);
  aimRing.visible=!P.car&&!S.paused;aimDot.visible=aimRing.visible&&aimH>=0&&!GUNS[P.gun].melee;if(aimDot.visible)aimDot.position.set(aimX,groundY(aimX,aimZ)+aimH,aimZ);aimRing.position.set(aimX,groundY(aimX,aimZ)+.4,aimZ);
  updateCity(dt,n)}
@@ -3959,7 +3964,8 @@ float shoreDamp(float y){return clamp((y-uSeaY+12.)/110.,.25,1.);}\n`;
 
 // A big flat grid in world coordinates (the shader moves it).
 function seaGrid(x0,x1,z0,z1,cell){const g=new THREE.PlaneGeometry(x1-x0,z1-z0,Math.max(1,Math.round((x1-x0)/cell)),Math.max(1,Math.round((z1-z0)/cell)));
- g.rotateX(-Math.PI/2);g.translate((x0+x1)/2,0,(z0+z1)/2);const m=new THREE.Mesh(g,seaMat);m.frustumCulled=false;m.receiveShadow=true;scene.add(m);return m}
+ g.rotateX(-Math.PI/2);g.translate((x0+x1)/2,0,(z0+z1)/2);g.computeBoundingSphere();g.boundingSphere.radius+=4;                 // room for the waves; off screen, not drawn at all
+ const m=new THREE.Mesh(g,seaMat);m.receiveShadow=true;scene.add(m);return m}
 
 function buildBeach(){
  const r=rng(717),sx0=SEA_WEST,sx1=BEACH_X1,sz0=BEACH_Y0,sz1=SEA_Y+SEA_REACH+400;
@@ -4158,6 +4164,14 @@ const scorchMesh=[];
 for(let i=0;i<24;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#050403',alphaMap:scorchTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));m.visible=false;scene.add(m);scorchMesh.push(m)}
 function syncScorches(){for(let i=0;i<scorchMesh.length;i++){const m=scorchMesh[i],d=scorches[i];m.visible=!!d;if(!d)continue;
  m.position.set(d.x,groundY(d.x,d.y)+.22,d.y);m.scale.set(d.r,1,d.r);m.rotation.y=d.rot;m.material.opacity=clamp(d.t/40,0,.92)}}
+// Sticky bombs (sim/weapons.js bombs): a small charge with a red light that blinks faster as the fuse runs down;
+// the light shows through the car it is stuck to, so you can always see where it is.
+const bombMesh=[],bombLight=[],bombGeo=merge([colBox(2.2,1.1,1.4,0,0,0,'#3a3a30'),colBox(.7,1.2,1.5,-.5,0,0,'#c22a1a'),colBox(.7,1.2,1.5,.5,0,0,'#c22a1a')]);
+for(let i=0;i<8;i++){const m=new THREE.Mesh(bombGeo,vcMat);m.visible=false;scene.add(m);bombMesh.push(m);
+ const l=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:'#ff2a1a',transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending}));l.visible=false;scene.add(l);bombLight.push(l)}
+function syncBombs(){for(let i=0;i<bombMesh.length;i++){const b=bombs[i],m=bombMesh[i],l=bombLight[i];m.visible=l.visible=!!b;if(!b)continue;
+ const y=groundY(b.x,b.y)+(b.car?3.4:.6);m.position.set(b.x,y,b.y);m.rotation.y=b.car?-b.car.a:0;
+ const beat=b.fuse>1.5?.5:.15,on=(b.fuse%beat)>beat*.5;l.position.set(b.x,y+1,b.y);l.scale.setScalar(on?4.5:1.6);l.material.opacity=on?1:.45}}
 
 /* ==== src/render/sky-post.js ==== */
 /* ======== the GTA look: sky with sun and clouds, sky reflections, glow, color grade ======== */

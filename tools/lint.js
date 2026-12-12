@@ -8,6 +8,7 @@
 //     replaces the first.
 //  3. The game's one-letter globals (S, P, T, W, H, $) are never shadowed by a local variable or a parameter.
 //  4. No console.log left in the game, and no documentation files besides CLAUDE.md (the repo rule).
+//  5. No code swallowed by a line comment (a lost line break turns the rest of the line into a comment).
 // Exit code 1 with a list of problems, or "lint ok".
 'use strict';
 const fs = require('fs');
@@ -125,6 +126,13 @@ for (const f of files) {
 
 // ---- 4. leftovers and docs ----
 for (const f of files) for (const m of code[f].matchAll(/\bconsole\.log\(/g)) report(f, lineOf(code[f], m.index), 'console.log left in the game');
+// 5. Code hidden inside a line comment: a comment written on a line, then the code that followed it run together
+//    with it (a lost line break), turns that code into comment text. It still parses, so only this catches it.
+for (const f of files) src(f).split('\n').forEach((line, i) => {
+  const at = line.indexOf('//'); if (at < 0 || /https?:$/.test(line.slice(0, at))) return;
+  const note = line.slice(at + 2);
+  if (/^[^'"`]*([A-Za-z_$][\w$.]*\s*=\s*[^=;]+;|[A-Za-z_$][\w$.]*\([^()]*\)\s*;|;\s*\})/.test(note)) report(f, i + 1, 'code inside a comment (a lost line break?): ' + note.trim().slice(0, 60));
+});
 try {
   const tracked = execSync('git ls-files', { cwd: ROOT, encoding: 'utf8' }).split('\n');
   for (const t of tracked) if (/\.(md|markdown|rst|txt)$/i.test(t) && t !== 'CLAUDE.md') problems.push(`${t}: documentation goes in CLAUDE.md or in code comments (repo rule)`);

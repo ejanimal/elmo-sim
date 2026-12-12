@@ -84,6 +84,19 @@ for (const seed of [1, 2, 3]) {
   });
 }
 
+test(`soak on the beach: ${minutes} minutes of chaos at Coney Island (swimmers, beachgoers, police at the shore)`, () => {
+  const g = loadSim({ seed: 4 }).populate();
+  const r = seeded(1004); let swam = 0, beach = 0;
+  for (let s = 0; s < minutes * 3600; s++) {
+    if (s % 1200 === 0 && !g.P.car && !g.P.inside) { g.P.x = 300 + r() * 2400; g.P.y = g.SEA_Y + r() * 260 - 60; g.P.view = r() < .6 ? Math.PI / 2 : -Math.PI / 2; }   // back to the shore now and then, facing the sea or the beach
+    monkey(g, r, s);
+    g.step(1);
+    if (g.P.swim) swam++;
+    if (s % 60 === 59) { checkWorld(g, `beach t=${((s + 1) / 60).toFixed(0)}s`); beach = Math.max(beach, g.peds.filter(p => p.beach).length); }
+  }
+  assert.ok(swam > 0 && beach > 0, `swam ${swam} steps, up to ${beach} beachgoers`);
+});
+
 test('determinism: the same seed and inputs give the same world, step for step', () => {
   const run = () => {
     const g = loadSim({ seed: 9 }).populate(); const r = seeded(77); const hashes = [];

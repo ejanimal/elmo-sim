@@ -254,3 +254,14 @@ test('the bomb shop: $300 for two sticky bombs, held at once; no money, no bombs
   assert.equal(g.S.cash, 100, 'no money, no bombs'); assert.equal(g.P.arms.bomb.mag, 4);
   assert.equal(g.GUNS.bomb.shop, 'bombs');
 });
+
+test('the bank alarm goes off once: lowering the gun and aiming again does not add stars', () => {
+  const g = fresh(); const R = room(g, 'bank'); walkInto(g, R);
+  g.P.gun = 'pistol'; g.P.arms.pistol = { mag: 12, res: 0 };
+  g.P.ix = R.clerk.x; g.P.iy = R.clerk.y + 26; g.set('aimA', Math.atan2(R.clerk.y - g.P.iy, R.clerk.x - g.P.ix));
+  g.hold('j'); g.seconds(1); g.hold('j', false);
+  const w = g.S.wanted;
+  g.seconds(3);                                               // the bags count down to nothing
+  g.hold('j'); g.seconds(1); g.hold('j', false);
+  assert.ok(g.S.wanted <= w + 0.01, `${w} -> ${g.S.wanted}`);
+});

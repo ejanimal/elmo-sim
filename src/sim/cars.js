@@ -110,8 +110,8 @@ function hurtCar(c,d,byPlayer){if(c.wreck)return;c.hp-=d;if(c.hp<=0&&!c.burn){c.
 const BLAST_KILL=60,BLAST_HURT=110,BLAST_CARS=75;
 function explode(c){c.wreck=true;c.wreckT=70;c.burn=0;c.v=0;c.vx=c.vy=0;
  c.vz=rnd(38,52);c.z=c.z||0;c.flipX=rnd(-2.4,2.4);c.flipZ=rnd(-1.6,1.6);c.fire=rnd(18,26);   // up in the air, then burning
- if(P.car===c){P.hp-=55;exitCar(true)}
- blastAt(c.x,c.y,c)}
+ blastAt(c.x,c.y,c);                     // first, while you are still inside: the blast on foot is not on top of this
+ if(P.car===c){P.hp-=55;exitCar(true)}}
 function blastAt(x,y,src){
  blasts.push({x,y,t:0,id:++blastN});if(blasts.length>6)blasts.shift();
  scorches.push({x,y,r:rnd(26,34),t:SCORCH_LIFE,rot:Math.random()*6.28});if(scorches.length>24)scorches.shift();

@@ -29,7 +29,7 @@ What runs, and what each catches:
 | Check | Command | What it proves |
 |---|---|---|
 | Build | `./build.sh --check` | All JS parses; `game.html` matches `src/` |
-| Architecture lint | `node tools/lint.js` | `sim/` uses no Three.js, DOM or name from `render/`/`ui/`; no function declared twice; no local `S`/`P`/`T`/`W`/`H`/`$`; no `console.log`; no docs files but this one |
+| Architecture lint | `node tools/lint.js` | `sim/` uses no Three.js, DOM or name from `render/`/`ui/`; no function declared twice; no local `S`/`P`/`T`/`W`/`H`/`$`; no `console.log`; no docs files but this one; no code swallowed by a line comment (a lost line break: it still parses, so nothing else catches it) |
 | Simulation tests | `node --test tools/test/*.test.js` | The game rules, in Node without a browser (below) |
 | Smoke | `node tools/smoke.js out.png` | The real page loads, starts, walks, drives, shoots with no JS error |
 | End-to-end | `node tools/e2e.js [shots/]` | Every feature drawn in a real browser without error: car explosions, the police tackle and BUSTED, the bank and bomb shop, the beach and swimming, crash damage, gangs, bodies and the ambulance, bones, rooms, the shop and settings menus, HUD, walking through a door, the Z inventory, the spray shop and courier depot, WASTED; no blank picture at any quality |
@@ -46,7 +46,7 @@ top-level name is a property (`g.S`, `g.P`, `g.hurtPed(...)`); `g.populate()` fi
 - `combat`, `crime`, `cars`, `bodies-gangs`, `places-jobs`, `beach`, `save` — one test per rule (hits per zone,
   six punches, 911 delay, third car theft, crash thresholds, momentum, ambulance phases, alley bodies
   rot, gangs never call the police, robbery, races, fares, walk-in doors, courier runs, the spray shop, tampered saves...).
-- `system` — **soak**: a scripted random player drives, shoots and dies for minutes on several seeds
+- `system` — **soak**: a scripted random player drives, shoots and dies for minutes on several seeds (and once at the beach, swimming)
   while invariants are checked every second (no NaN, nobody inside walls, every list bounded);
   `SOAK_MINUTES=20` for a long run. **Determinism**: same seed and inputs give the same world.
   **Performance**: a simulation step stays under budget.
