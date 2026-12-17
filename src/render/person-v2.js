@@ -97,23 +97,24 @@ function rookMats(plaid){
 /* ---- body shape (male, real proportions: chest about 0.19 of height, not 0.25) ---- */
 const PRO2=[[6.0,1.27,.9,0],[6.6,1.34,.94,-.03],[7.2,1.27,.86,0],[7.7,1.19,.82,.02],[8.4,1.24,.87,.04],[9.1,1.33,.95,.07],[9.7,1.38,.95,.05],[10.12,1.56,.84,0],[10.4,1.5,.68,-.05],[10.62,1.15,.58,-.05],[10.88,.62,.52,-.03]];
 const SHZ2=1.45,HIPZ2=.72,HEADC={x:.07,y:11.93};
-// Head: a unit sphere reshaped, then features pushed out of the front.
-function headPt(x,y,z){
+// Head: a unit sphere reshaped, then features pushed out of the front. nose scales the nose (1 = Rook's),
+// jaw widens the lower face (0 = Rook's); the crowd uses a smaller nose and a squarer jaw (render/person-crowd.js).
+function headPt(x,y,z,nose=1,jaw=0){
  let X=x*.78,Y=y*.9,Z=z*.62;
  if(x<0)X*=1+.06*sat(y+.2);
- if(y<-.15){const k=sat((-.15-y)/.85);Z*=1-.2*k;if(x>0)X*=1-.05*k;else X*=1-.3*k}
+ if(y<-.15){const k=sat((-.15-y)/.85);Z*=1-(.2-jaw)*k;if(x>0)X*=1-.05*k;else X*=1-.3*k}
  if(X>.5)X=.5+(X-.5)*.55;
  const f=sat((x-.15)/.35),az=Math.abs(z);let d=0;
  d+=.06*gs2(y-.2,.07)*gs2(az-.27,.2);                                    // brow ridge
  d-=.05*gs2(y-.02,.1)*gs2(az-.27,.12);                                  // eye sockets
- if(y>-.42)d+=(.02+.13*sat((.15-y)/.5))*gs2(z,.06+.035*sat(-y*2));      // nose: bridge down to the tip
- else d+=.15*gs2(y+.42,.05)*gs2(z,.09);
- d+=.035*gs2(y+.38,.05)*gs2(az-.1,.05);                                  // nostril wings
+ if(y>-.42)d+=nose*(.02+.13*sat((.15-y)/.5))*gs2(z,.06+.035*sat(-y*2));      // nose: bridge down to the tip
+ else d+=nose*.15*gs2(y+.42,.05)*gs2(z,.09);
+ d+=nose*.035*gs2(y+.38,.05)*gs2(az-.1,.05);                                  // nostril wings
  d+=.035*gs2(y+.05,.12)*gs2(az-.47,.12);                                  // cheekbones
  d+=.06*gs2(y+.58,.14)*gs2(z,.28);                                       // mouth area
  d+=.035*gs2(y+.86,.1)*gs2(z,.22);                                       // chin
  X+=d*f;return[X,Y,Z]}
-const faceAt=(y,z)=>{const x=Math.sqrt(Math.max(0,1-y*y-z*z)),p=headPt(x,y,z);return[p[0]+HEADC.x,p[1]+HEADC.y,p[2]]};
+const faceAt=(y,z,nose,jaw)=>{const x=Math.sqrt(Math.max(0,1-y*y-z*z)),p=headPt(x,y,z,nose,jaw);return[p[0]+HEADC.x,p[1]+HEADC.y,p[2]]};
 
 function personGeo2(look){
  const a=look,sk=a.skin,hc=a.hair,pb=new PB2(),pr=PRO2;

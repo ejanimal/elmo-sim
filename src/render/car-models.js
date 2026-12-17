@@ -28,7 +28,9 @@ function denseSecs(secs,step){const out=[];for(let i=0;i<secs.length-1;i++){cons
 function carLoft(secs,seg,colFn,glassCol){const pos=[],col=[],idx=[],S=secs.length,isGlass=[];
  for(const [x,w,y0,y1,tp,pw] of secs){const yc=(y0+y1)/2,hh=(y1-y0)/2;
   for(let j=0;j<seg;j++){const t=j/seg*Math.PI*2,c=Math.cos(t),s=Math.sin(t),ez=Math.sign(c)*Math.pow(Math.abs(c),2/pw),ey=Math.sign(s)*Math.pow(Math.abs(s),2/pw);
-   const y=yc+hh*ey,z=w*ez*(1-tp*Math.max(0,ey));pos.push(x,y,z);const cc=colFn(x,y,z,w,y1,ey),k=tc(cc);col.push(k.r,k.g,k.b);isGlass.push(cc===glassCol)}}
+   const y=yc+hh*ey,z=w*ez*(1-tp*Math.max(0,ey));pos.push(x,y,z);const cc=colFn(x,y,z,w,y1,ey),k=tc(cc),glassy=cc===glassCol;
+   // the lower body is darker (shadow from the road and the dirt the wheels throw up), glass excepted
+   const ao=glassy?1:.68+.32*Math.min(1,Math.max(0,(ey+.55)/.9));col.push(k.r*ao,k.g*ao,k.b*ao);isGlass.push(glassy)}}
  for(let k=0;k<S-1;k++)for(let j=0;j<seg;j++){const a=k*seg+j,b=k*seg+(j+1)%seg,c=a+seg,d=b+seg;idx.push(a,c,b,b,c,d)}
  for(const [k,front] of [[0,false],[S-1,true]]){const s=secs[k],ci=pos.length/3,o=k*seg;pos.push(s[0],(s[2]+s[3])/2,0);const kk=tc(colFn(s[0],(s[2]+s[3])/2,0,s[1],s[3]));col.push(kk.r,kk.g,kk.b);
   for(let j=0;j<seg;j++)front?idx.push(ci,o+(j+1)%seg,o+j):idx.push(ci,o+j,o+(j+1)%seg)}
@@ -106,9 +108,12 @@ function carParts(c){
  const body=merge(pieces),nTri=body.index.count;
  body.addGroup(0,g0,0);body.addGroup(g0,gn,1);body.addGroup(g0+gn,nTri-g0-gn,0);     // paint, glass, the rest of the parts
  return CCACHE[key]={body,lights,tails,top:T_.roof,paint,belt:T_.belt,wr:T_.wr,glass:new THREE.Color(glass),fx,bkx,hy}}
-const carMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.3,metalness:.3}),
+// Car paint: a coloured base under a clear lacquer coat that mirrors the sky and street sharply, like real paint
+// (userData.env keeps sky-post.js from turning its reflections down with the other materials).
+const carMat=new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.42,metalness:.2,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:1.1}),
  carGlassMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.06,metalness:.75,envMapIntensity:1.6}),   // windows: smooth, they mirror the sky
  CAR_MATS=[carMat,carGlassMat],wreckMat=new THREE.MeshStandardMaterial({color:'#17181b',roughness:.95});
+carMat.userData.env=1.1;
 const headM=new THREE.MeshBasicMaterial({vertexColors:true}),tailOn=new THREE.MeshBasicMaterial({color:'#ff3030'}),tailOff=new THREE.MeshBasicMaterial({color:'#6b1a1a'});
 const coneM=new THREE.MeshBasicMaterial({map:glowTex,color:'#ffe9b0',transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
 const coneG=new THREE.PlaneGeometry(60,32).rotateX(-Math.PI/2);

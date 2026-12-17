@@ -52,7 +52,13 @@ function shopAtlas(){
   g.fillStyle='#1b1b1d';g.fillRect(x,58,256,198);
   const door=i%3===0,n=door?2:3,pw=door?78:76;
   for(let p=0;p<n;p++){const px=x+6+p*(pw+6);const gr=g.createLinearGradient(0,66,0,236);gr.addColorStop(0,'#a3b3c1');gr.addColorStop(.3,'#4a5560');gr.addColorStop(1,'#1d2228');g.fillStyle=gr;g.fillRect(px,66,pw,168);
-   for(let q=0;q<6;q++){g.fillStyle='hsl('+(r()*360|0)+',35%,'+(28+r()*30|0)+'%)';g.fillRect(px+5+r()*(pw-22),150+r()*56,8+r()*14,10+r()*26)}
+   // stocked shelves seen through the glass: three shelves of boxes, cans and bottles in muted colours
+   for(const sy of [128,170,212]){g.fillStyle='rgba(15,15,17,.7)';g.fillRect(px+3,sy,pw-6,3);
+    for(let ix=px+5;ix<px+pw-9;){const w=3+r()*6,h=7+r()*(sy===128?14:20),gap=r()<.15?6:1;
+     g.fillStyle='hsl('+(r()*360|0)+','+(20+r()*35|0)+'%,'+(22+r()*34|0)+'%)';g.fillRect(ix,sy-h,w,h);
+     g.fillStyle='rgba(255,255,255,.12)';g.fillRect(ix,sy-h,1,h);ix+=w+gap}}
+   // glare on the glass: a soft diagonal streak of sky
+   g.save();g.beginPath();g.rect(px,66,pw,168);g.clip();g.fillStyle='rgba(220,230,240,.1)';g.beginPath();g.moveTo(px+pw*.2,66);g.lineTo(px+pw*.55,66);g.lineTo(px+pw*.05,234);g.lineTo(px-pw*.3,234);g.fill();g.restore()
    e.fillStyle='rgba(255,214,150,.85)';e.fillRect(px,66,pw,168)}
   if(door){const dx=x+176;g.fillStyle='#3a2a1c';g.fillRect(dx,66,72,190);g.fillStyle='#55606a';g.fillRect(dx+10,78,52,110);e.fillStyle='rgba(255,214,150,.7)';e.fillRect(dx+10,78,52,110)}
   g.fillStyle='#3a3836';g.fillRect(x,234,256,22)}

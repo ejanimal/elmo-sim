@@ -5,7 +5,9 @@
  The bone names match the older rig, so animPerson, the ragdoll and the crawl (person-rig.js, ragdoll.js) drive
  these bodies unchanged. A body is a bit lighter than Rook's (fewer segments), geometry is cached per outfit and skin
  tone and shared, and all of them share one set of materials, so a crowd costs little more than the old models. */
-const PRO_F2=[[6.0,1.32,.92,0],[6.6,1.45,.97,-.04],[7.2,1.3,.86,0],[7.75,1.06,.76,.02],[8.4,1.12,.82,.04],[9.0,1.22,1.0,.1],[9.5,1.26,.98,.08],[10.05,1.36,.82,0],[10.34,1.3,.64,-.04],[10.56,1.0,.54,-.04],[10.8,.55,.48,-.03]];
+// Shoulders slope down from the neck (the trapezius), so the top rings narrow sooner than a box would.
+const PRO_F2=[[6.0,1.32,.92,0],[6.6,1.45,.97,-.04],[7.2,1.3,.86,0],[7.75,1.06,.76,.02],[8.4,1.12,.82,.04],[9.0,1.22,1.0,.1],[9.5,1.26,.98,.08],[10.05,1.33,.82,0],[10.34,1.18,.64,-.04],[10.56,.9,.54,-.04],[10.8,.53,.48,-.03]];
+const PRO2C=PRO2.slice(0,-4).concat([[10.12,1.52,.84,0],[10.4,1.36,.68,-.05],[10.62,1.02,.58,-.05],[10.88,.6,.52,-.03]]);
 const SHZ_F2=1.3;
 const IRIS=['#3a2616','#4a3524','#2a3a4a','#3a4a2a','#1e1410','#5a6a7a'];
 // materials shared by the whole crowd (no plaid: shirts are plain cloth)
@@ -20,9 +22,12 @@ const CROWD_MATS=(()=>{const M=o=>new THREE.MeshStandardMaterial(Object.assign({
 function natSkin(sk){const c=tc(sk),l=c.r*.3+c.g*.59+c.b*.11;return'#'+c.clone().lerp(new THREE.Color(l*1.02,l*.93,l*.88),.42).getHexString()}
 function crowdGeo(a,skin){
  const sk=natSkin(skin);
- const F=!!a.f,pr=F?PRO_F2:PRO2,SHZ=F?SHZ_F2:SHZ2,HIPZ=F?.76:HIPZ2,pb=new PB2(),hc=a.hair||'#111';
+ const F=!!a.f,pr=F?PRO_F2:PRO2C,SHZ=F?SHZ_F2:SHZ2,HIPZ=F?.76:HIPZ2,pb=new PB2(),hc=a.hair||'#111';
  const coat=a.coat,top=coat||a.top,inner=a.inner||(coat?a.top:null),slc=a.slc||top,lower=a.skirt?a.skirt:a.pants;
  const iris=a.eye||IRIS[(sk.charCodeAt(2)+hc.charCodeAt(2))%IRIS.length];
+ // face shape: a smaller nose than Rook's, varied a little per person, and a squarer jaw on men
+ const hv=((sk.charCodeAt(3)+hc.charCodeAt(hc.length-1)+String(top).charCodeAt(2))%7)/6,NZ=F?.48+.1*hv:.55+.15*hv,JW=F?.03:.07+.05*hv,
+  fA=(y,z)=>faceAt(y,z,NZ,JW);
  const ao=(x,y,z)=>{let k=1;const az=Math.abs(z);
   k*=1-.32*gs2(y-9.85,.35)*gs2(az-1.12,.18);k*=1-.35*gs2(y-10.85,.18)*sat((x+.1)/.4);
   k*=1-.3*gs2(y-6.1,.35)*gs2(az,.4);k*=1-.18*sat((.35-y)/.35);return k};
@@ -64,27 +69,29 @@ function crowdGeo(a,skin){
   c=lerpC(c,shade(sk,.8),.4*gs2(uy+.08,.06)*gs2(Math.abs(uz)-.27,.1)*sat(ux));
   if(beard){const b=sat((-.28-uy)/.15)*sat((ux+.3)/.3)*(1-gs2(uy+.6,.07)*gs2(uz,.3)*sat(ux));c=lerpC(c,hc,beard*b*(.85+.3*hash3(x*9,y*9,z*9)))}
   return shade(c,ao(x,y,z))};
- {const g=new THREE.SphereGeometry(1,28,20),p=g.attributes.position;
-  for(let i=0;i<p.count;i++){const q=headPt(p.getX(i),p.getY(i),p.getZ(i)),k=F?.95:1;p.setXYZ(i,q[0]*k+HEADC.x,(q[1]+(F&&q[1]<-.3?.04:0))*k+HEADC.y,q[2]*(F?.96:1))}
+ {const g=new THREE.SphereGeometry(1,40,30),p=g.attributes.position;   // fine enough for the nose and lips to keep their shape
+  for(let i=0;i<p.count;i++){const q=headPt(p.getX(i),p.getY(i),p.getZ(i),NZ,JW),k=F?.95:1;p.setXYZ(i,q[0]*k+HEADC.x,(q[1]+(F&&q[1]<-.3?.04:0))*k+HEADC.y,q[2]*(F?.96:1))}
   g.computeVertexNormals();pb.add(g,headCol,jawW,MAT.skin)}
  const ER=.105;
- for(const [side,s] of [['L',-1],['R',1]]){const sock=faceAt(.02,s*.38),ex=sock[0]-.055,ey=sock[1],ez=s*.235;
+ for(const [side,s] of [['L',-1],['R',1]]){const sock=fA(.02,s*.38),ex=sock[0]-.055,ey=sock[1],ez=s*.235;
   const eg=new THREE.SphereGeometry(ER,14,10);eg.translate(ex,ey,ez);
-  pb.add(eg,(x,y,z)=>{const dx=(x-ex)/ER;return dx>.92?'#0b0806':dx>.78?iris:dx>.72?shade(iris,.55):'#d9d0c4'},V1('eye'+side),MAT.eye);
+  pb.add(eg,(x,y,z)=>{const dx=(x-ex)/ER;return dx>.9?'#0b0806':dx>.7?iris:dx>.64?shade(iris,.5):'#ddd5ca'},V1('eye'+side),MAT.eye);
   const lid=new THREE.SphereGeometry(ER*1.13,12,6,Math.PI/2,Math.PI,0,1.62);lid.translate(ex,ey,ez);
-  pb.add(lid,(x,y)=>y<ey+.01?(F?'#2a1c18':shade(sk,.62)):shade(sk,.9),V1('lid'+side),MAT.skin);
-  const bp=[];for(let i=0;i<=5;i++){const t=i/5,zz=s*(.12+t*.28),yy=.15+.04*Math.sin(t*Math.PI*.9)-.03*t+(F?.02:0);const f=faceAt(yy,zz);bp.push([f[0]+.04,f[1],f[2]])}
-  pb.add(ribbon(bp,F?.024:.034,()=>[0,1,0]),shade(hc,1.3),V1('head'),MAT.hair);
+  pb.add(lid,(x,y)=>y<ey+.01?(F?'#2a1c18':shade(sk,.45)):shade(sk,.9),V1('lid'+side),MAT.skin);
+  const low=new THREE.SphereGeometry(ER*1.1,12,4,Math.PI/2,Math.PI,2.05,.7);low.translate(ex,ey,ez);pb.add(low,shade(sk,.82),V1('head'),MAT.skin);
+  const bp=[];for(let i=0;i<=5;i++){const t=i/5,zz=s*(.12+t*.28),yy=.15+.04*Math.sin(t*Math.PI*.9)-.03*t+(F?.02:0);const f=fA(yy,zz);bp.push([f[0]+.04,f[1],f[2]])}
+  pb.add(ribbon(bp,F?.032:.048,()=>[0,1,0]),lerpC(shade(hc,1.05),'#1c140e',.3),V1('head'),MAT.hair);
   const ex2=HEADC.x-.04,ey2=HEADC.y-.08,ez2=s*.6;
-  pb.add(ellip(0,0,0,ex2,ey2,ez2,10,8,(x,y,z)=>[x*.2-y*.04,y*.3,z*.07]),lerpC(sk,'#b8504a',.25),V1('head'),MAT.skin);
+  pb.add(ellip(0,0,0,ex2,ey2,ez2-s*.02,10,8,(x,y,z)=>[x*.17-y*.035,y*.26,z*.06]),lerpC(sk,'#b8504a',.14),V1('head'),MAT.skin);
+  pb.add(ellip(.06,.1,.025,ex2+.01,ey2,ez2+s*.02,8,6),shade(sk,.6),V1('head'),MAT.skin);
   if(a.glasses){pb.add(loftUV([[ey-.1,.14,.14,0],[ey+.1,.14,.14,0]],10,ex+.1,ez,false,false),'#151515',V1('head'),MAT.leather)}}
- if(a.glasses)pb.add(boxG(.03,.04,.16,faceAt(.02,0)[0]+.06,faceAt(.02,0)[1]+.02,0),'#151515',V1('head'),MAT.leather);
- {const up=faceAt(-.56,0),lo=faceAt(-.66,0),lipC=lerpC(sk,F?'#b0405a':'#a24e4e',F?.6:.42);
+ if(a.glasses)pb.add(boxG(.03,.04,.16,fA(.02,0)[0]+.06,fA(.02,0)[1]+.02,0),'#151515',V1('head'),MAT.leather);
+ {const up=fA(-.56,0),lo=fA(-.66,0),lipC=lerpC(sk,F?'#b0405a':'#a24e4e',F?.6:.42);
   pb.add(ellip(.04,.022,.2,up[0]-.035,up[1],0,10,5),shade(sk,.3),V1('head'),MAT.dark);
   pb.add(ellip(.035,.042,.17,up[0]-.03,up[1]+.035,0,10,6),lipC,V1('head'),MAT.skin);
   pb.add(ellip(.042,.05,.15,lo[0]-.035,lo[1]+.03,0,10,6),shade(lipC,1.08),V1('jaw'),MAT.skin);
   if(a.beard==='mus'||a.beard==='full')pb.add(ellip(.05,.05,.24,up[0]+.01,up[1]+.1,0,10,5),hc,V1('head'),MAT.hair)}
- crowdHair(pb,a,sk,hc);
+ crowdHair(pb,a,sk,hc,NZ,JW);
  // arms: sleeves long, short or none; bare forearms and hands with fingers
  for(const [side,s] of [['L',-1],['R',1]]){const cz=s*SHZ,ua='ua'+side,fa='fa'+side,ha='ha'+side,r0=F?.86:1;
   const sleeve=(x,y,z)=>{const bare=a.sl==='none'?y<10.2:a.sl==='short'?y<8.9:y<6.1;return bare?tint(sk,x,y,z):tint(slc,x,y,z)};
@@ -110,20 +117,20 @@ function crowdGeo(a,skin){
  return pb.build()}
 
 // Hair and hats: a shell around the head shaped by style, plus long hair, buns, brims.
-function crowdHair(pb,a,sk,hc){const hs=a.hs||'short';
+function crowdHair(pb,a,sk,hc,NZ,JW){const hs=a.hs||'short';
  const shell=(cover,thick,col,mat,low)=>{const g=new THREE.SphereGeometry(1,30,22),p=g.attributes.position;
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),az=Math.abs(z);
    const yh=cover-.28*sat((az-.45)*3)*(low?0:1);
    const c=Math.min(Math.max(sat((y-yh)/.12+.5),sat((.12-x)/.14)),Math.max(sat((y-(low?-.45:.1))/.12+.5),sat((-.4-x)/.12)),sat((y+(low?.6:.18))/.14+.5));
    const k=1+(thick*(y>.2?1:.6)+.01*(hash3(x*7,y*7,z*7)-.5))*c-.03*(1-c);
-   const q=headPt(x,y,z);p.setXYZ(i,q[0]*k+HEADC.x,q[1]*k+HEADC.y,q[2]*k)}
+   const q=headPt(x,y,z,NZ,JW);p.setXYZ(i,q[0]*k+HEADC.x,q[1]*k+HEADC.y,q[2]*k)}
   g.computeVertexNormals();
   pb.add(g,(x,y,z)=>{const uy=(y-HEADC.y)/.9,fade=low?0:sat((.38-uy)/.48);return lerpC(col,sk,.85*fade*Math.sqrt(fade))},V1('head'),mat)};
  const top=HEADC.y+.95;
- if(hs==='short'||hs==='crop'||hs==='spiky')shell(.62,.045,hc,MAT.hair);
- if(hs==='slick')shell(.58,.035,shade(hc,1.1),MAT.leather);
+ if(hs==='short'||hs==='crop'||hs==='spiky')shell(.5,hs==='crop'?.045:hs==='spiky'?.13:.08,hc,MAT.hair);      // hairline about a third of the way down the forehead
+ if(hs==='slick')shell(.5,.055,shade(hc,1.1),MAT.leather);
  if(hs==='mid'||hs==='long'||hs==='bun'||hs==='puff')shell(.55,hs==='puff'?.28:.07,hc,MAT.hair,true);
- if(hs==='spiky')for(let i=-1;i<=1;i++)pb.add(cylG(0,.18,.45,-.05,top+.15,i*.28,6),hc,V1('head'),MAT.hair);
+ if(hs==='spiky')for(let i=0;i<7;i++){const zz=(i%3-1)*.26,xx=.25-(i/3|0)*.3,g=cylG(0,.12,.26,0,0,0,5);g.rotateZ(.5);g.translate(HEADC.x+xx,top+.02-.06*Math.abs(zz)/.26-.05*(i/3|0),zz);pb.add(g,hc,V1('head'),MAT.hair)}
  if(hs==='long')pb.add(loftUV([[9.9,.55,.2,-.52],[10.4,.66,.3,-.5],[11.2,.72,.44,-.42],[12.0,.7,.5,-.36]],16,0,0,false,false),hc,(x,y)=>y>11?V1('head'):VB('head','chest',(11-y)/1.1),MAT.hair);
  if(hs==='bun')pb.add(ellip(.3,.28,.3,HEADC.x-.75,HEADC.y+.55,0,10,8),hc,V1('head'),MAT.hair);
  if(hs==='beanie'||hs==='cap'){const h=a.hat||'#555';shell(.25,hs==='beanie'?.09:.06,h,MAT.cloth,false);
@@ -140,7 +147,7 @@ function buildCrowd(a,sk,bulk,hs){
  if(!geo){geo=crowdGeo(a,sk);crowdCache.set(key,geo)}
  const B=mkSkel2(a.f?SHZ_F2:SHZ2,a.f?.76:HIPZ2),mesh=new THREE.SkinnedMesh(geo,CROWD_MATS);
  mesh.add(B.root);mesh.castShadow=true;mesh.updateMatrixWorld(true);mesh.bind(new THREE.Skeleton(BONES2.map(n=>B[n])));
- B.lidL.rotation.x=B.lidR.rotation.x=.28;                        // lids open
+ B.lidL.rotation.z=B.lidR.rotation.z=.28;                        // lids open (the lid hinges on z, as Rook's in animPerson2)
  const g=new THREE.Group();g.add(mesh);const blob=new THREE.Mesh(blobPed,blobM);blob.position.y=.05;g.add(blob);
  const bk=(bulk||1)*(a.bulk||1);g.scale.set(bk,hs||1,bk);
  g.userData={mesh,B,ph:Math.random()*6.28,lx:null,lz:null,sp:0,t:Math.random()*10,fall:0,gun:null,pocket:false,blob,blinkT:Math.random()*4,blink:0};
@@ -148,6 +155,6 @@ function buildCrowd(a,sk,bulk,hs){
 // blinking for crowd bodies (animPerson calls it)
 function crowdBlink(u,dt){if(!u.B.lidL)return;u.blinkT-=dt;if(u.blinkT<=0){u.blink=.16;u.blinkT=2+Math.random()*4}
  let close=0;if(u.blink>0){u.blink-=dt;close=Math.sin(sat(1-u.blink/.16)*Math.PI)}
- u.B.lidL.rotation.x=u.B.lidR.rotation.x=.28-.46*close}
+ u.B.lidL.rotation.z=u.B.lidR.rotation.z=.28-.46*close}
 // a body leaving the scene: its geometry is shared (cached), only the skeleton's own data is freed
 function dropCrowd(g){const m=g.userData.mesh;if(m&&m.skeleton)m.skeleton.dispose()}

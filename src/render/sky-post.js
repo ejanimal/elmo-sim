@@ -24,7 +24,7 @@ function refreshEnv(){if(!QUALITY)return;const top='#'+skyU.top.value.getHexStri
  envCv.forEach((c,i)=>{const g=c.getContext('2d');if(i===2){g.fillStyle=top;g.fillRect(0,0,64,64)}else if(i===3){g.fillStyle='#3a3937';g.fillRect(0,0,64,64)}
   else{const gr=g.createLinearGradient(0,0,0,64);gr.addColorStop(0,top);gr.addColorStop(.47,hor);gr.addColorStop(.53,'#55524c');gr.addColorStop(1,'#3a3937');g.fillStyle=gr;g.fillRect(0,0,64,64)}});
  if(!envCube)envCube=new THREE.CubeTexture(envCv);envCube.needsUpdate=true;scene.environment=envCube;
- if(!envTuned){envTuned=true;scene.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms)if(m.isMeshStandardMaterial)m.envMapIntensity=m.metalness>.3?.8:.25})}}
+ if(!envTuned){envTuned=true;scene.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms)if(m.isMeshStandardMaterial)m.envMapIntensity=m.userData.env||(m.metalness>.3?.8:.25)})}}
 const C=s=>new THREE.Color(s);
 const SKY={dayT:C('#4a82c4'),dayH:C('#d8d2c6'),duskT:C('#2e4470'),duskH:C('#f2b27c'),nightT:C('#03060f'),nightH:C('#141c2e'),rainT:C('#5d6670'),rainH:C('#8d949a'),
  cDay:C('#f4f4f2'),cDusk:C('#f6bd8e'),cNight:C('#1c2232'),sunDay:C('#fff4dc'),sunLow:C('#ffae5e'),moon:C('#8fa2e0')};

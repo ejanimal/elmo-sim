@@ -15,6 +15,7 @@ function applyLevel(lv,quiet){
  if(sun.castShadow!==wantShadow)sun.castShadow=wantShadow;
  if(sun.shadow.mapSize.x!==size){sun.shadow.mapSize.set(size,size);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
  if(bloom)bloom.enabled=lv===2;
+ {const cc=lv>0?1:0;if(carMat.clearcoat!==cc){carMat.clearcoat=cc;carMat.needsUpdate=true}}   // the lacquer coat on car paint costs a second reflection: not on LOW
  for(const m of TREE_MESHES)m.castShadow=lv===2;
  for(const m of DETAIL_MESHES){if(lv===0)m.visible=false;m.castShadow=lv===2}            // the 3D window trim (render/buildings.js)
  if(lv===0)scene.environment=null;else envT=99;
